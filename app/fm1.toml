@@ -1,0 +1,12 @@
+# FIFTHS: build settings for fm1-base's tools/build.py
+name = "FIFTHS"
+id_prefix = "FM-1_17"          # package identity: dev FM-1_1700, releases FM-1_17XXYYZZ (17: not in the FM-1 Firmware Hub catalog on 2026-12-27)
+usb_manufacturer = "FIFTHS"
+usb_product = "FIFTHS FM-1"
+o2 = []
+words = "words.tsv"
+font_full = ["M", "L"]         # lower case in the big fonts: flats are written with a b
+ble = false
+# lcd_panel stays on (the default): the FM-1s sold since autumn 2026 need it
+tagline = "a music theory trainer for the FM-1"
+licence = "MPL-2.0"

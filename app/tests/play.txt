@@ -1,0 +1,611 @@
+# 60 questions in QUIZ and 40 by EAR at level 3, then the count, a save and a reboot
+wait 1500
+tap SEQ
+turn K2 2
+wait 50
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+tap REC
+wait 60
+expect state 2
+tap SEL
+wait 60
+expect done 60
+expect right 48
+expect best 4
+tap ARP
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer right
+wait 60
+expect state 1
+tap SEL
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap SEL
+wait 60
+expect done 40
+expect right 30
+expect seen 100
+tap HOME
+wait 3000
+expect voices 0
+# progress saves itself on leaving
+expect dirty 0
+reboot
+wait 1500
+expect seen 100
+expect level 3
+# a run of keys mashed while a question changes; a note never sticks
+tap SEQ
+key 0 down
+wait 7
+key 1 down
+wait 7
+key 2 down
+wait 7
+key 3 down
+wait 7
+key 4 down
+wait 7
+key 5 down
+wait 7
+key 6 down
+wait 7
+key 7 down
+wait 7
+key 8 down
+wait 7
+key 9 down
+wait 7
+key 10 down
+wait 7
+key 11 down
+wait 7
+key 12 down
+wait 7
+key 13 down
+wait 7
+key 14 down
+wait 7
+key 15 down
+wait 7
+key 16 down
+wait 7
+key 17 down
+wait 7
+key 18 down
+wait 7
+key 19 down
+wait 7
+tap ENV
+key 0 up
+key 1 up
+key 2 up
+key 3 up
+key 4 up
+key 5 up
+key 6 up
+key 7 up
+key 8 up
+key 9 up
+key 10 up
+key 11 up
+key 12 up
+key 13 up
+key 14 up
+key 15 up
+key 16 up
+key 17 up
+key 18 up
+key 19 up
+wait 3000
+expect voices 0

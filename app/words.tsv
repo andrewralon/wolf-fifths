@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MPL-2.0
+# Words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
+# url: https://example.invalid/words/
+FIFTHS	fifths
+m7b5	minor seven flat five
+maj7	major seven
+dim7	diminished seven

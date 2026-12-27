@@ -1,0 +1,197 @@
+# FIFTHS in the simulator: every mode, saving, sound, MIDI
+wait 1500
+expect mode 0
+expect sound 0
+shot explore-major.png
+# K1 turns the root (C, C#, Db, D), K3 the chord, K4 the inversion
+turn K1 3
+turn K3 7
+turn K4 1
+wait 50
+expect root 2
+expect chord 7
+expect inv 1
+shot explore-dmaj7.png
+peakreset
+tap PLAY
+wait 400
+expect voices >0
+wait 4000
+expect voices 0
+expect peak_db_min -30
+expect peak_db_max -1
+tap SEL
+turn K3 3
+wait 1500
+shot explore-scale.png
+turn K1 -2
+turn K3 10
+wait 1500
+shot explore-dim8.png
+# the circle: past C# it closes
+tap GLO
+wait 50
+expect mode 1
+shot circle-c.png
+turn K1 7
+turn K2 6
+wait 50
+expect fifths 7
+expect deg 6
+shot circle-csharp.png
+turn K1 1
+wait 50
+expect fifths -4
+turn K1 -4
+wait 50
+expect fifths 4
+shot circle-e.png
+# the quiz: right, wrong then right, shown
+tap SEQ
+wait 100
+expect mode 2
+expect live 1
+shot quiz-1.png
+answer right
+wait 100
+expect state 1
+expect done 1
+expect right 1
+expect streak 1
+shot quiz-right.png
+wait 1700
+expect state 0
+answer wrong
+wait 100
+expect done 2
+expect right 1
+expect streak 0
+expect best 1
+tap SEL
+wait 100
+tap REC
+wait 200
+expect state 2
+shot quiz-shown.png
+# one topic at a time with K1; the level with K2
+turn K1 1
+wait 100
+expect topic 0
+wait 1500
+shot quiz-interval.png
+turn K1 2
+wait 1500
+expect topic 2
+shot quiz-scale.png
+turn K2 2
+wait 1500
+expect level 3
+shot quiz-l3.png
+# by ear: it plays, and does not show the notes
+tap ARP
+wait 300
+expect mode 3
+expect voices >0
+shot ear.png
+answer wrong
+wait 200
+expect state 2
+shot ear-wrong.png
+# what is that chord? on the keys (G B D F: first G7, then its third inversion) and over MIDI
+tap FX
+wait 100
+expect mode 4
+shot ident-empty.png
+key 2 down
+key 6 down
+key 9 down
+key 12 down
+wait 100
+expect id_n 4
+expect id_chord 6
+expect id_inv 0
+shot ident-g7.png
+key 2 up
+key 6 up
+key 9 up
+key 12 up
+wait 100
+expect id_n 4
+tap REC
+midi 90 35 64
+midi 90 37 64
+midi 90 3B 64
+midi 90 3E 64
+wait 100
+expect id_chord 6
+expect id_inv 3
+shot ident-inv.png
+midi B0 7B 00
+wait 100
+tap REC
+midi TRS 90 3C 64
+midi TRS 90 43 64
+wait 100
+expect id_n 2
+shot ident-fifth.png
+midi TRS 80 3C 00
+midi TRS 80 43 00
+tap ENV
+wait 100
+shot progress.png
+tap EDIT
+turn SELECT 1
+turn K1 1
+wait 50
+expect sound 1
+turn SELECT 2
+turn K1 1
+wait 50
+expect topics 62
+shot settings.png
+tap SAVE
+wait 100
+expect dirty 0
+reboot
+wait 1500
+expect sound 1
+expect topics 62
+expect level 3
+expect best 1
+expect seen 4
+# all the topics cannot be turned off
+tap EDIT
+turn SELECT 4
+turn K1 1
+turn SELECT 1
+turn K1 1
+turn SELECT 1
+turn K1 1
+turn SELECT 1
+turn K1 1
+turn SELECT 1
+turn K1 1
+wait 50
+expect topics 32
+# only CHORDS IN KEYS: nothing to ask by ear, and it says so
+tap ARP
+wait 100
+expect live 0
+shot ear-none.png
+tap SEQ
+wait 100
+expect topic 5
+wait 1400
+shot quiz-diatonic.png
+answer right
+wait 100
+expect state 1
+shot quiz-diatonic-right.png
+# REC held in PROGRESS starts over
+tap ENV
+press REC
+wait 2200
+release REC
+wait 100
+expect seen 0
+expect best 0
