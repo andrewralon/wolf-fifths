@@ -1,0 +1,100 @@
+# K1 back in EAR and QUIZ: the very question that was there, as it was left; and the verdict in words
+wait 1500
+tap ARP
+wait 100
+mark
+expect at 0
+# nothing before the first
+turn K1 -1
+wait 50
+expect same 1
+expect at 0
+# on to a topic of its own, and back: the same question, its topic setting too, still to answer
+turn K1 1
+wait 100
+expect drill 0
+expect asked 2
+turn K1 -1
+wait 100
+expect same 1
+expect drill -1
+expect state 0
+expect voices >0
+expect done 0
+# forward again is the one that followed, not a new one
+turn K1 1
+wait 50
+mark
+turn K1 -1
+turn K1 1
+wait 50
+expect same 1
+expect drill 0
+expect asked 2
+# answered right: CORRECT in words; it moves on by itself; back shows it answered, and it is not counted twice
+answer right
+wait 100
+expect state 1
+wait 1300
+shot back-correct.png
+wait 1000
+expect state 0
+expect asked 3
+expect done 1
+turn K1 -1
+wait 1500
+expect same 1
+expect state 1
+expect done 1
+wait 3000
+expect same 1
+shot back-again.png
+tap SEL
+wait 50
+expect at 2
+expect asked 3
+expect state 0
+answer wrong
+wait 1400
+expect state 2
+expect done 2
+expect right 1
+shot back-notquite.png
+tap SEL
+wait 50
+tap REC
+wait 1400
+expect done 3
+shot back-shown.png
+# the last 16 are kept; further back it stops, and nothing breaks
+tap SEQ
+wait 50
+expect asked 1
+# (the topic chosen in EAR is still on: intervals)
+expect drill 0
+turn ALGO 1
+expect drill 1
+turn ALGO -1
+expect drill 0
+turn K2 1
+wait 50
+turn K1 20
+wait 50
+expect asked 24
+turn K1 -30
+wait 50
+expect at 8
+mark
+answer right
+wait 100
+expect done 1
+wait 2500
+expect at 9
+turn K1 -1
+wait 50
+expect same 1
+expect state 1
+# leaving starts afresh
+tap ARP
+wait 50
+expect asked 1

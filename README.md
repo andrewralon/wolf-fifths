@@ -1,12 +1,12 @@
 # FIFTHS: a music theory trainer for the M-VAVE FM-1
 
-Test build 1. It replaces the synth firmware while it is installed.
+Test build 2. It replaces the synth firmware while it is installed.
 
 | Button | Mode | What it does |
 | --- | --- | --- |
 | HOME | Explore | K1 root, K2 chord or scale, K3 (or SELECT) shape, K4 inversion, PLAY to hear it |
 | GLO | Circle | K1 (or SELECT) turns the circle of fifths, K2 picks a chord of the key, PLAY to hear it |
-| SEQ | Quiz | Play the answer on the keys, or choose with SELECT and SEL. REC shows the answer. K1 topic, K2 level |
+| SEQ | Quiz | Play the answer on the keys, or choose with SELECT and SEL. REC shows the answer. K1 back returns to earlier questions, K1 on goes forward and then to the next topic. ALGORITHM topic, K2 level |
 | ARP | Ear | The same by ear. PLAY to hear it again |
 | FX | Identify | Hold notes, or send them over MIDI, and it names them |
 | ENV | Progress | Accuracy by topic, streak, what to review. Hold REC two seconds to start over |
