@@ -1,6 +1,6 @@
 # FIFTHS: a music theory trainer for the M-VAVE FM-1
 
-Test build 2. It replaces the synth firmware while it is installed.
+Test build 3. It replaces the synth firmware while it is installed.
 
 | Button | Mode | What it does |
 | --- | --- | --- |

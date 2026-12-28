@@ -419,7 +419,7 @@ static void q_finish(int ok)
     qz.next_at = qz.missed ? 0 : plat_ms() + (qz.q.answer == A_CHOICE ? 2200u : 1500u);   /* (time to read it) */
     ui.redraw = 1;
     if (ann_on())
-        ann_say(!qz.missed ? "CORRECT" : qz.shown ? "THE ANSWER: " : "NOT QUITE: ", qz.missed && qz.q.answer == A_CHOICE ? qz.q.choice[qz.q.right] : 0, ANN_NOW);
+        ann_say(!qz.missed ? "CORRECT" : qz.shown ? "THE ANSWER: " : "NOPE: ", qz.missed && qz.q.answer == A_CHOICE ? qz.q.choice[qz.q.right] : 0, ANN_NOW);
 }
 static void q_reveal(void)
 {
@@ -955,7 +955,7 @@ static void draw_quiz(void)
         return;
     }
     if (q->answer == A_CHOICE && qz.state != QS_ASK)
-        text_mid(0, 240, 2, &FONT_M, qz.state == QS_RIGHT ? "CORRECT" : qz.shown ? "THE ANSWER" : "NOT QUITE",
+        text_mid(0, 240, 2, &FONT_M, qz.state == QS_RIGHT ? "CORRECT" : qz.shown ? "THE ANSWER" : "NOPE",
                  qz.state == QS_RIGHT ? K_GOOD : qz.shown ? K_ROOT : K_BAD);
     else
         text_fit(2, q->prompt[0], C_WHITE);
@@ -1154,7 +1154,7 @@ static void draw(void)
             text_cat(t, "   STREAK ");
             text_num(t, prog.streak);
         } else {
-            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 2" : SOUND_NAME[set.sound]);
+            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 3" : SOUND_NAME[set.sound]);
         }
         cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, C_GRAY);
     }
