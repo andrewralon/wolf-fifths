@@ -55,7 +55,7 @@ void key_name(mkey_t k, char *out);                 /* "C MAJOR"; out: 12 bytes 
 #define KEY_CHORDS 9
 int key_chords(mkey_t k);                           /* 7, or 9 in minor */
 int key_chord(mkey_t k, int i, int seventh, note_t *root);      /* a CHORDS index */
-void key_roman(mkey_t k, int i, int seventh, char *out);        /* "ii7b5"; out: 12 bytes or more */
+void key_roman(mkey_t k, int i, int seventh, char *out);        /* "ii7b5", "Imaj7": I7 could be C7; out: 12 bytes or more */
 
 /* Name held notes (MIDI numbers, any order). Returns how many readings, the best first; bass decides the inversion */
 typedef struct { note_t root; uint8_t chord, inversion; } reading_t;

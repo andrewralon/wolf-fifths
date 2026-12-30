@@ -2,6 +2,11 @@
 
 Each build is tagged, and its commit is the source it was built from.
 
+## Next
+
+- **Clearer chord names at level 3**: `Imaj7` and `IVmaj7`, and in minor keys `IIImaj7` and `VImaj7`. They were `I7`, `IV7`,
+  `III7` and `VI7`, which many players read as other chords. The answers are the same.
+
 ## Test build 12 (`build-12`)
 
 - **A new logo**: claw marks that count to five, the fifth in gold. It is on the FM-1's startup screen, a finished quiz

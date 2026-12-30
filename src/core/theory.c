@@ -192,7 +192,7 @@ void key_roman(mkey_t k, int i, int seventh, char *o)
     int c = seventh ? KEY_CHORD[k.minor][i].seventh : KEY_CHORD[k.minor][i].triad;
     *o = 0;
     join(o, KEY_CHORD[k.minor][i].roman);
-    join(o, c == 2 ? " dim" : c == 9 ? "7b5" : c == 10 ? " dim7" : seventh ? "7" : "");
+    join(o, c == 2 ? " dim" : c == 7 ? "maj7" : c == 9 ? "7b5" : c == 10 ? " dim7" : seventh ? "7" : "");
 }
 
 /* ---- naming held notes ---- */

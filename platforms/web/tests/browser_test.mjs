@@ -197,7 +197,7 @@ try {
   /* by ear */
   await finger("#modes .ear");
   check(await seen("#answers") && (await get("#detail")) === "LISTEN", "the ear quiz asks");
-  check(await loud(1500) > 0.02, "and is heard");
+  check(await until("window.peak() > .02"), "and is heard");      // the first sound: a busy computer takes a while
   await fits("ear");
   await shot("2-ear");
   await finger(".answer:nth-child(2)");

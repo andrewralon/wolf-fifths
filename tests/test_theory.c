@@ -152,12 +152,16 @@ int main(void)
     }
     { /* minor keys: the chords in use, checked against Open Music Theory (Roman Numerals) and Puget Sound (Diatonic
        * Chords in Minor) */
-        static const char *const AM[9][4] = {{"i", "Am", "i7", "Am7"}, {"ii dim", "Bdim", "ii7b5", "Bm7b5"}, {"III", "C", "III7", "Cmaj7"},
-            {"iv", "Dm", "iv7", "Dm7"}, {"v", "Em", "v7", "Em7"}, {"V", "E", "V7", "E7"}, {"VI", "F", "VI7", "Fmaj7"}, {"VII", "G", "VII7", "G7"},
+        static const char *const AM[9][4] = {{"i", "Am", "i7", "Am7"}, {"ii dim", "Bdim", "ii7b5", "Bm7b5"}, {"III", "C", "IIImaj7", "Cmaj7"},
+            {"iv", "Dm", "iv7", "Dm7"}, {"v", "Em", "v7", "Em7"}, {"V", "E", "V7", "E7"}, {"VI", "F", "VImaj7", "Fmaj7"}, {"VII", "G", "VII7", "G7"},
             {"vii dim", "G#dim", "vii dim7", "G#dim7"}};
         static const char *const FM[9] = {"Fm", "Gdim", "Ab", "Bbm", "Cm", "C", "Db", "Eb", "Edim"};
         mkey_t am = key_make(0, 1), fm = key_make(-4, 1), k;
         char o[16], g[16]; note_t r; int c;
+        for (i = 0; i < 7; i++) {                   /* a 7 alone is never a major 7th */
+            static const char *const MAJ[7] = {"Imaj7", "ii7", "iii7", "IVmaj7", "V7", "vi7", "vii7b5"};
+            key_roman(key_make(0, 0), i, 1, o); CHECK(!strcmp(o, MAJ[i]), "C major %d: %s", i, o);
+        }
         CHECK(key_chords(am) == 9 && key_chords(key_make(0, 0)) == 7, "how many chords");
         for (i = 0; i < 9; i++) for (j = 0; j < 2; j++) {
             key_roman(am, i, j, o); CHECK(!strcmp(o, AM[i][2 * j]), "A minor %d: %s", i, o);
