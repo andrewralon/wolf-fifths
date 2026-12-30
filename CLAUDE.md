@@ -24,7 +24,7 @@ The web app (`base/tools/setup_toolchain.sh` has its Zig and Node):
     base/.toolchain/node/bin/node platforms/web/tests/browser_test.mjs SITE PICTURES     # in Chrome, as a phone; a third
                                                   # word quiz, modes or shapes runs one part, and the parts can run at once
     tools/make_pictures.sh SITE                   # the front page's and README.md's pictures; after a change to the screens
-    base/.venv/bin/python tools/make_art.py       # the logo, icons and platforms/fm1/paw.h, after a change to the drawing
+    base/.venv/bin/python tools/make_art.py       # the logo, icons and platforms/fm1/logo.h, after a change to the drawing
 
 `.github/workflows/checks.yml` runs all of this on every push, and publishes the website from `main`. If the website
 serves something new, add its licence to `platforms/fm1/site/index.html`.

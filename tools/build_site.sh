@@ -12,11 +12,12 @@ OUT=$1 EMU=platforms/fm1/build/emu WEB=platforms/web/build/app TC=base/.toolchai
 mkdir -p "$OUT/licences"
 cp -R $EMU "$OUT/play"
 cp -R $WEB "$OUT/app"
-# fm1-base's page has the firmware's file name as its title: the real name, and a way back to the first page
+# fm1-base's page has the firmware's file name as its title, and no icon: the real name, a way back to the first page, and the web app's icons
 P="$OUT/play/index.html"
 sed -e 's|<h1>WOLF-FIFTHS</h1>|<h1><a href="../" style="color:inherit;text-decoration:none">Wolf Fifths</a></h1>|' \
+    -e 's|</title>|</title><link rel="icon" href="../app/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../app/icon-180.png">|' \
     -e 's|WOLF-FIFTHS|Wolf Fifths|g' $EMU/index.html > "$P"
-grep -q '<h1><a href="../"' "$P" || { echo "build_site: fm1-base's page has another title now"; exit 1; }
+grep -q '<h1><a href="../"' "$P" && grep -q '</title><link rel="icon"' "$P" || { echo "build_site: fm1-base's page has another title now"; exit 1; }
 cp -R platforms/fm1/site/pictures "$OUT/pictures"        # (tools/make_pictures.sh)
 cp -R base/web/fonts "$OUT/fonts"                   # (the page in play/ asks for ../fonts/)
 cp LICENSE "$OUT/licences/MPL-2.0.txt"

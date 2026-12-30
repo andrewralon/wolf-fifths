@@ -82,7 +82,7 @@ header { display: flex; align-items: center; gap: 8px; }
 .won { flex: 1 1 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 1.3rem; min-height: 0; }
 .won p { margin: 0; } #pun { color: var(--root); font-size: clamp(1.6rem, 8vw, 2.6rem); line-height: 1.1; margin: 0; } #won-score { color: var(--good); }
 .won img { flex: 0 1 130px; min-height: 40px; } #harder { padding: 0 22px; }
-@media (prefers-reduced-motion: no-preference) { .won img { animation: paw .5s ease-out; } @keyframes paw { from { transform: scale(.3) rotate(-25deg); opacity: 0; } 70% { transform: scale(1.1); } } }
+@media (prefers-reduced-motion: no-preference) { .won img { animation: logo .5s ease-out; } @keyframes logo { from { transform: scale(.3) rotate(-25deg); opacity: 0; } 70% { transform: scale(1.1); } } }
 
 .card, .wheel, .record { flex: 1 1 200px; min-height: 0; max-height: 420px; }
 .card { display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 10px; }

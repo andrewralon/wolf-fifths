@@ -10,7 +10,7 @@
 #include "learn.c"
 #include "synth.c"
 #include "settings.c"
-#include "paw.h"
+#include "logo.h"
 
 /* the four answers' buttons, side by side on the panel. Outside a question they are what the help says they are */
 static const uint8_t ANS_BTN[4] = {B_FX, B_SEL, B_ENV, B_LFO};
@@ -1043,10 +1043,10 @@ static void check_mark(int32_t x, int32_t y)        /* 14 x 12 */
     for (i = 0; i < 12; i++)                        /* down to the right, then up */
         cv_rect(x + i, y + (i < 4 ? 5 + i : 12 - i), 2, 4, K_GOOD);
 }
-/* the logo (paw.h), over black */
-static void draw_paw(int32_t x, int32_t y, const uint8_t *p, int32_t w, int32_t h, int32_t dim)
+/* the logo (logo.h) in the middle, over black */
+static void draw_logo(int32_t y, const uint8_t *p, int32_t w, int32_t h, int32_t dim)
 {
-    int32_t i;
+    int32_t i, x = (240 - w) / 2;
     for (i = 0; i < w * h; i++) {
         uint32_t v = i & 1 ? p[i >> 1] & 15u : p[i >> 1] >> 4, a = v & 7u, c = v & 8u ? C_ROOT : C_PAPER;
         if (a)
@@ -1058,7 +1058,7 @@ static void draw_won(void)
 {
     char t[48];
     text_fit(4, flow_prompt(&qz), K_ROOT);
-    draw_paw(96, 34, PAW_SMALL, PAW_SMALL_W, PAW_SMALL_H, 1);
+    draw_logo(33, LOGO_SMALL, LOGO_SMALL_W, LOGO_SMALL_H, 1);
     flow_won_what(&qz, t);
     text_mid(0, 240, 91, &FONT_B, t, C_WHITE);
     flow_won_score(&qz, t);
@@ -1136,7 +1136,7 @@ static void draw_ident(void)
 {
     heard_t h;
     if (!ui.id_n) {
-        draw_paw(96, 12, PAW_SMALL, PAW_SMALL_W, PAW_SMALL_H, 3);
+        draw_logo(12, LOGO_SMALL, LOGO_SMALL_W, LOGO_SMALL_H, 3);
         text_mid(0, 240, 76, &FONT_B, SAID_HOLD, C_WHITE);
         text_mid(0, 240, 100, &FONT_S, "ON THE KEYS OR OVER MIDI", C_GRAY);
         return;
@@ -1370,7 +1370,7 @@ static void draw(void)
                 text_num(t, prog.streak);
             }
         } else if (ui.mode == M_SETTINGS && !ui.over) {
-            text_cat(t, "TEST BUILD 11");
+            text_cat(t, "TEST BUILD 12");
         } else {                                    /* the key: in the same place everywhere it counts */
             key_name(key(), t);
         }
@@ -1395,11 +1395,11 @@ static void draw(void)
     cv_blit(0, 220);
 }
 
-void app_splash(void)                               /* the first screen: the paw and the name */
+void app_splash(void)                               /* the first screen: the logo and the name */
 {
     lcd_fill(0, 0, 240, 240, C_BLACK);
     cv_begin(240, 150, C_BLACK);
-    draw_paw((240 - PAW_BIG_W) / 2, 3, PAW_BIG, PAW_BIG_W, PAW_BIG_H, 1);
+    draw_logo(1, LOGO_BIG, LOGO_BIG_W, LOGO_BIG_H, 1);
     cv_blit(0, 22);
     cv_begin(240, 40, C_BLACK);
     text_mid(0, 240, 0, &FONT_L, "Wolf Fifths", K_ROOT);

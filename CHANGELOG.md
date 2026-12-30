@@ -2,6 +2,13 @@
 
 Each build is tagged, and its commit is the source it was built from.
 
+## Test build 12 (`build-12`)
+
+- **A new logo**: claw marks that count to five, the fifth in gold. It is on the FM-1's startup screen, a finished quiz
+  set and Identify, and in the web app, its icons and the website.
+
+Nothing else has changed since build 11.
+
 ## Test build 11 (`build-11`)
 
 For the FM-1 and the web app alike. Saved settings and progress from earlier builds carry over.

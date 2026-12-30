@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""The logo, everywhere it is used, from the one drawing below: a wolf's paw whose toes are piano keys, C and G lit, a
-fifth. Run it after changing the drawing, and commit what it writes:
+"""The logo, everywhere it is used, from the one drawing below: claw marks that count to five, the fifth in gold. Run it
+after changing the drawing, and commit what it writes:
 
     base/.venv/bin/python tools/make_art.py        (needs Chrome, or CHROME=its path; Pillow is fm1-base's)
 
-art/logo.svg, the web app's icons in platforms/web/src/, and platforms/fm1/paw.h for the FM-1's screen."""
+art/logo.svg, the web app's logo and icons in platforms/web/src/, and platforms/fm1/logo.h for the FM-1's screen. The other
+finalists are in art/finalists/."""
+import math
 import os
 import subprocess
 import tempfile
@@ -15,25 +17,30 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLD, PAPER = "#ffb040", "#d6d6dc"                                  # src/core/common.h C_ROOT, C_PAPER
-PAD = ("M256 322C300 322 318 356 348 382C382 412 376 468 326 470C300 471 282 460 256 460C230 460 212 471 186 470"
-       "C136 468 130 412 164 382C194 356 212 322 256 322Z")
-TOES = ((72, 204, 156, GOLD, -14), (173, 112, 188, PAPER, -4), (271, 112, 188, PAPER, 4), (372, 204, 156, GOLD, 14))
 
 
-def drawing():
-    out = ""
-    for x, y, h, colour, turn in TOES:
-        side = 1 if x < 256 else -1                                 # the claws curve in, each pair a mirror image
-        c = x + 34
-        claw = f"M{c - 19 * side} {y - 7}Q{c - 20 * side} {y - 32} {c + 14 * side} {y - 50}Q{c + 16 * side} {y - 28} {c + 19 * side} {y - 7}Z"
-        out += (f'<g fill="{colour}" transform="rotate({turn} {c} {y + h // 2})"><path fill="{PAPER}" d="{claw}"/>'
-                f'<rect x="{x}" y="{y}" width="68" height="{h}" rx="15"/></g>\n')
-    return out + f'<path fill="{PAPER}" d="{PAD}"/>\n'
+def scratch(x0, y0, x1, y1, width, bend):
+    """Pointed at both ends, and widest in the middle."""
+    dx, dy = x1 - x0, y1 - y0
+    long = math.hypot(dx, dy)
+    there, back = (f"{(x0 + x1) / 2 - dy / long * w:.0f} {(y0 + y1) / 2 + dx / long * w:.0f}" for w in (bend + width, bend - width))
+    return f"M{x0} {y0}Q{there} {x1} {y1}Q{back} {x0} {y0}Z"
 
 
-def svg(background):
-    note = "<!-- SPDX-License-Identifier: MPL-2.0. Made by tools/make_art.py: a paw whose toes are piano keys, C and G lit -->"
-    inside = f'<path d="M0 0h512v512H0z"/>\n<g transform="translate(18 12) scale(.93)">\n{drawing()}</g>' if background else drawing()
+def drawing(bold):
+    """Bold is for small sizes. The fifth mark's edge is cut out of the four, so any background shows through."""
+    four = "".join(scratch(141 + i * 82, 66 + i % 2 * 18, 119 + i * 82, 446 - (i + 1) % 2 * 16, 36 if bold else 21, -9) for i in range(4))
+    fifth = [scratch(478, 120, 34, 392, w, 10) for w in ((40, 66) if bold else (24, 40))]
+    return (f'<mask id="cut"><path fill="#fff" d="M0 0h512v512H0z"/><path d="{fifth[1]}"/></mask>\n'
+            f'<path fill="{PAPER}" mask="url(#cut)" d="{four}"/>\n<path fill="{GOLD}" d="{fifth[0]}"/>\n')
+
+
+def svg(bold=False, icon=0):
+    """icon: over black, this much of its size"""
+    note = "<!-- SPDX-License-Identifier: MPL-2.0. Made by tools/make_art.py: claw marks that count to five, the fifth in gold -->"
+    inside = drawing(bold)
+    if icon:
+        inside = f'<path d="M0 0h512v512H0z"/>\n<g transform="translate({256 * (1 - icon):.1f} {256 * (1 - icon):.1f}) scale({icon})">\n{inside}</g>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{note}\n{inside}</svg>\n'
 
 
@@ -68,13 +75,13 @@ def table(name, picture):
 
 with tempfile.TemporaryDirectory() as tmp:
     (ROOT / "art").mkdir(exist_ok=True)
-    (ROOT / "art/logo.svg").write_text(svg(False))
+    (ROOT / "art/logo.svg").write_text(svg())
     web = ROOT / "platforms/web/src"
-    (web / "icon.svg").write_text(svg(True))
-    (web / "logo.svg").write_text(svg(False))
-    for size in (180, 192, 512):
-        raster(svg(True), size, tmp).save(web / f"icon-{size}.png", optimize=True)
-    (ROOT / "platforms/fm1/paw.h").write_text(
+    (web / "logo.svg").write_text(svg())
+    (web / "icon.svg").write_text(svg(bold=True, icon=1.1))
+    for size, part in ((180, .86), (192, .74), (512, .74)):         # Android may cut 192 and 512 to a circle of .8
+        raster(svg(bold=size < 512, icon=part), size, tmp).save(web / f"icon-{size}.png", optimize=True)
+    (ROOT / "platforms/fm1/logo.h").write_text(
         "/* SPDX-License-Identifier: MPL-2.0 */\n/* The logo, made by tools/make_art.py: two pixels a byte, 8 gold, 0..7 how much of it */\n#pragma once\n#include <stdint.h>\n"
-        + table("PAW_BIG", raster(svg(False), 176, tmp)) + table("PAW_SMALL", raster(svg(False), 62, tmp)))
+        + table("LOGO_BIG", raster(svg(), 200, tmp)) + table("LOGO_SMALL", raster(svg(bold=True), 72, tmp)))
 print("make_art: done")

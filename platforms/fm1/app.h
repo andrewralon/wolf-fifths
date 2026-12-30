@@ -6,7 +6,7 @@
 
 #define APP_NAME "WOLF FIFTHS"
 #define APP_SPLASH_RGB RGB(255, 176, 64)
-#define APP_SPLASH                       /* the paw, instead of the name alone */
+#define APP_SPLASH                       /* the logo, instead of the name alone */
 #define APP_OVERLOAD                     /* let a note go rather than stutter */
 #define APP_BLOCK 256u
 #define APP_TOUCH                        /* velocity from the keys */

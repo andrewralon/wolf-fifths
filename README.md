@@ -15,7 +15,7 @@ or a computer, or the firmware in a simulated FM-1. Both have the same modes, qu
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
-**Status: test build 11.** Builds 1 and 5 to 11 have been run on an FM-1.
+**Status: test build 12.** It has only been checked in the simulator. Builds 1 and 5 to 11 have been run on an FM-1.
 
 ## Modes
 
@@ -125,10 +125,10 @@ compiler.
 | `platforms/fm1/site/` | The website's front page and its pictures |
 | `tests/` | Tests of the theory, the quizzes and the sounds |
 | `tools/build_site.sh` | Puts the website together |
-| `tools/make_art.py`, `tools/make_pictures.sh` | The logo, and the pictures of the screens |
+| `tools/make_art.py`, `tools/make_pictures.sh` | The logo (its other finalists are in `art/finalists/`), and the pictures of the screens |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
-[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-11`.
+[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-12`.
 [docs/FM-1_CFW.md](docs/FM-1_CFW.md) explains how to make your own FM-1 firmware.
 
 At the tags up to `build-7`, `base` isn't a submodule yet: the tag only names fm1-base's commit, in `BASE_COMMIT`. To

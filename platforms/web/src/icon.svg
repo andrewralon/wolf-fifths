@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: MPL-2.0. Made by tools/make_art.py: a paw whose toes are piano keys, C and G lit -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: MPL-2.0. Made by tools/make_art.py: claw marks that count to five, the fifth in gold -->
 <path d="M0 0h512v512H0z"/>
-<g transform="translate(18 12) scale(.93)">
-<g fill="#ffb040" transform="rotate(-14 106 282)"><path fill="#d6d6dc" d="M87 197Q86 172 120 154Q122 176 125 197Z"/><rect x="72" y="204" width="68" height="156" rx="15"/></g>
-<g fill="#d6d6dc" transform="rotate(-4 207 206)"><path fill="#d6d6dc" d="M188 105Q187 80 221 62Q223 84 226 105Z"/><rect x="173" y="112" width="68" height="188" rx="15"/></g>
-<g fill="#d6d6dc" transform="rotate(4 305 206)"><path fill="#d6d6dc" d="M324 105Q325 80 291 62Q289 84 286 105Z"/><rect x="271" y="112" width="68" height="188" rx="15"/></g>
-<g fill="#ffb040" transform="rotate(14 406 282)"><path fill="#d6d6dc" d="M425 197Q426 172 392 154Q390 176 387 197Z"/><rect x="372" y="204" width="68" height="156" rx="15"/></g>
-<path fill="#d6d6dc" d="M256 322C300 322 318 356 348 382C382 412 376 468 326 470C300 471 282 460 256 460C230 460 212 471 186 470C136 468 130 412 164 382C194 356 212 322 256 322Z"/>
+<g transform="translate(-25.6 -25.6) scale(1.1)">
+<mask id="cut"><path fill="#fff" d="M0 0h512v512H0z"/><path d="M478 120Q216 191 34 392Q285 304 478 120Z"/></mask>
+<path fill="#d6d6dc" mask="url(#cut)" d="M141 66Q103 246 119 430Q175 251 141 66ZM223 84Q185 263 201 446Q257 268 223 84ZM305 66Q267 246 283 430Q339 251 305 66ZM387 84Q349 263 365 446Q421 268 387 84Z"/>
+<path fill="#ffb040" d="M478 120Q230 213 34 392Q272 282 478 120Z"/>
 </g></svg>
