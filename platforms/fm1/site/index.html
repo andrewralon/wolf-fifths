@@ -5,30 +5,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wolf Fifths</title>
-<meta name="description" content="A music theory trainer for the M-VAVE FM-1. Use it in the browser, or on an FM-1.">
+<meta name="description" content="Learn chords, scales, keys and the circle of fifths: in the browser, or on an M-VAVE FM-1 pocket synth. Free and open.">
+<meta property="og:title" content="Wolf Fifths">
+<meta property="og:description" content="A music theory trainer you play: chords, scales, keys and the circle of fifths.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://andrewralon.github.io/wolf-fifths/">
+<meta property="og:image" content="https://andrewralon.github.io/wolf-fifths/pictures/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Wolf Fifths, with a wolf's paw whose toes are piano keys, and three of its screens">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="app/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root { --ground: #faf4e8; --ink: #48392f; --accent: #b84a1e; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root { --ground: #1c1814; --ink: #f2e8d8; --accent: #f28a5a; color-scheme: dark; } }
-body { background: var(--ground); color: var(--ink); max-width: 40rem; margin: 0 auto; padding: 28px 16px 48px;
-       font: 400 16px/1.55 "Barlow", "Helvetica Neue", Arial, sans-serif; }
-h1, h2 { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; line-height: 1.1; }
-a { color: var(--accent); }
+:root { --ground: #faf6ee; --ink: #2b2622; --soft: #6a6058; --accent: #9a4a00; --edge: #ddd2c0; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --ground: #14120f; --ink: #f2ebe0; --soft: #b0a698; --accent: #ffb040; --edge: #38322a; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { background: var(--ground); color: var(--ink); margin: 0; font: 400 1.05rem/1.5 "Barlow", "Helvetica Neue", Arial, sans-serif; }
+h1, h2, .button { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; line-height: 1.1; }
+a { color: var(--accent); } img { display: block; max-width: 100%; }
+.top { background: #000; color: #fff; text-align: center; padding: 34px 16px 40px; }
+.top img { margin: 0 auto; width: min(170px, 38vw); height: auto; }
+h1 { color: #ffb040; font-size: clamp(2.8rem, 11vw, 4.6rem); margin: 6px 0 8px; }
+.top p { margin: 0 auto; max-width: 34rem; font-size: 1.2rem; } .top a { color: #ffb040; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 24px 0 18px; }
+.button { min-width: 250px; padding: 13px 22px; border-radius: 10px; background: #ffb040; border: 2px solid #ffb040; font-weight: 700; font-size: 1.35rem; text-decoration: none; }
+.top .button { color: #000; } .top .button.second { background: none; color: #ffb040; }
+.button small { display: block; font: 500 .95rem/1.3 "Barlow", sans-serif; }
+:focus-visible { outline: 3px solid #50beff; outline-offset: 3px; }
+main { max-width: 68rem; margin: 0 auto; padding: 14px 16px 40px; }
+h2 { font-size: 1.8rem; margin: 40px 0 12px; }
+.learn { columns: 2 20rem; column-gap: 40px; margin: 0; padding-left: 1.2em; } .learn li { margin: 0 0 8px; break-inside: avoid; }
+.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
+figure { margin: 0; } figcaption { margin-top: 8px; color: var(--soft); font-size: 1rem; } figcaption b { color: var(--ink); }
+.screens img { width: 100%; max-width: 256px; height: auto; border: 8px solid #26262c; border-radius: 14px; }
+@media (max-width: 520px) { .screens { grid-template-columns: 1fr 1fr; gap: 20px 14px; } .screens img { border-width: 5px; } figcaption { font-size: .95rem; line-height: 1.35; } }
+.web { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; } .web div { flex: 1 1 18rem; }
+.web figure { flex: 0 1 220px; min-width: 130px; } .web img { border: 6px solid #26262c; border-radius: 24px; height: auto; }
+footer { border-top: 1px solid var(--edge); font-size: .95rem; color: var(--soft); } footer div { max-width: 68rem; margin: 0 auto; padding: 8px 16px 40px; } footer h2 { font-size: 1.2rem; margin: 20px 0 8px; }
 </style>
 </head>
 <body>
+<header class="top">
+<img src="app/logo.svg" width="170" height="170" alt="">
 <h1>Wolf Fifths</h1>
-<p>A music theory trainer: chords, scales, intervals, keys and the circle of fifths. It is firmware for the M-VAVE FM-1
-pocket synth, and a web app.</p>
-<p><a href="app/">Open the web app</a>: the same modes and questions, laid out for a phone or a computer. It is new.</p>
-<p><a href="play/">Try the firmware in a simulated FM-1</a>: everything, as it is on the real one.</p>
-<p>Your progress stays in this browser.</p>
-<p><a href="https://github.com/andrewralon/wolf-fifths/releases">Download it for an FM-1</a>, or read
-<a href="https://github.com/andrewralon/wolf-fifths#modes">what the controls do</a>.</p>
-<p>This project isn't made or supported by M-VAVE.</p>
+<p>Learn music theory by playing it: chords, scales, keys and the circle of fifths.</p>
+<div class="buttons">
+<a class="button" href="app/">Open the web app<small>On a phone or a computer</small></a>
+<a class="button second" href="play/">Try the simulated FM-1<small>The firmware, in the browser</small></a>
+</div>
+<p>Have an M-VAVE FM-1? <a href="https://github.com/andrewralon/wolf-fifths/releases">Download the firmware</a>, and see
+<a href="https://github.com/andrewralon/wolf-fifths#install">how to install it</a>.</p>
+</header>
+<main>
+<h2>What you learn</h2>
+<ul class="learn">
+<li>The notes in every chord, spelled right</li>
+<li>Major, minor, the modes and more, each with a tune that uses it</li>
+<li>Key signatures, major and minor</li>
+<li>Which chords belong to a key</li>
+<li>To name intervals, chords and scales by ear</li>
+<li>To find it all on the keys, not only on paper</li>
+</ul>
+<h2>On the FM-1</h2>
+<div class="screens">
+<figure><img src="pictures/fm1-menu.png" width="240" height="240" alt="The menu: a list of the modes" loading="lazy"><figcaption>Everything is one button away: HOME.</figcaption></figure>
+<figure><img src="pictures/fm1-explore.png" width="240" height="240" alt="Explore: a chord with its notes on the keys" loading="lazy"><figcaption><b>Explore</b> any chord or scale, on any note.</figcaption></figure>
+<figure><img src="pictures/fm1-learn.png" width="240" height="240" alt="Learn: the notes of a scale and their degrees" loading="lazy"><figcaption><b>Learn</b> each scale: what it is, a tune, how to spot it.</figcaption></figure>
+<figure><img src="pictures/fm1-circle.png" width="240" height="240" alt="Circle: the circle of fifths in A minor, with the key's nine chords" loading="lazy"><figcaption><b>Circle</b>: every key, major and minor, and its chords.</figcaption></figure>
+<figure><img src="pictures/fm1-ear.png" width="240" height="240" alt="Ear: a question with four answers, the right one marked with a checkmark" loading="lazy"><figcaption><b>Ear</b>: name what you hear.</figcaption></figure>
+<figure><img src="pictures/fm1-won.png" width="240" height="240" alt="Quiz: the wolf's paw and a pun, after a finished set" loading="lazy"><figcaption><b>Quiz</b>: what you know doesn't come back. Finish a set and hear about it.</figcaption></figure>
+<figure><img src="pictures/fm1-identify.png" width="240" height="240" alt="Identify: the name and notes of the chord that is held" loading="lazy"><figcaption><b>Identify</b>: hold some notes, and it names them.</figcaption></figure>
+<figure><img src="pictures/fm1-progress.png" width="240" height="240" alt="Progress: a bar for each topic" loading="lazy"><figcaption><b>Progress</b>: what sticks, and what to review.</figcaption></figure>
+</div>
+<h2>On your phone</h2>
+<div class="web">
+<figure><img src="pictures/web-learn.png" width="520" height="1013" alt="The web app on a phone: a lesson, with its tune drawn as notes that go up and down, over a piano" loading="lazy"></figure>
+<figure><img src="pictures/web-circle.png" width="520" height="1013" alt="The web app on a phone: the circle of fifths in A minor, with the key's chords, over a piano" loading="lazy"></figure>
+<div><p>The web app has the same modes, questions and sounds.</p>
+<p>Play it on the screen, on the computer's keys, or with a MIDI keyboard. Add it to your home screen, and it works
+without a network, too.</p>
+<p>It's free, without ads or an account. Your progress stays in your browser.</p>
+<p><a href="app/">Open it</a></p></div>
+</div>
+</main>
+<footer><div>
+<p>This project isn't made or supported by M-VAVE. <a href="https://github.com/andrewralon/wolf-fifths">The source is on GitHub</a>.</p>
 <h2>Sources and licences</h2>
 <ul>
-<li>Wolf Fifths, and the parts of fm1-base in the web app: <a href="licences/MPL-2.0.txt">MPL-2.0</a>.
+<li>Wolf Fifths, its logo and pictures, and the parts of fm1-base in the web app: <a href="licences/MPL-2.0.txt">MPL-2.0</a>.
   <a href="https://github.com/andrewralon/wolf-fifths/tree/@COMMIT@">The source of this version</a>.</li>
 <li>fm1-base and felucca-bsp, the platform and the simulated FM-1: MPL-2.0.
   <a href="https://github.com/tidelands/fm1-base/tree/@BASE@">The source used here</a>.</li>
@@ -41,5 +107,6 @@ pocket synth, and a web app.</p>
 <li>wasi-libc and musl, the C library: <a href="licences/wasi-libc.txt">MIT and others</a>,
   <a href="licences/musl.txt">musl's notice</a>. Zig's runtime: <a href="licences/zig-MIT.txt">MIT</a>.</li>
 </ul>
+</div></footer>
 </body>
 </html>

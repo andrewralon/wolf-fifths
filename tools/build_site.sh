@@ -17,6 +17,7 @@ P="$OUT/play/index.html"
 sed -e 's|<h1>WOLF-FIFTHS</h1>|<h1><a href="../" style="color:inherit;text-decoration:none">Wolf Fifths</a></h1>|' \
     -e 's|WOLF-FIFTHS|Wolf Fifths|g' $EMU/index.html > "$P"
 grep -q '<h1><a href="../"' "$P" || { echo "build_site: fm1-base's page has another title now"; exit 1; }
+cp -R platforms/fm1/site/pictures "$OUT/pictures"        # (tools/make_pictures.sh)
 cp -R base/web/fonts "$OUT/fonts"                   # (the page in play/ asks for ../fonts/)
 cp LICENSE "$OUT/licences/MPL-2.0.txt"
 cp $TC/fm1-reader/LICENSE "$OUT/licences/fm1-reader-MIT.txt"

@@ -46,7 +46,7 @@ jobs:
       - run: tools/build_web.sh
       - run: base/.toolchain/node/bin/node platforms/web/tests/core_test.mjs
       - run: tools/build_site.sh _site
-      - run: base/.toolchain/node/bin/node platforms/web/tests/browser_test.mjs _site
+      - run: for part in quiz modes shapes; do base/.toolchain/node/bin/node platforms/web/tests/browser_test.mjs _site _pictures $part || exit 1; done
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf   # v5.0.1
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
