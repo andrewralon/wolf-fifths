@@ -79,11 +79,11 @@ const until = async (expression, ms = 5000) => { for (const t = Date.now(); Date
 const choose = (sel, v) => run(`(() => { const s = document.querySelector("${sel}"); s.value = "${v}"; s.dispatchEvent(new Event("change")); })()`);
 const loud = async (ms) => { let m = 0; for (const t = Date.now(); Date.now() - t < ms; await sleep(30)) m = Math.max(m, await run("window.peak()")); return m; };
 const fits = async (what) => {
-  const r = await run(`(() => { const w = innerWidth, h = innerHeight, bad = [];
+  const r = await run(`(() => { const s = document.querySelector("#score"), had = s.textContent; s.textContent = "118/120   Streak 118"; const w = innerWidth, h = innerHeight, bad = [];
     for (const e of document.querySelectorAll("#app *")) { if (!e.getClientRects().length || e.closest(".sr") || e.tagName === "OPTION") continue;
       const b = e.getBoundingClientRect(); if (b.left < -1 || b.right > w + 1) bad.push(e.id || e.className);
       if (/^(BUTTON|SPAN|H1)$/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth) bad.push("text of " + (e.id || e.className) + ": " + e.textContent); }
-    return { bad, tall: document.documentElement.scrollHeight - h }; })()`);
+    const t = document.documentElement.scrollHeight; s.textContent = had; return { bad, tall: t - h }; })()`);
   check(!r.bad.length && r.tall <= 1, `${what}: everything fits${r.bad.length ? ": " + r.bad : ""}${r.tall > 1 ? `, ${r.tall} px too tall` : ""}`);
 };
 
@@ -193,6 +193,14 @@ try {
   await finger("#start-quiz");
   check(await run(`document.querySelector("#level").value === "3" && document.querySelector("#sound").value === "1"`), "level and sound are kept");
   check(JSON.parse(before).progress === await run(`JSON.parse(localStorage.getItem("wolf-fifths-app")).progress`), "progress is kept");
+  /* the title goes back to the first page, from the app and from the simulated FM-1 */
+  for (const [page, title] of [["app/", ".home"], ["play/", "h1 a"]]) {
+    if (page === "play/") { await send("Page.navigate", { url: new URL("../play/", url).href }); await until(`location.pathname === "/play/" && !!document.querySelector("h1 a")`); await shot("b-play"); }
+    check((await get(title)) === "Wolf Fifths", page + " says Wolf Fifths");
+    await finger(title);
+    check(await until(`location.pathname === "/" && document.readyState === "complete"`), page + " title goes to the first page");
+  }
+  await shot("b-site");
   check(!errors.length, "no errors in the page" + (errors.length ? ": " + errors.join("\n") : ""));
   check(!missing.length, "no missing files" + (missing.length ? ": " + missing : ""));
 } catch (e) { fails++; console.log("  FAIL", e.message); }

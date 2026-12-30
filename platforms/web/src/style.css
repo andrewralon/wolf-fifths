@@ -20,6 +20,7 @@ main { max-width: 640px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; 
 
 #first { justify-content: center; gap: 14px; text-align: center; }
 #first h1 { color: var(--root); font-size: 2.6rem; line-height: 1; margin: 0; }
+#first h1 a, .home { color: var(--root); text-decoration: none; }
 #first p { margin: 0; color: var(--gray); font-weight: 400; }
 #first button { font-size: 1.6rem; padding: 14px; color: #000; background: var(--quiz); border: 0; }
 #first button#start-ear { background: var(--ear); }
@@ -28,10 +29,13 @@ main { max-width: 640px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; 
 #trouble:not(:empty) { color: var(--bad) !important; }
 
 #app { gap: 8px; }
-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; border-bottom: 2px solid var(--mode); }
-.modes button { background: none; border: 0; color: var(--gray); font-size: 1.25rem; padding: 0 12px; }
+header { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; border-bottom: 2px solid var(--mode); }
+.home { width: min-content; min-height: 44px; display: flex; align-items: center; padding-right: 6px; font: 700 1.05rem/1 "Barlow Semi Condensed", "Barlow", sans-serif; }
+@media (min-width: 480px) { .home { width: auto; font-size: 1.3rem; padding-right: 12px; white-space: nowrap; } }
+.modes { white-space: nowrap; }
+.modes button { background: none; border: 0; color: var(--gray); font-size: 1.25rem; padding: 0 10px; }
 .modes button[aria-pressed="true"] { color: var(--mode); }
-#score { color: var(--gray); white-space: pre; }
+#score { color: var(--gray); white-space: pre; margin-left: auto; }
 .tools { display: grid; grid-template-columns: 1.3fr 1.1fr 1.2fr; gap: 8px; }
 .tools select { width: 100%; padding: 0 4px; font-size: 1rem; font-weight: 600; }
 .question { text-align: center; min-height: 4.9rem; display: flex; flex-direction: column; justify-content: center; }
