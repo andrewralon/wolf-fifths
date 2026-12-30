@@ -6,8 +6,8 @@ the circle of fifths, on the screen, on the keys and by ear.
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
-**Status: test build 8.** Builds 1, 5, 6 and 7 have been run on an FM-1. Builds 2, 3, 4 and 8 have only been checked in
-the simulator.
+**Status: test build 8.** Builds 1, 5, 6, 7 and 8 have been run on an FM-1. Builds 2, 3 and 4 have only been checked
+in the simulator.
 
 ## Modes
 
