@@ -40,6 +40,7 @@ int weakest(const progress_t *p, int rank, int *topic, int *item);   /* the most
 
 /* topics: bit T_*; ear: the ear quiz. 0 when the topics chosen have nothing to ask */
 int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, int ear, uint32_t *rng);
+void quiz_heard(const question_t *q, char out[40]);   /* the notes of an ear question, for once it is answered */
 void quiz_score(const question_t *q, progress_t *p, int correct);
 
 /* An answer played on the keys, note by note */

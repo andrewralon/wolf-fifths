@@ -351,6 +351,22 @@ int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, in
     return 1;
 }
 
+void quiz_heard(const question_t *q, char out[40])
+{
+    const char *e = out + 39;
+    *out = 0;
+    if (q->topic == T_INTERVAL) {
+        char nm[8];
+        note_name(q->root, nm);
+        cat(out, e, nm);
+        cat(out, e, " UP TO ");
+        note_name((note_t)(q->root + INTERVALS[IV_ITEMS[q->item]].fifths), nm);
+        cat(out, e, nm);
+    } else {
+        note_list(out, e, q->topic == T_CHORD ? &CHORDS[q->item] : &SCALES[q->item], q->root);
+    }
+}
+
 void item_name(int t, int i, char *o)
 {
     const char *e = o + 19;

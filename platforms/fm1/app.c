@@ -912,15 +912,8 @@ static void draw_quiz(void)
     }
     text_fit(2, q->prompt[0], C_WHITE);
     t[0] = 0;
-    if (q->form == Q_EAR && qz.state != QS_ASK) {   /* what it was, now that it is answered */
-        if (q->topic == T_INTERVAL) {
-            note_name(q->root, t);
-            text_cat(t, " UP TO ");
-            note_name((note_t)(q->root + INTERVALS[IV_ITEMS[q->item]].fifths), t + 7 + (t[1] == ' ' ? 1 : 2));
-        } else {
-            note_list(t, t + sizeof t - 1, q->topic == T_CHORD ? &CHORDS[q->item] : &SCALES[q->item], q->root);
-        }
-    }
+    if (q->form == Q_EAR && qz.state != QS_ASK)     /* what it was, now that it is answered */
+        quiz_heard(q, t);
     text_mid(0, 240, 29, &FONT_S, t[0] ? t : q->prompt[1][0] ? q->prompt[1] : "LISTEN",
              ui.mode == M_EAR ? MODE_RGB[M_EAR] : K_ROOT);
     if (q->answer == A_CHOICE) {
