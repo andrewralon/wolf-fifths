@@ -15,15 +15,22 @@ submodule). README.md has the controls. docs/FM-1_CFW.md has the platform: read 
     platforms/fm1/build/host/wolf-fifths_host platforms/fm1/tests/back.txt OUTDIR   # one script; its "shot" pictures
                                                                                   # go to OUTDIR
 
-The three write to `platforms/fm1/build/` (`wolf-fifths.fwsc`, `emu/`, `host/`) and share its `gen/`: never run two at
+`.github/workflows/checks.yml` runs `tests/run.sh` on every push. From `main` it also publishes the browser version,
+put together by `tools/build_site.sh`. If the browser build serves something new, add its licence to
+`platforms/fm1/site/index.html`.
+
+The three builds write to `platforms/fm1/build/` (`wolf-fifths.fwsc`, `emu/`, `host/`) and share its `gen/`: never run two at
 once in one folder.
 
 ## Code
 
-- `src/core/` (theory, quiz) is portable C without platform code. `src/synth/` has the sounds. `platforms/fm1/` is the
+- `src/core/` (theory, quiz, flow) is portable C without platform code. `src/synth/` has the sounds. `platforms/fm1/` is the
   FM-1 app.
-- `platforms/fm1/app.c` includes `theory.c`, `quiz.c` and `synth.c`: one compilation unit, so order matters and names
-  are shared.
+- `platforms/fm1/app.c` includes `theory.c`, `quiz.c`, `flow.c` and `synth.c`: one compilation unit, so order matters
+  and names are shared.
+- `flow.c` is the course of a quiz: score, history, when to move on. It gets the time and the player's actions, and
+  leaves what to do in `out`. After every call to it, the app calls `q_do()`. After changing the level or the topics,
+  call `quiz_settings()`.
 - Notes are positions on the line of fifths (C = 0, G = 1, F = -1). Spelling is addition: never go through MIDI
   numbers to name a note.
 - `synth_render` runs in the audio interrupt. No allocation, no waiting, no 64-bit division. The main loop talks to it

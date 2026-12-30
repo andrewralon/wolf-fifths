@@ -84,11 +84,13 @@ compiler.
 | --- | --- |
 | `src/core/theory.c` | Notes, chords, scales, keys, naming a chord from its notes |
 | `src/core/quiz.c` | Making questions, checking answers, what to review |
+| `src/core/flow.c` | The course of a quiz: score, history, when to move on |
 | `src/synth/synth.c` | The sounds |
 | `platforms/fm1/app.c` | Modes, controls, screen, saving |
 | `platforms/fm1/fm1.toml` | Build settings |
 | `platforms/fm1/tests/` | Scripts for the simulator |
 | `tests/` | Tests of the theory, the quizzes and the sounds |
+| `tools/build_site.sh` | Puts the website together, from the browser version |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
 [CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-9`.

@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* Wolf Fifths, the app: the modes, the screen and the controls. Part of the platform's unity build, after gfx.c and
- * announce.c. The music is in src/core/, which knows nothing of the FM-1. */
+ * announce.c. The music and the quiz are in src/core/, which knows nothing of the FM-1. */
 #include "fastmath.h"
 #include "theory.c"
 #include "quiz.c"
+#include "flow.c"
 #include "synth.c"
 
 enum { M_EXPLORE, M_CIRCLE, M_QUIZ, M_EAR, M_IDENT, M_PROGRESS, M_SETTINGS, M_N };
@@ -49,26 +50,9 @@ static struct {
     uint8_t help, help_page;                        /* the help is up; the mode it tells about */
     uint16_t held[2];                               /* identify: last shown reading's notes (count, bass) */
     uint8_t id_n, id_note[8];
-    uint32_t rng;
 } ui;
 
-/* ---- the quiz's state ---- */
-enum { QS_ASK, QS_RIGHT, QS_WRONG };
-static struct {
-    question_t q;
-    answer_t a;
-    uint8_t live, state, pick, chosen, missed, shown;   /* missed: scored wrong already; shown: the answer given up */
-    int8_t drill;                                   /* -1 every topic chosen in SETTINGS, else one */
-    uint16_t done, right;
-    int16_t bad_key;                                /* the last wrong note, shown a moment */
-    uint32_t bad_until, next_at, hear_at;
-} qz;
-
-/* the questions answered since the mode was entered, each as it was left, and after them the one being asked */
-#define HIST_N 32u
-typedef struct { question_t q; answer_t a; uint8_t live, state, pick, chosen, missed, shown; } card_t;
-static card_t hist[HIST_N];
-static uint32_t hist_n, hist_at;                    /* how many; the one on the screen (hist_n > 0) */
+static flow_t qz;                                   /* the quiz: what is asked and how it goes (flow.h) */
 
 /* ---- MIDI in and the held notes ---- */
 static volatile uint32_t midi_held[4];              /* notes held on MIDI, by the audio interrupt */
@@ -225,15 +209,17 @@ static void settings_defaults(void)
     set.hints = 1;
     set.topics = (1u << T_N) - 1u;
 }
+static void quiz_settings(void)                     /* after every change of them */
+{
+    qz.level = set.level;
+    qz.topics = set.topics;
+}
 void app_init(void)
 {
     uint32_t i;
     for (i = 0; i < sizeof ui; i++)                 /* (the simulator boots again with its RAM as it was) */
         ((uint8_t *)&ui)[i] = 0;
-    for (i = 0; i < sizeof qz; i++)
-        ((uint8_t *)&qz)[i] = 0;
     pl.n = 0;
-    hist_n = hist_at = 0;
     set_dirty = prog_dirty = 0;
     synth_init();
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC || set.level < 1
@@ -242,8 +228,8 @@ void app_init(void)
     if (plat_store_load(OBJ_PROGRESS, &prog, sizeof prog) != (int)sizeof prog || !progress_valid(&prog))
         progress_reset(&prog);
     synth_sound = set.sound;
-    qz.drill = -1;
-    qz.bad_key = -1;
+    flow_init(&qz, &prog);
+    quiz_settings();
 }
 static int save_all(void)
 {
@@ -329,141 +315,34 @@ static void q_speak(void)
     if (t[0])
         ann_say(t, 0, 0);
 }
-static void card_keep(void)
+/* what the quiz asks for, after each call to it */
+static void q_do(void)
 {
-    card_t *c = &hist[hist_at % HIST_N];
-    c->q = qz.q;
-    c->a = qz.a;
-    c->live = qz.live;
-    c->state = qz.state;
-    c->pick = qz.pick;
-    c->chosen = qz.chosen;
-    c->missed = qz.missed;
-    c->shown = qz.shown;
-}
-static void card_show(uint32_t at)
-{
-    const card_t *c = &hist[at % HIST_N];
-    pl_stop();
-    card_keep();
-    hist_at = at;
-    qz.q = c->q;
-    qz.a = c->a;
-    qz.live = c->live;
-    qz.state = c->state;
-    qz.pick = c->pick;
-    qz.chosen = c->chosen;
-    qz.missed = c->missed;
-    qz.shown = c->shown;
-    qz.bad_key = -1;
-    qz.next_at = 0;                                 /* one answered before stays until the player goes on */
-    qz.hear_at = qz.live && ui.mode == M_EAR ? plat_ms() + 350u : 0;   /* once the knob rests */
-    ui.msg_until = 0;
-    ui.redraw = 1;
-    if (qz.live)
-        q_speak();
-}
-static void q_new(void)
-{
-    uint32_t topics = qz.drill >= 0 ? 1u << qz.drill : set.topics;
-    ui.rng ^= plat_ms() * 2654435761u;
-    pl_stop();
-    qz.hear_at = 0;
-    if (hist_n) {
-        card_t *c = &hist[(hist_n - 1u) % HIST_N];
-        card_keep();
-        if (c->state == QS_ASK && !c->missed) {     /* never answered: the new one takes its place */
-            hist_n--;
-        } else if (c->state == QS_ASK) {            /* left after a slip: counted, so it is history */
-            c->state = QS_WRONG;
-            c->shown = 1;
-        }
-    }
-    hist_at = hist_n++;
-    qz.live = (uint8_t)quiz_next(&qz.q, &prog, topics, set.level, ui.mode == M_EAR, &ui.rng);
-    qz.a.got = 0;
-    qz.a.at = qz.a.wrong = 0;
-    qz.state = QS_ASK;
-    qz.pick = qz.missed = qz.shown = 0;
-    qz.bad_key = -1;
-    qz.next_at = 0;
-    ui.redraw = 1;
-    if (!qz.live)
-        return;
-    if (ui.mode == M_EAR)
+    uint32_t out = qz.out;
+    qz.out = 0;
+    if (out)
+        ui.redraw = 1;
+    if (out & FLOW_STOP)
+        pl_stop();
+    if (out & FLOW_BACK)
+        ui.msg_until = 0;
+    if (out & FLOW_HEAR)
         q_hear();
-    q_speak();
-}
-static int in_history(void) { return hist_at + 1u < hist_n; }
-static void q_next(void)                            /* on: from the history to the question being asked, else a new one */
-{
-    if (in_history() && hist[(hist_n - 1u) % HIST_N].state == QS_ASK)
-        card_show(hist_n - 1u);
-    else
-        q_new();
-}
-static void q_history(int32_t e)
-{
-    if (e < 0 && hist_at && hist_n - hist_at < HIST_N)
-        card_show(hist_at - 1u);
-    else if (e > 0 && in_history())
-        card_show(hist_at + 1u);
-    else if (e > 0 && qz.state != QS_ASK)           /* past the newest answered one: back to the quiz, as EDIT does */
-        q_next();
-}
-static void q_score(int ok)
-{
-    if (qz.missed)
-        return;                                     /* counted already */
-    quiz_score(&qz.q, &prog, ok);
-    prog_dirty = 1;
-    qz.done++;
-    qz.right = (uint16_t)(qz.right + (ok != 0));
-    qz.missed = (uint8_t)!ok;
-}
-static void q_finish(int ok)
-{
-    q_score(ok);
-    qz.state = qz.missed ? QS_WRONG : QS_RIGHT;
-    qz.next_at = qz.missed ? 0 : plat_ms() + 1500u;
-    ui.redraw = 1;
-    if (ann_on())
+    if (out & FLOW_SCORED)
+        prog_dirty = 1;
+    if (out & FLOW_ASK)
+        q_speak();
+    if ((out & FLOW_VERDICT) && ann_on())
         ann_say(!qz.missed ? "CORRECT" : "THE ANSWER. ", qz.missed && qz.q.answer == A_CHOICE ? qz.q.choice[qz.q.right] : 0, ANN_NOW);
 }
-/* REC shows the answer only where it is played on the keys, and only after a miss */
-static int q_can_show(void) { return qz.live && qz.q.answer == A_PLAY && qz.state == QS_ASK && qz.missed; }
-static void q_reveal(void)
-{
-    if (!q_can_show())
-        return;
-    qz.shown = 1;
-    q_finish(0);
-    q_hear();
-}
-static void q_choose(void)
-{
-    if (!qz.live || qz.q.answer != A_CHOICE || qz.state != QS_ASK)
-        return;
-    qz.chosen = qz.pick;
-    pl_stop();
-    q_finish(qz.pick == qz.q.right);
-    if (qz.missed)
-        q_hear();
-}
+static void q_new(void) { flow_new(&qz, plat_ms()); q_do(); }
+static void q_enter(void) { flow_enter(&qz, plat_ms()); q_do(); }
 static void q_note(int32_t midi)
 {
-    int r;
-    if (!is_quiz() || ui.help || !qz.live || qz.q.answer != A_PLAY || qz.state != QS_ASK)
+    if (!is_quiz() || ui.help)
         return;
-    r = answer_note(&qz.a, &qz.q, midi);
-    ui.redraw = 1;
-    if (r == ANS_WRONG) {
-        qz.bad_key = (int16_t)midi;
-        qz.bad_until = plat_ms() + 900u;
-        q_score(0);
-    } else if (r == ANS_DONE) {
-        q_finish(1);
-    }
+    flow_note(&qz, midi, plat_ms());
+    q_do();
 }
 
 /* ---- input ---- */
@@ -480,11 +359,8 @@ static void mode_go(uint32_t m)
     if (ann_on())
         ann_say(MODE_NAME[m], 0, ANN_NOW);
     if (is_quiz()) {
-        qz.done = qz.right = 0;
-        hist_n = hist_at = 0;
-        if (m == M_EAR && qz.drill > T_SCALE)
-            qz.drill = -1;
-        q_new();
+        flow_start(&qz, m == M_EAR, plat_ms());
+        q_do();
     }
 }
 static void sound_step(int32_t e)
@@ -500,6 +376,7 @@ static void level_step(int32_t e)
     if (l == set.level)
         return;
     set.level = (uint8_t)l;
+    quiz_settings();
     set_dirty = 1;
 }
 static void setting_turn(int32_t e)
@@ -516,14 +393,14 @@ static void setting_turn(int32_t e)
     } else {
         app_say("KEEP ONE", "TOPIC ON");
     }
+    quiz_settings();
     set_dirty = 1;
     ui.redraw = 1;
 }
 static void drill_step(int32_t e)
 {
-    int32_t n = ui.mode == M_EAR ? T_SCALE + 1 : T_N;
-    qz.drill = (int8_t)(wrap(qz.drill + 1 + e, n + 1) - 1);
-    q_new();
+    flow_drill(&qz, e, plat_ms());
+    q_do();
     app_say("TOPIC", qz.drill < 0 ? "ALL" : TOPIC_NAME[qz.drill]);
 }
 
@@ -608,13 +485,12 @@ static void turned(uint32_t enc, int32_t e)
     case M_QUIZ:
     case M_EAR:
         if (main_knob || enc == EN_K1) {
-            if (qz.state == QS_ASK && qz.live && qz.q.answer == A_CHOICE) {
-                qz.pick = wrap(qz.pick + e, 4);
-                if (ann_on())
-                    ann_later(qz.q.choice[qz.pick], ANN_NOW, 200, plat_ms());
-            }
+            if (flow_turn(&qz, e) && ann_on())
+                ann_later(qz.q.choice[qz.pick], ANN_NOW, 200, plat_ms());
+            q_do();
         } else if (enc == EN_K2) {
-            q_history(e);
+            flow_history(&qz, e, plat_ms());
+            q_do();
         } else if (enc == EN_K3 || enc == EN_ALGO) {
             drill_step(e);
         } else if (enc == EN_K4) {
@@ -648,24 +524,19 @@ static void pressed(uint32_t b)
         ui.msg_until = 0;
         if (ui.help)
             help_speak();
-        else if (is_quiz() && qz.state == QS_RIGHT && !in_history())
-            qz.next_at = plat_ms() + 1500u;
+        else if (is_quiz())
+            flow_resume(&qz, plat_ms());
         return;
     }
     if (is_quiz()) {                                /* the answers' buttons and ENTER; HOME, then the other modes */
         for (m = 0; m < 4u; m++)
             if (ANS_BTN[m] == b) {
-                if (qz.live && qz.q.answer == A_CHOICE && qz.state == QS_ASK) {
-                    qz.pick = (uint8_t)m;
-                    q_choose();
-                }
+                flow_pick(&qz, (int)m, plat_ms());
+                q_do();
                 return;
             }
         if (b == B_EDIT) {
-            if (qz.state != QS_ASK || !qz.live)
-                q_next();
-            else
-                q_choose();
+            q_enter();
             return;
         }
         if (b == MODE_BTN[ui.mode])                 /* (a slip would lose the count and the history) */
@@ -689,7 +560,8 @@ static void pressed(uint32_t b)
         if (b == B_PLAY) {
             q_hear();
         } else if (b == B_REC) {
-            q_reveal();
+            flow_reveal(&qz, plat_ms());
+            q_do();
         }
     } else if (ui.mode == M_EXPLORE) {
         if (b == B_PLAY)
@@ -761,7 +633,7 @@ static void input(void)
     if (keys != ui.keys || btn != ui.btn) {
         ui.redraw = 1;
         ui.touched_at = now;
-        ui.rng = ui.rng * 1664525u + now + keys;
+        qz.rng = qz.rng * 1664525u + now + keys;
     }
     ui.keys = keys;
     while (inq_r != inq_w) {
@@ -913,7 +785,7 @@ static void lights(void)
     } else {
         use |= 1u << B_SEL | 1u << B_LFO;
     }
-    if (!is_quiz() || q_can_show())
+    if (!is_quiz() || flow_can_reveal(&qz))
         use |= 1u << B_REC;
     use |= 1u << B_GLO | 1u << B_PLAY | 1u << B_OCTDN | 1u << B_OCTUP | 1u << B_SAVE;
     if (set_dirty || prog_dirty)
@@ -1244,11 +1116,11 @@ static void draw(void)
         cv_text(x + 8, 4, &FONT_B, help_name(), MODE_RGB[ui.help_page]);
     } else {
         cv_text(6, 4, &FONT_B, MODE_NAME[ui.mode], MODE_RGB[ui.mode]);
-        if (is_quiz() && in_history()) {
+        if (is_quiz() && flow_in_history(&qz)) {
             text_cat(t, "HISTORY ");
-            text_num(t, hist_at + 1u);
+            text_num(t, qz.hist_at + 1u);
             text_cat(t, "/");
-            text_num(t, hist_n - (hist[(hist_n - 1u) % HIST_N].state == QS_ASK));
+            text_num(t, flow_answered(&qz));
         } else if (is_quiz()) {
             text_cat(t, "L");
             text_num(t, set.level);
@@ -1273,12 +1145,12 @@ static void draw(void)
     draw_keys();
     if (ui.help)
         foot = is_quiz() ? "TURN A KNOB FOR OTHER MODES  GLO CLOSE" : "TURN A KNOB FOR OTHER MODES  LFO CLOSE";
-    else if (is_quiz() && in_history())
+    else if (is_quiz() && flow_in_history(&qz))
         foot = "K2 HISTORY  PLAY HEAR  EDIT BACK TO QUIZ  GLO HELP";
     else if (is_quiz())
         foot = qz.state != QS_ASK ? "EDIT NEXT  PLAY HEAR  K2 HISTORY  GLO HELP"
                : qz.live && qz.q.answer == A_CHOICE ? "PLAY HEAR  K2 HISTORY  K3 TOPIC  GLO HELP"
-               : !q_can_show() ? "PLAY THE KEYS  K2 HISTORY  K3 TOPIC  GLO HELP"
+               : !flow_can_reveal(&qz) ? "PLAY THE KEYS  K2 HISTORY  K3 TOPIC  GLO HELP"
                                : "PLAY THE KEYS  REC SHOW  K3 TOPIC  GLO HELP";
     cv_begin(240, 20, C_BLACK);
     text_mid(0, 240, 4, &FONT_T, foot, C_GRAY);
@@ -1300,16 +1172,9 @@ void app_frame(void)
     uint32_t now;
     input();
     now = plat_ms();
-    if (qz.hear_at && now >= qz.hear_at) {
-        qz.hear_at = 0;
-        if (is_quiz() && qz.live)
-            q_hear();
-    }
-    if (is_quiz() && !ui.help && qz.next_at && now >= qz.next_at && !ui.keys)
-        q_next();
-    if (qz.bad_key >= 0 && now >= qz.bad_until) {
-        qz.bad_key = -1;
-        ui.redraw = 1;
+    if (is_quiz()) {
+        flow_tick(&qz, now, ui.help || ui.keys);
+        q_do();
     }
     if (ui.msg_until && now >= ui.msg_until) {
         ui.msg_until = 0;
@@ -1352,8 +1217,8 @@ int app_expect(const char *what, int *got)
     }
     else if (!strcmp(what, "foot_w")) *got = text_w(&FONT_T, foot_now);
     else if (!strcmp(what, "msg")) *got = plat_ms() < ui.msg_until;
-    else if (!strcmp(what, "asked")) *got = (int)hist_n;
-    else if (!strcmp(what, "at")) *got = (int)hist_at;
+    else if (!strcmp(what, "asked")) *got = (int)qz.hist_n;
+    else if (!strcmp(what, "at")) *got = (int)qz.hist_at;
     else if (!strcmp(what, "same")) {               /* 1: the question marked (command "mark") is the one shown */
         *got = !memcmp(&host_mark, &qz.q, sizeof host_mark);
     }
@@ -1384,7 +1249,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "run_answers")) {              /* N questions answered right, one after another */
         for (i = 0; i < atoi(a); i++) {
             app_host_cmd("answer", "right", "", "", "");
-            q_next();
+            q_enter();
         }
         return 1;
     }

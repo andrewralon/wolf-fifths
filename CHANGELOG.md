@@ -5,6 +5,7 @@ Each build is tagged, and its commit is the source it was built from.
 ## Test build 9 (`build-9`)
 
 - Quiz and Ear share one help page, QUIZ & EAR: their controls are the same.
+- The course of a quiz is now apart from the FM-1's screen and buttons, ready for other platforms. It plays as before.
 
 ## Test build 8 (`build-8`)
 
