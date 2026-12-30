@@ -1240,7 +1240,7 @@ static void draw(void)
             text_cat(t, "   STREAK ");
             text_num(t, prog.streak);
         } else {
-            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 5" : SOUND_NAME[set.sound]);
+            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 6" : SOUND_NAME[set.sound]);
         }
         cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, C_GRAY);
     }

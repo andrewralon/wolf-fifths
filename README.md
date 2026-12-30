@@ -1,6 +1,6 @@
 # FIFTHS: a music theory trainer for the M-VAVE FM-1
 
-Test build 5. It replaces the synth firmware while it is installed.
+Test build 6. It replaces the synth firmware while it is installed.
 
 | Button | Mode | What it does |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ In Quiz and Ear the controls change, and HOME comes first to reach the other mod
 | K4 | Level 1-3 |
 | PLAY, REC | Hear it, show the answer |
 
-Everywhere: PRESET changes the sound, OCT- and OCT+ move the keys, MASTER is the volume.
+Everywhere: PRESET changes the sound (electric piano, organ, pad, pluck, strings, brass, flute, harpsichord, music box), OCT- and OCT+ move the keys, MASTER is the volume.
 Scales are played upwards and home to the octave. Quiz progress saves itself.
 
 ## Build and test

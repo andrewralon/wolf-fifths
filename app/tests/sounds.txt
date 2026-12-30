@@ -1,0 +1,79 @@
+# every sound on PRESET, by name, heard, kept, and round to the first
+wait 1500
+turn PRESET 1
+wait 100
+expect sound 1
+tap PLAY
+wait 300
+expect voices >0
+shot snd-1.png
+wait 3000
+turn PRESET 1
+wait 100
+expect sound 2
+tap PLAY
+wait 300
+expect voices >0
+shot snd-2.png
+wait 3000
+turn PRESET 1
+wait 100
+expect sound 3
+tap PLAY
+wait 300
+expect voices >0
+shot snd-3.png
+wait 3000
+turn PRESET 1
+wait 100
+expect sound 4
+tap PLAY
+wait 300
+expect voices >0
+shot snd-4.png
+wait 3000
+turn PRESET 1
+wait 100
+expect sound 5
+tap PLAY
+wait 300
+expect voices >0
+shot snd-5.png
+wait 3000
+turn PRESET 1
+wait 100
+expect sound 6
+tap PLAY
+wait 300
+expect voices >0
+shot snd-6.png
+wait 3000
+turn PRESET 1
+wait 100
+expect sound 7
+tap PLAY
+wait 300
+expect voices >0
+shot snd-7.png
+wait 3000
+turn PRESET 1
+wait 100
+expect sound 8
+tap PLAY
+wait 300
+expect voices >0
+shot snd-8.png
+wait 3000
+tap SEQ
+wait 1500
+shot snd-quiz.png
+tap HOME
+tap EDIT
+wait 2000
+shot snd-set.png
+turn PRESET 1
+wait 50
+expect sound 0
+turn PRESET -1
+wait 50
+expect sound 8
