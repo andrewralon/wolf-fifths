@@ -24,6 +24,7 @@ main { max-width: 640px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; 
 #first p { margin: 0; color: var(--gray); font-weight: 400; }
 #first button { font-size: 1.6rem; padding: 14px; color: #000; background: var(--quiz); border: 0; }
 #first button#start-ear { background: var(--ear); }
+#first button#midi { font-size: 1rem; align-self: center; padding: 0 18px; color: #fff; background: var(--panel); border: 1px solid var(--edge); }
 #first button:disabled { opacity: .4; }
 #first small { display: block; font-size: 1rem; }
 #trouble:not(:empty) { color: var(--bad) !important; }

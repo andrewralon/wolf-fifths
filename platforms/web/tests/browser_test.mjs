@@ -17,13 +17,16 @@ let checks = 0, fails = 0;
 const check = (ok, what) => { checks++; if (!ok) fails++; console.log(ok ? "  ok  " : "  FAIL", what); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".woff2": "font/woff2" };
-const missing = [];
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json" };
+const missing = [], changed = new Map();                          // changed: files served otherwise than on the disk
+let online = true;
 const server = createServer((q, r) => {
+  if (!online) { r.destroy(); return; }
   let p = join(site, normalize(new URL(q.url, "http://x").pathname));
   if (p.endsWith("/")) p += "index.html";
   if (!existsSync(p)) { if (!p.endsWith("favicon.ico")) missing.push(q.url); r.writeHead(404).end(); return; }
-  r.writeHead(200, { "content-type": TYPES[extname(p)] ?? "text/plain" }).end(readFileSync(p));
+  r.writeHead(200, { "content-type": TYPES[extname(p)] ?? "text/plain" }).end(changed.get(new URL(q.url, "http://x").pathname) ?? readFileSync(p));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const url = `http://127.0.0.1:${server.address().port}/app/`;
@@ -90,6 +93,7 @@ const fits = async (what) => {
 try {
   await send("Page.enable");
   await send("Runtime.enable");
+  await send("Network.enable");
   await send("Emulation.setTouchEmulationEnabled", { enabled: true });
   await size(390, 760);
   /* hear what goes to the speaker */
@@ -98,10 +102,17 @@ try {
     AudioNode.prototype.connect = function (to, ...r) {
       if (to instanceof AudioDestinationNode) { a = this.context.createAnalyser(); a.fftSize = 8192; connect.call(this, a); }
       return connect.call(this, to, ...r); };
-    window.peak = () => { if (!a) return 0; const x = new Float32Array(8192); a.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); }; }` });
+    window.peak = () => { if (!a) return 0; const x = new Float32Array(8192); a.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); };
+    const keyboard = { id: "k", state: "connected" };
+    navigator.requestMIDIAccess = async () => ({ inputs: new Map([["k", keyboard]]) });
+    window.midi = (...bytes) => keyboard.onmidimessage({ data: new Uint8Array(bytes) }); }` });
   await send("Page.navigate", { url });
   check(await until(`document.querySelector("#start-quiz")?.disabled === false`), "it loads");
   await shot("1-first");
+
+  /* a MIDI keyboard */
+  await finger("#midi");
+  check(await until(`document.querySelector("#midi").textContent === "MIDI keyboard connected"`), "a MIDI keyboard connects");
 
   /* by ear */
   await finger("#start-ear");
@@ -160,6 +171,11 @@ try {
   await held;
   check(await until("window.peak() < .001", 6000), "and stops when let go");
 
+  await run("midi(0x90, 67, 100)");
+  check(await loud(400) > 0.02 && await run(`document.querySelector('[data-note="67"]').classList.contains("down")`), "a MIDI note is heard and shown");
+  await run("midi(0x90, 67, 0)");
+  check(await until("window.peak() < .001", 6000), "and stops");
+
   /* the history */
   await finger("#back");
   check((await get("#score")).startsWith("History "), "back: " + await get("#score"));
@@ -193,6 +209,32 @@ try {
   await finger("#start-quiz");
   check(await run(`document.querySelector("#level").value === "3" && document.querySelector("#sound").value === "1"`), "level and sound are kept");
   check(JSON.parse(before).progress === await run(`JSON.parse(localStorage.getItem("wolf-fifths-app")).progress`), "progress is kept");
+  /* installed, and without a network */
+  const manifest = await send("Page.getAppManifest");
+  const cannot = (await send("Page.getInstallabilityErrors")).installabilityErrors.map((e) => e.errorId).filter((e) => e !== "in-incognito");
+  check(manifest.url && !manifest.errors.length && !cannot.length, "it can be installed" + (cannot.length ? ": " + cannot : ""));
+  check(await run(`navigator.serviceWorker.ready.then(() => true)`), "its files are kept");
+  online = false;
+  await send("Network.clearBrowserCache");
+  await send("Page.reload");
+  check(await until(`document.querySelector("#start-ear")?.disabled === false`), "it opens with the network gone");
+  check(await run(`document.fonts.load('700 16px "Barlow Semi Condensed"').then((f) => f.length > 0)`), "with its typeface");
+  await finger("#start-ear");
+  check(await loud(1500) > 0.02, "and plays");
+  online = true;
+
+  /* a new version: shown on the next visit, but never in the middle of a quiz */
+  const old = readFileSync(join(site, "app/sw.js"), "utf8"), page = readFileSync(join(site, "app/index.html"), "utf8");
+  changed.set("/app/sw.js", old.replace(/wolf-fifths-app-\w+/, "wolf-fifths-app-test"));
+  changed.set("/app/", page.replace("Chords, scales, intervals and keys.</p>", "A new version.</p>"));
+  await run(`navigator.serviceWorker.getRegistration().then((r) => r.update())`);
+  check(await until(`caches.keys().then((k) => k.length === 1 && k[0].endsWith("test"))`), "an update is fetched, and the old one removed");
+  await sleep(300);
+  check(await seen("#app"), "the quiz goes on meanwhile");
+  await send("Page.reload");
+  check(await until(`document.querySelector("#first p")?.textContent === "A new version." && !document.querySelector("#start-ear").disabled`), "then it is the new one");
+  await finger("#start-quiz");
+
   /* the title goes back to the first page, from the app and from the simulated FM-1 */
   for (const [page, title] of [["app/", ".home"], ["play/", "h1 a"]]) {
     if (page === "play/") { await send("Page.navigate", { url: new URL("../play/", url).href }); await until(`location.pathname === "/play/" && !!document.querySelector("h1 a")`); await shot("b-play"); }

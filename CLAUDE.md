@@ -35,6 +35,7 @@ once in one folder.
   FM-1 app, `platforms/web/` the web app.
 - `platforms/web/core.c` is the web app's C: the page and the audio worklet each run a copy. The page draws from
   `quiz_view()`'s JSON, the type `View` in `src/core.ts`: change both together. No npm packages, no framework.
+- The web app opens offline: `src/sw.ts` keeps its files, listed and versioned by `tools/build_web.sh`.
 - `platforms/fm1/app.c` includes `theory.c`, `quiz.c`, `flow.c` and `synth.c`: one compilation unit, so order matters
   and names are shared.
 - `flow.c` is the course of a quiz: score, history, when to move on. It gets the time and the player's actions, and

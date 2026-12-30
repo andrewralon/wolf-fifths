@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // The page: what is shown, and what the player does. The quiz itself is in the C core.
 import { ASK, HEAR, NEW, Quiz, RIGHT, SCORED, STOP, VERDICT, WRONG, type View } from "./core.js";
+import { connectMidi, hasMidi, midiAllowed } from "./midi.js";
 import { Sound } from "./sound.js";
 
 const TOPICS = ["Intervals", "Chords", "Scales", "Key signatures", "Circle of fifths", "Chords in keys"];
@@ -155,6 +156,16 @@ function run(wasm: ArrayBuffer) {
     window.addEventListener(type, (e) => release(e.pointerId));
   $("piano").addEventListener("contextmenu", (e) => e.preventDefault());
 
+  /* a MIDI keyboard: asked for once, by a tap; after that it connects by itself */
+  const midi = () => {
+    connectMidi((note) => { if (on) press(`midi ${note}`, note); }, (note) => release(`midi ${note}`),
+      (n) => text($("midi"), n ? "MIDI keyboard connected" : "Plug in a MIDI keyboard"))
+      .catch(() => text($("midi"), "MIDI is not allowed here"));
+  };
+  $("midi").hidden = !hasMidi();
+  $("midi").addEventListener("click", midi);
+  void midiAllowed().then((yes) => { if (yes && hasMidi()) midi(); });
+
   /* ---- the controls ---- */
   const start = (ear: boolean) => {
     void sound.start().then(() => { if (on && ear && quiz.view().state === ASK) sound.hear(quiz.view()); })
@@ -214,7 +225,17 @@ function run(wasm: ArrayBuffer) {
     requestAnimationFrame(tick);
   };
   tick();
+  keepOffline(() => !on);
   for (const id of ["start-quiz", "start-ear"]) ($(id) as HTMLButtonElement).disabled = false;
+}
+
+/** Works without a network after the first visit. A new version shows at once, unless the player has begun. */
+function keepOffline(idle: () => boolean) {
+  const workers = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+  if (!workers) return;
+  const updating = !!workers.controller;
+  workers.addEventListener("controllerchange", () => { if (updating && idle()) location.reload(); });
+  workers.register("sw.js").catch(() => { /* online only, then */ });
 }
 
 fetch("core.wasm").then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then(run)

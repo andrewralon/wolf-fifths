@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: MPL-2.0. C to G, a fifth -->
+<path fill="#000" d="M0 0h512v512H0z"/>
+<path fill="#d6d6dc" d="M157 96h62v320h-62zM225 96h62v320h-62zM293 96h62v320h-62z"/>
+<path fill="#ffb040" d="M89 96h62v320H99a10 10 0 0 1-10-10zM361 96h62v310a10 10 0 0 1-10 10h-52z"/>
+<path fill="#000" d="M129 90h46v196h-46zM203 90h46v196h-46zM335 90h46v196h-46z"/>
+</svg>

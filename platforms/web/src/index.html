@@ -9,6 +9,12 @@
 <meta name="description" content="A music theory trainer: chords, scales, intervals and keys, on the keys and by ear.">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="module" src="main.js"></script>
 </head>
 <body data-mode="quiz">
@@ -17,6 +23,7 @@
   <p>Chords, scales, intervals and keys.</p>
   <button id="start-quiz" type="button" disabled>Quiz<small>Play it, or choose from four</small></button>
   <button id="start-ear" type="button" disabled>Ear<small>Name what you hear</small></button>
+  <button id="midi" type="button" hidden>Connect a MIDI keyboard</button>
   <p id="trouble" role="alert"></p>
   <p><a href="../">About, and the sources</a></p>
 </main>
