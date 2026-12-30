@@ -4,3 +4,5 @@ build/
 app/web/words/
 __pycache__/
 .DS_Store
+# working plans: kept locally, never merged
+.claude/plans/
