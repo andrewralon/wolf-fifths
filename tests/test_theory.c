@@ -4,6 +4,7 @@
 #include <string.h>
 #include "../src/core/theory.h"
 #include "../src/core/quiz.h"
+#include "../src/core/study.h"
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL %d: ", __LINE__); printf(__VA_ARGS__); puts(""); } } while (0)
 
@@ -38,6 +39,19 @@ int main(void)
 {
     int i, j, lv, t;
     char s[8];
+    {   /* what the study modes show */
+        char o[40];
+        uint8_t m[TH_MAX + 1];
+        chord_label(&CHORDS[chord_find("maj7")], N("D"), 1, o); CHECK(!strcmp(o, "Dmaj7/F#"), "label %s", o);
+        chord_label(&CHORDS[0], N("Bb"), 0, o); CHECK(!strcmp(o, "Bb"), "label %s", o);
+        scale_steps(&SCALES[0], o); CHECK(!strcmp(o, "W W H W W W H"), "steps %s", o);
+        CHECK(example(&CHORDS[0], N("C"), 1, 0, m) == 3 && m[0] == 64 && m[1] == 67 && m[2] == 72, "C/E is E G C");
+        CHECK(example(&SCALES[0], N("C"), 0, 1, m) == 8 && m[0] == 60 && m[7] == 72, "a scale goes home");
+        note_name(circle_key(7, 8), o); CHECK(!strcmp(o, "G#"), "beside C#: %s", o);
+        note_name(circle_key(0, 8), o); CHECK(!strcmp(o, "Ab"), "opposite C: %s", o);
+        CHECK(circle_wrap(8) == N("Ab") && circle_wrap(-8) == N("E"), "the circle closes");
+        CHECK(!strcmp(interval_between(6), "TRITONE") && !strcmp(interval_between(19), "PERFECT 5TH"), "between");
+    }
     static const char *const PCS[] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
     for (i = 0; i < 12; i++) CHECK(note_pc(N(PCS[i])) == i, "pc %s", PCS[i]);
     CHECK(note_pc(N("Cb")) == 11 && note_pc(N("E#")) == 5 && note_pc(N("Bbb")) == 9 && note_pc(N("Fx")) == 7, "enharmonics");

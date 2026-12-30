@@ -3,6 +3,7 @@
  * announce.c. The music and the quiz are in src/core/, which knows nothing of the FM-1. */
 #include "fastmath.h"
 #include "theory.c"
+#include "study.c"
 #include "quiz.c"
 #include "flow.c"
 #include "synth.c"
@@ -14,9 +15,6 @@ static const uint8_t MODE_BTN[M_N] = {B_HOME, B_GLO, B_SEQ, B_ARP, B_FX, B_ENV, 
 static const uint8_t ANS_BTN[4] = {B_FX, B_SEL, B_ENV, B_LFO};
 static const char *const ANS_NAME[4] = {"FX", "SEL", "ENV", "LFO"};
 static const char *const TOPIC_NAME[T_N] = {"INTERVALS", "CHORDS", "SCALES", "KEY SIGNATURES", "CIRCLE", "CHORDS IN KEYS"};
-/* a degree as musicians write it, by IV_* */
-static const char *const DEGREE[IV_N] = {"1", "b2", "2", "b3", "3", "4", "#4", "b5", "5", "#5", "b6", "6", "bb7", "b7",
-                                         "7", "8", "b9", "9", "#9", "11", "#11", "13"};
 
 #define K_ROOT RGB(255, 176, 64)
 #define K_TONE RGB(80, 190, 255)
@@ -258,32 +256,11 @@ static void autosave(int leaving)
 }
 
 /* ---- explore ---- */
-/* the roots by pitch, each with the spellings in use */
-static const int8_t ROOTS[] = {0, 7, -5, 2, 9, -3, 4, -1, 6, -6, 1, 8, -4, 3, 10, -2, 5, -7};
-#define NROOTS sizeof ROOTS
-
 static const shape_t *ex_shape(void) { return ui.scale_on ? &SCALES[ui.scale] : &CHORDS[ui.chord]; }
-static uint32_t voicing(const shape_t *s, note_t root, uint32_t inv, uint8_t *m)   /* on the FM-1's own keys */
-{
-    uint32_t i, hi = 0, lo = 127;
-    for (i = 0; i < s->n; i++) {
-        m[i] = (uint8_t)(root_midi(root) + INTERVALS[s->iv[i]].semi + (i < inv ? 12 : 0));
-        hi = m[i] > hi ? m[i] : hi;
-        lo = m[i] < lo ? m[i] : lo;
-    }
-    for (i = 0; hi > 79u && lo >= 65u && i < s->n; i++)
-        m[i] = (uint8_t)(m[i] - 12);
-    return s->n;
-}
 static void play_shape(const shape_t *s, note_t root, uint32_t inv, int scale)
 {
-    uint8_t m[TH_MAX + 1], t;
-    uint32_t n = voicing(s, root, scale ? 0 : inv, m), i, j;
-    if (scale)
-        m[n++] = (uint8_t)(m[0] + 12);
-    for (i = 1; i < n; i++)                         /* from the bottom up (an inversion moved its low notes) */
-        for (j = i; j && m[j] < m[j - 1]; j--)
-            t = m[j], m[j] = m[j - 1], m[j - 1] = t;
+    uint8_t m[TH_MAX + 1];
+    uint32_t n = (uint32_t)example(s, root, (int)inv, scale, m);
     pl_line(m, n, scale ? 260 : 190, !scale);
 }
 static void circle_chord(const shape_t **s, note_t *root) { *s = &CHORDS[key_triad(ui.fifths, ui.deg, root)]; }
@@ -476,8 +453,8 @@ static void turned(uint32_t enc, int32_t e)
         break;
     case M_CIRCLE:
         if (enc == EN_K1 || main_knob) {
-            int32_t f = ui.fifths + (e > 0 ? 1 : -1);   /* past C# or Cb the circle closes: G# is Ab, Fb is E */
-            ui.fifths = (int8_t)(f > 7 ? f - 12 : f < -7 ? f + 12 : f);
+            int32_t f = ui.fifths + (e > 0 ? 1 : -1);
+            ui.fifths = (int8_t)circle_wrap(f);
         } else if (enc == EN_K2) {
             ui.deg = wrap(ui.deg + e, 7);
         }
@@ -717,13 +694,13 @@ static void key_colours(void)
         if (ui.scale_on)
             mask = shape_mask(ex_shape(), ROOTS[ui.root]);
         else
-            n = voicing(ex_shape(), ROOTS[ui.root], ui.inv, m), shift = 0;
+            n = (uint32_t)voicing(ex_shape(), ROOTS[ui.root], ui.inv, m), shift = 0;
     } else if (ui.mode == M_CIRCLE) {
         const shape_t *s;
         note_t r;
         circle_chord(&s, &r);
         root = note_pc(r);
-        n = voicing(s, r, 0, m);
+        n = (uint32_t)voicing(s, r, 0, m);
         shift = 0;
     } else if (ui.mode == M_IDENT) {
         n = ui.id_n;
@@ -818,35 +795,22 @@ static void draw_explore(void)
 {
     const shape_t *s = ex_shape();
     note_t r = ROOTS[ui.root];
-    char t[32];
+    char t[40];
     note_name(r, t);
     if (ui.scale_on) {
         text_mid(0, 240, 4, &FONT_L, t, K_ROOT);
         text_mid(0, 240, 42, &FONT_B, s->name, C_WHITE);
     } else {
-        text_cat(t, s->symbol);
-        if (ui.inv) {                               /* over its bass note */
-            char b[8];
-            note_name(shape_note(s, r, ui.inv), b);
-            text_cat(t, "/");
-            text_cat(t, b);
-        }
+        chord_label(s, r, ui.inv, t);
         text_mid(0, 240, 4, &FONT_L, t, K_ROOT);
         text_mid(0, 240, 42, &FONT_B, s->name, C_WHITE);
     }
     note_row(66, s, r);
     if (ui.scale_on) {                              /* the steps between its notes */
-        int i;
-        t[0] = 0;
-        for (i = 0; i < s->n; i++) {
-            int d = (i + 1 < s->n ? INTERVALS[s->iv[i + 1]].semi : 12) - INTERVALS[s->iv[i]].semi;
-            text_cat(t, i ? " " : "");
-            text_cat(t, d == 1 ? "H" : d == 2 ? "W" : "W+H");
-        }
+        scale_steps(s, t);
         text_mid(0, 240, 118, &FONT_S, t, C_GRAY);
     } else {
-        static const char *const INV[5] = {"ROOT POSITION", "1ST INVERSION", "2ND INVERSION", "3RD INVERSION", "4TH INVERSION"};
-        text_mid(0, 240, 118, &FONT_S, INV[ui.inv], C_GRAY);
+        text_mid(0, 240, 118, &FONT_S, INVERSION[ui.inv], C_GRAY);
     }
 }
 
@@ -859,8 +823,7 @@ static void draw_circle(void)
     note_t r;
     for (p = 0; p < 12; p++) {
         int32_t d = (p - here + 12) % 12, w;
-        /* the key's neighbours as that key spells them (beside C#, G# and not Ab), the rest as usual */
-        int32_t f = d <= 1 ? ui.fifths + d : d == 11 ? ui.fifths - 1 : p <= 6 ? p : p - 12;
+        int32_t f = circle_key(ui.fifths, p);
         int near = d == 0 || d == 1 || d == 11;      /* I, V and IV: the key's own major chords; ii, iii, vi inside */
         int32_t x = 74 + SX[p] * 60 / 100, y = 72 + CY[p] * 60 / 100;
         note_name((note_t)f, t);
@@ -982,14 +945,7 @@ static void draw_ident(void)
     }
     if (n) {
         const shape_t *s = &CHORDS[r[0].chord];
-        note_name(r[0].root, t);
-        text_cat(t, s->symbol);
-        if (r[0].inversion) {
-            char b[8];
-            note_name(shape_note(s, r[0].root, r[0].inversion), b);
-            text_cat(t, "/");
-            text_cat(t, b);
-        }
+        chord_label(s, r[0].root, r[0].inversion, t);
         text_mid(0, 240, 2, &FONT_L, t, K_ROOT);
         text_mid(0, 240, 38, &FONT_B, s->name, C_WHITE);
         note_row(60, s, r[0].root);
@@ -1006,18 +962,15 @@ static void draw_ident(void)
     }
     t[0] = 0;
     for (i = 0; i < ui.id_n; i++) {
-        static const int8_t PLAIN[12] = {0, 7, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5};
         char b[8];
-        note_name(PLAIN[ui.id_note[i] % 12], b);
+        note_name(plain_note(ui.id_note[i]), b);
         text_cat(t, i ? " " : "");
         text_cat(t, b);
     }
     text_fit(14, t, K_ROOT);
     if (ui.id_n == 2) {
-        int d = ui.id_note[1] - ui.id_note[0], k;
-        static const uint8_t BY[13] = {IV_P8, IV_m2, IV_M2, IV_m3, IV_M3, IV_P4, IV_d5, IV_P5, IV_m6, IV_M6, IV_m7, IV_M7, IV_P8};
-        k = BY[d <= 12 ? d : d % 12];
-        text_mid(0, 240, 56, &FONT_B, k == IV_d5 ? "TRITONE" : INTERVALS[k].name, C_WHITE);
+        int d = ui.id_note[1] - ui.id_note[0];
+        text_mid(0, 240, 56, &FONT_B, interval_between(d), C_WHITE);
         if (d > 12)
             text_mid(0, 240, 78, &FONT_S, "PLUS AN OCTAVE OR MORE", C_GRAY);
     } else {

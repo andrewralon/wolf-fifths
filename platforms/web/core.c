@@ -6,6 +6,7 @@
 #define PLAT_POOL
 #define APP_BLOCK 256u
 #include "theory.c"
+#include "study.c"
 #include "quiz.c"
 #include "flow.c"
 #include "synth.c"

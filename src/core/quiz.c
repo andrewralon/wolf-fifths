@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "quiz.h"
+#include "study.h"
 
 static uint32_t rnd(uint32_t *s, uint32_t n)     /* xorshift32; 0..n-1 */
 {
@@ -103,11 +104,6 @@ static note_t pick_root(const shape_t *s, int level, uint32_t *rng)
             return r;
     }
     return 2;                                    /* D: every shape here stays within single accidentals on it */
-}
-
-static int root_midi(note_t r)                   /* in F3..E4, so a chord fits above it on the FM-1's keys */
-{
-    return 53 + (note_pc(r) + 12 - 5) % 12;
 }
 
 static void sound_shape(question_t *q, const shape_t *s)
