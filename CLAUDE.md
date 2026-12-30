@@ -1,7 +1,7 @@
 # Wolf Fifths
 
 Custom firmware for the M-VAVE FM-1 synth that teaches and quizzes music theory. C, on fm1-base (`base/`, a git
-submodule). README.md has the controls. FM-1_CFW.md has the platform: read it before touching audio, storage or
+submodule). README.md has the controls. docs/FM-1_CFW.md has the platform: read it before touching audio, storage or
 `fm1.toml`.
 
 ## Commands
@@ -9,14 +9,21 @@ submodule). README.md has the controls. FM-1_CFW.md has the platform: read it be
     git submodule update --init --recursive
     base/tools/setup_toolchain.sh        # once; Linux x86-64, or Apple silicon with Docker or Podman
     tests/run.sh                         # everything: theory, sounds, then the app in the simulator
-    base/tools/build.py app              # app/build/wolf-fifths.fwsc; its own checks must all say ok
-    base/tools/build.py app --web        # app/build/emu/
-    base/tools/build.py app --host       # the simulator alone, then:
-    app/build/host/wolf-fifths_host app/tests/back.txt OUTDIR    # one script; its "shot" pictures go to OUTDIR
+    base/tools/build.py platforms/fm1             # the device; its own checks must all say ok
+    base/tools/build.py platforms/fm1 --web       # the browser version
+    base/tools/build.py platforms/fm1 --host      # the simulator alone, then:
+    platforms/fm1/build/host/wolf-fifths_host platforms/fm1/tests/back.txt OUTDIR   # one script; its "shot" pictures
+                                                                                  # go to OUTDIR
+
+The three write to `platforms/fm1/build/` (`wolf-fifths.fwsc`, `emu/`, `host/`) and share its `gen/`: never run two at
+once in one folder.
 
 ## Code
 
-- `app/app.c` includes `theory.c`, `quiz.c` and `synth.c`: one compilation unit, so order matters and names are shared.
+- `src/core/` (theory, quiz) is portable C without platform code. `src/synth/` has the sounds. `platforms/fm1/` is the
+  FM-1 app.
+- `platforms/fm1/app.c` includes `theory.c`, `quiz.c` and `synth.c`: one compilation unit, so order matters and names
+  are shared.
 - Notes are positions on the line of fifths (C = 0, G = 1, F = -1). Spelling is addition: never go through MIDI
   numbers to name a note.
 - `synth_render` runs in the audio interrupt. No allocation, no waiting, no 64-bit division. The main loop talks to it
@@ -30,14 +37,16 @@ submodule). README.md has the controls. FM-1_CFW.md has the platform: read it be
 
 - Never turn off `lcd_panel`: FM-1s sold since autumn 2026 need it.
 - Don't edit files in `base/`. It is a pinned dependency.
-- Any change to a control needs the simulator scripts in `app/tests/`, the `HELP` table and README.md updated with it.
+- Any change to a control needs the simulator scripts in `platforms/fm1/tests/`, the `HELP` table and README.md
+  updated with it.
 - Look at the screenshots after a drawing change. Text that runs off the screen fails no test.
 - Four-choice answers use colour and a checkmark, not words such as CORRECT. That was tried and removed.
 - Keep on-screen text short.
 
 ## Making a build
 
-1. Raise the number in `"TEST BUILD n"` (`app/app.c`) and in README.md, and add the build to CHANGELOG.md.
+1. Raise the number in `"TEST BUILD n"` (`platforms/fm1/app.c`) and in README.md, and add the build to
+   CHANGELOG.md.
 2. Run `tests/run.sh`, then build the device and browser versions.
 3. Commit, and tag it `build-n`.
 

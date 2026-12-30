@@ -1,7 +1,6 @@
 build/
 # written by the build
-/firmware.json
-app/web/words/
+platforms/fm1/web/words/
 __pycache__/
 .DS_Store
 # working plans: kept locally, never merged

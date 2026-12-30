@@ -2,8 +2,8 @@
 /* Expected values are written out by hand from standard theory, not computed by the code under test. */
 #include <stdio.h>
 #include <string.h>
-#include "../app/theory.h"
-#include "../app/quiz.h"
+#include "../src/core/theory.h"
+#include "../src/core/quiz.h"
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL %d: ", __LINE__); printf(__VA_ARGS__); puts(""); } } while (0)
 

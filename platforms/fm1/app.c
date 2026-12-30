@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* Wolf Fifths, the app: the modes, the screen and the controls. Part of the platform's unity build, after gfx.c and
- * announce.c. The music is in theory.c and quiz.c, which know nothing of the FM-1. */
+ * announce.c. The music is in src/core/, which knows nothing of the FM-1. */
 #include "fastmath.h"
 #include "theory.c"
 #include "quiz.c"

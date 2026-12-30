@@ -7,7 +7,7 @@
 #include "fastmath.h"
 #define PLAT_POOL
 #define APP_BLOCK 256u
-#include "../app/synth.c"
+#include "../src/synth/synth.c"
 #define SEC 172u                                     /* blocks */
 #define FULL (4096.0 / 4096.0 * 8000000.0)
 static double out[SEC * 4u * APP_BLOCK];

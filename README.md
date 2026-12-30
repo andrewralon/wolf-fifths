@@ -47,11 +47,11 @@ You need Linux on x86-64, or an Apple silicon Mac with Docker or Podman running.
     git clone --recursive https://github.com/andrewralon/wolf-fifths
     cd wolf-fifths
     base/tools/setup_toolchain.sh          # once: fetches the pinned compiler and tools into base/.toolchain
-    base/tools/build.py app                # app/build/wolf-fifths.fwsc, the file you install
-    base/tools/build.py app --web          # app/build/emu/, the same firmware in a browser
+    base/tools/build.py platforms/fm1          # the file you install: platforms/fm1/build/wolf-fifths.fwsc
+    base/tools/build.py platforms/fm1 --web    # the same firmware in a browser: platforms/fm1/build/emu/
 
-To try the browser version, run `python3 -m http.server 8000` in `app/build/emu`, open <http://localhost:8000> and
-press **Switch on**.
+To try the browser version, run `python3 -m http.server 8000` in `platforms/fm1/build/emu`, open
+<http://localhost:8000> and press **Switch on**.
 
 ## Install
 
@@ -72,21 +72,24 @@ Custom firmware is at your own risk. This project isn't made or supported by M-V
     tests/run.sh
 
 It checks the theory engine (spelling, chords, scales, thousands of generated questions), the tuning and level of
-every sound, and then runs the whole firmware in the simulator with the scripts in `app/tests/`. It needs a C compiler.
+every sound, and then runs the whole firmware in the simulator with the scripts in `platforms/fm1/tests/`. It needs a C
+compiler.
 
 ## What is where
 
 | Path | What |
 | --- | --- |
-| `app/theory.c` | Notes, chords, scales, keys, naming a chord from its notes |
-| `app/quiz.c` | Making questions, checking answers, what to review |
-| `app/synth.c` | The sounds |
-| `app/app.c` | Modes, controls, screen, saving |
-| `app/fm1.toml` | Build settings |
+| `src/core/theory.c` | Notes, chords, scales, keys, naming a chord from its notes |
+| `src/core/quiz.c` | Making questions, checking answers, what to review |
+| `src/synth/synth.c` | The sounds |
+| `platforms/fm1/app.c` | Modes, controls, screen, saving |
+| `platforms/fm1/fm1.toml` | Build settings |
+| `platforms/fm1/tests/` | Scripts for the simulator |
+| `tests/` | Tests of the theory, the quizzes and the sounds |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
 [CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-8`.
-[FM-1_CFW.md](FM-1_CFW.md) explains how to make your own FM-1 firmware.
+[docs/FM-1_CFW.md](docs/FM-1_CFW.md) explains how to make your own FM-1 firmware.
 
 At the tags up to `build-7`, `base` isn't a submodule yet: the tag only names fm1-base's commit, in `BASE_COMMIT`. To
 build an old one, use a separate folder:
@@ -96,6 +99,8 @@ build an old one, use a separate folder:
     git clone https://github.com/tidelands/fm1-base base
     git -C base checkout "$(cat BASE_COMMIT)"
     git -C base submodule update --init --recursive
+    base/tools/setup_toolchain.sh
+    base/tools/build.py app
 
 ## License and credits
 

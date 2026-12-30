@@ -3,6 +3,7 @@ name = "WOLF-FIFTHS"
 id_prefix = "FM-1_17"          # package identity: dev FM-1_1700, releases FM-1_17XXYYZZ (17: not in the FM-1 Firmware Hub catalog on 2026-12-27)
 usb_manufacturer = "Wolf Fifths"
 usb_product = "Wolf Fifths FM-1"
+include = ["../../src/core", "../../src/synth"]   # app.c includes the .c files there
 o2 = []
 words = "words.tsv"
 font_full = ["M", "L"]         # lower case in the big fonts: flats are written with a b

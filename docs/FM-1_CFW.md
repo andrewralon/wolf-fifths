@@ -1,6 +1,6 @@
 # Making custom firmware for the M-VAVE FM-1
 
-A practical guide, from building [Wolf Fifths](README.md). It uses
+A practical guide, from building [Wolf Fifths](../README.md). It uses
 [fm1-base](https://github.com/tidelands/fm1-base), which handles the hardware so that you only write an app. Details
 were checked against fm1-base commit `ef33f45` (December 2026). It is in beta, so its own docs win where they differ.
 
@@ -164,6 +164,8 @@ power-off.
 - **Detuned voices can cancel.** Two equal voices a little apart fade to silence and back. If the second one is quieter,
   the note never disappears.
 - **Text that fits the short words and not the long ones.** Look at a picture of every screen.
+- **Sources outside the app's folder.** They build if `include` in `fm1.toml` lists their folders. But the build's
+  register-access check and its build number only look at the app's own folder, so neither notices them.
 - **Musical spelling.** The black key above C is C# in one key and Db in another. Store notes by position on the circle of
   fifths and the names come out right.
 
