@@ -1,17 +1,26 @@
 # FIFTHS: a music theory trainer for the M-VAVE FM-1
 
-Test build 7. It replaces the synth firmware while it is installed.
+FIFTHS is custom firmware that turns the [M-VAVE FM-1](https://www.m-vave.com/product?id=fm-1) pocket synth into a music theory trainer.
+It teaches and quizzes chords and the notes in them, scales and modes, intervals, key signatures, chords in keys and
+the circle of fifths, on the screen, on the keys and by ear.
+
+It replaces the synth firmware while it is installed. You can put the original back at any time.
+
+**Status: test build 7.** Build 1 was confirmed on a real FM-1. Later builds pass every check here in the simulator;
+what the simulator can't judge is how the screen's colours look and how the sounds sound.
+
+## Modes
 
 | Button | Mode | What it does |
 | --- | --- | --- |
-| HOME | Explore | K1 root, K2 chord or scale, K3 (or SELECT) shape, K4 inversion, PLAY to hear it |
-| GLO | Circle | K1 (or SELECT) turns the circle of fifths, K2 picks a chord of the key, PLAY to hear it |
+| HOME | Explore | K1 root, K2 (or SEL) chord or scale, K3 (or SELECT) shape, K4 inversion, PLAY to hear it |
+| GLO | Circle | K1 (or SELECT) turns the circle of fifths, K2 (or SEL) picks a chord of the key, PLAY to hear it |
 | SEQ | Quiz | Play the answer on the keys, or choose one of four |
 | ARP | Ear | Choose one of four by ear |
 | FX | Identify | Hold notes, or send them over MIDI, and it names them |
 | ENV | Progress | Accuracy by topic, streak, what to review. Hold REC two seconds to start over |
 | EDIT | Settings | SELECT a row, K1 changes it, SAVE keeps it |
-| LFO | Help | What the controls do in this mode. A knob turns to the other modes, any button closes it |
+| LFO | Help | The controls of this mode. A knob turns to the other modes, any button closes it |
 
 In Quiz and Ear the controls change, and HOME comes first to reach the other modes:
 
@@ -27,14 +36,73 @@ In Quiz and Ear the controls change, and HOME comes first to reach the other mod
 | REC | Show the answer: only on questions played on the keys, after a wrong note |
 | GLO | Help |
 
-Everywhere: PRESET changes the sound (electric piano, organ, pad, pluck, strings, brass, flute, piano, music box, vibraphone, clarinet), OCT- and OCT+ move the keys, MASTER is the volume.
-Scales are played upwards and home to the octave. Quiz progress saves itself.
+Everywhere: PRESET changes the sound (electric piano, organ, pad, pluck, strings, brass, flute, piano, music box,
+vibraphone, clarinet), OCT- and OCT+ move the keys, MASTER is the volume. Scales are played upwards and home to the
+octave. Questions you miss come back sooner. Quiz progress saves itself.
 
-## Build and test
+## Build
 
-`base` is a clone of https://github.com/tidelands/fm1-base (with its submodule), its tools set up as its README says.
+You need Linux on x86-64, or an Apple silicon Mac with Docker or Podman running.
 
-    base/tools/build.py app          # app/build/fifths.fwsc
-    tests/run.sh                     # the theory checks, then the app in the simulator
+    git clone --recursive https://github.com/andrewralon/music-theory
+    cd music-theory
+    base/tools/setup_toolchain.sh          # once: fetches the pinned compiler and tools into base/.toolchain
+    base/tools/build.py app                # app/build/fifths.fwsc, the file you install
+    base/tools/build.py app --web          # app/build/emu/, the same firmware in a browser
 
-Sources are MPL-2.0. fm1-base and felucca-bsp are MPL-2.0; see their LICENSING.md and CREDITS.md.
+To try the browser version, run `python3 -m http.server 8000` in `app/build/emu`, open <http://localhost:8000> and
+press **Switch on**.
+
+## Install
+
+Download the `.fwsc` file of the newest build from
+[Releases](https://github.com/andrewralon/music-theory/releases), or build it yourself.
+
+Then use [M-Flasher](https://github.com/tidelands/m-flasher): connect the FM-1 with a USB data cable, choose **Install
+firmware (.fwsc)** and pick the file. It saves a backup of the whole flash before its first write. Installing
+[m-bootloader](https://github.com/tidelands/m-bootloader) first is a good idea: a firmware that doesn't start can then
+be replaced by holding REC while you switch the FM-1 on.
+
+To go back, use M-Flasher's **Restore a backup**, or install M-VAVE's own `.fwsc`.
+
+Custom firmware is at your own risk. This project isn't made or supported by M-VAVE.
+
+## Test
+
+    tests/run.sh
+
+It checks the theory engine (spelling, chords, scales, thousands of generated questions), the tuning and level of
+every sound, and then runs the whole firmware in the simulator with the scripts in `app/tests/`. It needs a C compiler.
+
+## What is where
+
+| Path | What |
+| --- | --- |
+| `app/theory.c` | Notes, chords, scales, keys, naming a chord from its notes |
+| `app/quiz.c` | Making questions, checking answers, what to review |
+| `app/synth.c` | The sounds |
+| `app/app.c` | Modes, controls, screen, saving |
+| `app/fm1.toml` | Build settings |
+| `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
+
+[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-7`.
+[FM-1_CFW.md](FM-1_CFW.md) explains how to make your own FM-1 firmware.
+
+At a build's tag, `base` isn't a submodule yet: the tag only names fm1-base's commit, in `BASE_COMMIT`. To build an
+old one, use a separate folder:
+
+    git clone --branch build-3 https://github.com/andrewralon/music-theory build-3
+    cd build-3
+    git clone https://github.com/tidelands/fm1-base base
+    git -C base checkout "$(cat BASE_COMMIT)"
+    git -C base submodule update --init --recursive
+
+## License and credits
+
+The sources are under the [Mozilla Public License 2.0](LICENSE).
+
+FIFTHS stands on [fm1-base](https://github.com/tidelands/fm1-base) by Charles Vestal and its contributors, and on
+[felucca-bsp](https://github.com/hugelton/felucca-bsp) by Leo Kuroshita, both MPL-2.0. The built firmware also carries
+JieLi's AC79 SDK start-up files (Apache-2.0). fm1-base's
+[LICENSING.md](https://github.com/tidelands/fm1-base/blob/main/LICENSING.md) and
+[CREDITS.md](https://github.com/tidelands/fm1-base/blob/main/CREDITS.md) list every part.

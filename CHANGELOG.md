@@ -1,0 +1,41 @@
+# Changelog
+
+Each build is tagged, and its commit is the source it was built from.
+
+## Test build 7 (`build-7`)
+
+- A missed four-choice question marks the right answer with a green checkmark instead of a green fill. The wrong pick
+  is still red.
+- K2 history shows no messages on the top line. Turning right past the newest answered question goes back to the quiz.
+- REC shows an answer only on questions played on the keys, and only after a wrong note.
+- GLO opens the circle of fifths again and LFO opens help. In Quiz and Ear, GLO opens help.
+- Help pages reordered, with SEL and SELECT added.
+- Piano, vibraphone and clarinet added, harpsichord removed: eleven sounds.
+
+## Test build 6 (`build-6`)
+
+- Five new sounds: strings, brass, flute, harpsichord and music box.
+- A test for every sound's tuning, level and release.
+
+## Test build 5 (`build-5`)
+
+- Four-choice questions are back to green and red only, without words.
+
+## Test build 4 (`build-4`)
+
+- In Quiz and Ear, FX, SEL, ENV and LFO answer 1 to 4, and EDIT is ENTER.
+- K1 chooses, K2 is history (the last 32 questions), K3 is topic, K4 is level.
+- A help page for each mode, on GLO. The circle of fifths moves to LFO.
+
+## Test build 3 (`build-3`)
+
+- A wrong answer says NOPE instead of NOT QUITE.
+
+## Test build 2 (`build-2`)
+
+- Four-choice answers say CORRECT, NOT QUITE or THE ANSWER.
+- K1 turned back returns to the exact earlier question.
+
+## Test build 1 (`build-1`)
+
+- First version: Explore, Circle, Quiz, Ear, Identify, Progress and Settings, with four sounds.

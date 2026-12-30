@@ -1,0 +1,44 @@
+# FIFTHS
+
+Custom firmware for the M-VAVE FM-1 synth that teaches and quizzes music theory. C, on fm1-base (`base/`, a git
+submodule). README.md has the controls. FM-1_CFW.md has the platform: read it before touching audio, storage or
+`fm1.toml`.
+
+## Commands
+
+    git submodule update --init --recursive
+    base/tools/setup_toolchain.sh        # once; Linux x86-64, or Apple silicon with Docker or Podman
+    tests/run.sh                         # everything: theory, sounds, then the app in the simulator
+    base/tools/build.py app              # app/build/fifths.fwsc; its own checks must all say ok
+    base/tools/build.py app --web        # app/build/emu/
+    base/tools/build.py app --host       # the simulator alone, then:
+    app/build/host/fifths_host app/tests/back.txt OUTDIR    # one script; its "shot" pictures go to OUTDIR
+
+## Code
+
+- `app/app.c` includes `theory.c`, `quiz.c` and `synth.c`: one compilation unit, so order matters and names are shared.
+- Notes are positions on the line of fifths (C = 0, G = 1, F = -1). Spelling is addition: never go through MIDI
+  numbers to name a note.
+- `synth_render` runs in the audio interrupt. No allocation, no waiting, no 64-bit division. The main loop talks to it
+  only through the event queue (`synth_on`, `synth_off`).
+- Buttons are handled in `pressed()`, knobs in `turned()`, drawing in `draw()` and one function per mode. The help
+  pages are the `HELP` table: change it whenever a control changes.
+- New sounds go at the end of `SOUND_NAME`, its enum and the `SOUND` table. Saved settings store the index.
+- Saved data: `OBJ_SETTINGS`, `OBJ_PANEL` (the platform's), `OBJ_PROGRESS`. Never renumber them or move their offsets.
+
+## Rules
+
+- Never turn off `lcd_panel`: FM-1s sold since autumn 2026 need it.
+- Don't edit files in `base/`. It is a pinned dependency.
+- Any change to a control needs the simulator scripts in `app/tests/`, the `HELP` table and README.md updated with it.
+- Look at the screenshots after a drawing change. Text that runs off the screen fails no test.
+- Four-choice answers use colour and a checkmark, not words such as CORRECT. That was tried and removed.
+- Keep on-screen text short.
+
+## Making a build
+
+1. Raise the number in `"TEST BUILD n"` (`app/app.c`) and in README.md, and add the build to CHANGELOG.md.
+2. Run `tests/run.sh`, then build the device and browser versions.
+3. Commit, and tag it `build-n`.
+
+The simulator can't tell you how the screen or the sound is on a real FM-1. Say what was only simulated.
