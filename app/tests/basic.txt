@@ -1,4 +1,4 @@
-# FIFTHS in the simulator: every mode, saving, sound, MIDI
+# Wolf Fifths in the simulator: every mode, saving, sound, MIDI
 wait 1500
 expect mode 0
 expect sound 0

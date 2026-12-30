@@ -1,4 +1,4 @@
-# FIFTHS
+# Wolf Fifths
 
 Custom firmware for the M-VAVE FM-1 synth that teaches and quizzes music theory. C, on fm1-base (`base/`, a git
 submodule). README.md has the controls. FM-1_CFW.md has the platform: read it before touching audio, storage or
@@ -9,10 +9,10 @@ submodule). README.md has the controls. FM-1_CFW.md has the platform: read it be
     git submodule update --init --recursive
     base/tools/setup_toolchain.sh        # once; Linux x86-64, or Apple silicon with Docker or Podman
     tests/run.sh                         # everything: theory, sounds, then the app in the simulator
-    base/tools/build.py app              # app/build/fifths.fwsc; its own checks must all say ok
+    base/tools/build.py app              # app/build/wolf-fifths.fwsc; its own checks must all say ok
     base/tools/build.py app --web        # app/build/emu/
     base/tools/build.py app --host       # the simulator alone, then:
-    app/build/host/fifths_host app/tests/back.txt OUTDIR    # one script; its "shot" pictures go to OUTDIR
+    app/build/host/wolf-fifths_host app/tests/back.txt OUTDIR    # one script; its "shot" pictures go to OUTDIR
 
 ## Code
 

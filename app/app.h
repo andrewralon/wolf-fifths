@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* FIFTHS: a music theory trainer for the FM-1, on fm1-base. This is the app's half of the contract with the platform. */
+/* Wolf Fifths: a music theory trainer for the FM-1, on fm1-base. This is the app's half of the contract with the platform. */
 #pragma once
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "FIFTHS"
+#define APP_NAME "WOLF FIFTHS"
 #define APP_SPLASH_RGB RGB(255, 176, 64)
 #define APP_BLOCK 256u
 #define APP_TOUCH                        /* velocity from the keys */

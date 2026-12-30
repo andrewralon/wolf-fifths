@@ -1,12 +1,12 @@
-# FIFTHS: a music theory trainer for the M-VAVE FM-1
+# Wolf Fifths: a music theory trainer for the M-VAVE FM-1
 
-FIFTHS is custom firmware that turns the [M-VAVE FM-1](https://www.m-vave.com/product?id=fm-1) pocket synth into a music theory trainer.
+Wolf Fifths is custom firmware that turns the [M-VAVE FM-1](https://www.m-vave.com/product?id=fm-1) pocket synth into a music theory trainer.
 It teaches and quizzes chords and the notes in them, scales and modes, intervals, key signatures, chords in keys and
 the circle of fifths, on the screen, on the keys and by ear.
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
-**Status: test build 7.** Builds 1, 5, 6 and 7 have been run on an FM-1. Builds 2, 3 and 4 have only been checked in
+**Status: test build 8.** Builds 1, 5, 6 and 7 have been run on an FM-1. Builds 2, 3, 4 and 8 have only been checked in
 the simulator.
 
 ## Modes
@@ -44,10 +44,10 @@ octave. Questions you miss come back sooner. Quiz progress saves itself.
 
 You need Linux on x86-64, or an Apple silicon Mac with Docker or Podman running.
 
-    git clone --recursive https://github.com/andrewralon/music-theory
-    cd music-theory
+    git clone --recursive https://github.com/andrewralon/wolf-fifths
+    cd wolf-fifths
     base/tools/setup_toolchain.sh          # once: fetches the pinned compiler and tools into base/.toolchain
-    base/tools/build.py app                # app/build/fifths.fwsc, the file you install
+    base/tools/build.py app                # app/build/wolf-fifths.fwsc, the file you install
     base/tools/build.py app --web          # app/build/emu/, the same firmware in a browser
 
 To try the browser version, run `python3 -m http.server 8000` in `app/build/emu`, open <http://localhost:8000> and
@@ -56,7 +56,7 @@ press **Switch on**.
 ## Install
 
 Download the `.fwsc` file of the newest build from
-[Releases](https://github.com/andrewralon/music-theory/releases), or build it yourself.
+[Releases](https://github.com/andrewralon/wolf-fifths/releases), or build it yourself.
 
 Then use [M-Flasher](https://github.com/tidelands/m-flasher): connect the FM-1 with a USB data cable, choose **Install
 firmware (.fwsc)** and pick the file. It saves a backup of the whole flash before its first write. Installing
@@ -85,13 +85,13 @@ every sound, and then runs the whole firmware in the simulator with the scripts 
 | `app/fm1.toml` | Build settings |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
-[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-7`.
+[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-8`.
 [FM-1_CFW.md](FM-1_CFW.md) explains how to make your own FM-1 firmware.
 
-At a build's tag, `base` isn't a submodule yet: the tag only names fm1-base's commit, in `BASE_COMMIT`. To build an
-old one, use a separate folder:
+At the tags up to `build-7`, `base` isn't a submodule yet: the tag only names fm1-base's commit, in `BASE_COMMIT`. To
+build an old one, use a separate folder:
 
-    git clone --branch build-3 https://github.com/andrewralon/music-theory build-3
+    git clone --branch build-3 https://github.com/andrewralon/wolf-fifths build-3
     cd build-3
     git clone https://github.com/tidelands/fm1-base base
     git -C base checkout "$(cat BASE_COMMIT)"
@@ -101,7 +101,7 @@ old one, use a separate folder:
 
 The sources are under the [Mozilla Public License 2.0](LICENSE).
 
-FIFTHS stands on [fm1-base](https://github.com/tidelands/fm1-base) by Charles Vestal and its contributors, and on
+Wolf Fifths stands on [fm1-base](https://github.com/tidelands/fm1-base) by Charles Vestal and its contributors, and on
 [felucca-bsp](https://github.com/hugelton/felucca-bsp) by Leo Kuroshita, both MPL-2.0. The built firmware also carries
 JieLi's AC79 SDK start-up files (Apache-2.0). fm1-base's
 [LICENSING.md](https://github.com/tidelands/fm1-base/blob/main/LICENSING.md) and

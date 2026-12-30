@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* FIFTHS, the app: the modes, the screen and the controls. Part of the platform's unity build, after gfx.c and
+/* Wolf Fifths, the app: the modes, the screen and the controls. Part of the platform's unity build, after gfx.c and
  * announce.c. The music is in theory.c and quiz.c, which know nothing of the FM-1. */
 #include "fastmath.h"
 #include "theory.c"
@@ -1256,7 +1256,7 @@ static void draw(void)
             text_cat(t, "   STREAK ");
             text_num(t, prog.streak);
         } else {
-            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 7" : SOUND_NAME[set.sound]);
+            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 8" : SOUND_NAME[set.sound]);
         }
         cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, C_GRAY);
     }

@@ -1,6 +1,6 @@
 # Making custom firmware for the M-VAVE FM-1
 
-A practical guide, from building [FIFTHS](README.md). It uses
+A practical guide, from building [Wolf Fifths](README.md). It uses
 [fm1-base](https://github.com/tidelands/fm1-base), which handles the hardware so that you only write an app. Details
 were checked against fm1-base commit `ef33f45` (December 2026). It is in beta, so its own docs win where they differ.
 
@@ -52,7 +52,7 @@ checks each against a pinned hash or commit. Nothing goes into your home folder.
 | File | What |
 | --- | --- |
 | `app/app.h` | Name, splash colour, audio block size, saved objects, and the functions the platform calls |
-| `app/app.c` | Your firmware. Other `.c` files can be included from it, as FIFTHS does |
+| `app/app.c` | Your firmware. Other `.c` files can be included from it, as Wolf Fifths does |
 | `app/fm1.toml` | Build settings: name, package identity, USB names, optional parts |
 | `app/words.tsv` | How a screen reader should say the screen's text |
 | `app/tests/*.txt` | Scripts for the simulator |
@@ -117,7 +117,7 @@ from one release to the next, or people lose their settings. The most an object 
 ### Memory
 
 `tools/build.py` prints the use of each region. Without Bluetooth, an app has 98,304 bytes of ordinary RAM and a
-344,064-byte pool for big buffers (mark those `PLAT_POOL`). FIFTHS uses 36,084 and 102,152.
+344,064-byte pool for big buffers (mark those `PLAT_POOL`). Wolf Fifths uses 36,084 and 102,152.
 
 ## Test without the FM-1
 

@@ -2,6 +2,13 @@
 
 Each build is tagged, and its commit is the source it was built from.
 
+## Test build 8 (`build-8`)
+
+- FIFTHS is now called Wolf Fifths. The controls, the sounds and the questions are the same.
+- Computers show the new name for the FM-1's MIDI and audio.
+- The package is now `wolf-fifths.fwsc`. Its identity and the places of the saved data have not changed.
+- The browser version starts with empty saved data, because its storage goes by the name.
+
 ## Test build 7 (`build-7`)
 
 - A missed four-choice question marks the right answer with a green checkmark instead of a green fill. The wrong pick
