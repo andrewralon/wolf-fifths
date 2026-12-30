@@ -1,6 +1,6 @@
 # Wolf Fifths: build settings for fm1-base's tools/build.py
 name = "WOLF-FIFTHS"
-id_prefix = "FM-1_17"          # package identity: dev FM-1_1700, releases FM-1_17XXYYZZ (17: not in the FM-1 Firmware Hub catalog on 2026-12-27)
+id_prefix = "FM-1_17"          # package identity: FM-1_1700, free in The Firmware Hub's catalog on 2026-12-30. Not --release: FM-1_17XXYYZZ is in LOOM-8's range there
 usb_manufacturer = "Wolf Fifths"
 usb_product = "Wolf Fifths FM-1"
 include = ["../../src/core", "../../src/synth"]   # app.c includes the .c files there

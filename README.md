@@ -96,6 +96,9 @@ be replaced by holding REC while you switch the FM-1 on.
 
 To go back, use M-Flasher's **Restore a backup**, or install M-VAVE's own `.fwsc`.
 
+Back up first if you come from another custom firmware: all of them save in the same memory. Wolf Fifths can't read another
+firmware's projects, presets or samples, and may overwrite them.
+
 Custom firmware is at your own risk. This project isn't made or supported by M-VAVE.
 
 ## Test
@@ -125,6 +128,7 @@ compiler.
 | `platforms/fm1/site/` | The website's front page and its pictures |
 | `tests/` | Tests of the theory, the quizzes and the sounds |
 | `tools/build_site.sh` | Puts the website together |
+| `fmhub.json` | The card on [The Firmware Hub](https://thefirmwarehub.com), which reads it from `main` |
 | `tools/make_art.py`, `tools/make_pictures.sh` | The logo (its other finalists are in `art/finalists/`), and the pictures of the screens |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
