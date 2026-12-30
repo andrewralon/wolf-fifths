@@ -19,6 +19,7 @@ interface Synth {
 type Message =
   | { type: "on" | "off"; note: number }
   | { type: "sound"; sound: number }
+  | { type: "volume"; gain: number }
   | { type: "play"; notes: { note: number; at: number; length: number }[] };   // milliseconds
 
 const FRAMES = 256;
@@ -27,6 +28,8 @@ class SynthProcessor extends AudioWorkletProcessor {
   private readonly c: Synth;
   private used = FRAMES;                                          // of the block rendered last
   private frame = 0;
+  private gain = -1;                                              // -1: not told yet; it slides to `volume`, a jump would click
+  private volume = 1;
   private events: { frame: number; note: number; on: boolean }[] = [];
   private readonly playing = new Set<number>();                   // the example's notes, not the player's
 
@@ -41,11 +44,16 @@ class SynthProcessor extends AudioWorkletProcessor {
 
   private take(m: Message) {
     if (m.type === "sound") this.c.synth_choose(m.sound);
+    else if (m.type === "volume") {
+      this.volume = m.gain;
+      if (this.gain < 0) this.gain = m.gain;
+    }
     else if (m.type !== "play") {
       if (m.type === "on") this.c.synth_note_on(m.note, 96);
       else this.c.synth_note_off(m.note);
     } else {                                                      // a new example, or none, ends the one before
       for (const note of this.playing) this.c.synth_note_off(note);
+      if (this.playing.size) this.port.postMessage({ note: -1, on: false });
       this.playing.clear();
       const at = (ms: number) => this.frame + Math.round(ms * sampleRate / 1000);
       this.events = m.notes.flatMap(({ note, at: start, length }) => [
@@ -57,11 +65,13 @@ class SynthProcessor extends AudioWorkletProcessor {
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
     const [left, right] = outputs[0] ?? [];
     if (!left) return true;
+    if (this.gain < 0) return true;                               // silent until it knows how loud
     for (let i = 0; i < left.length; i++) {
       if (this.used === FRAMES) this.render();
       const lr = new Int32Array(this.c.memory.buffer, this.c.synth_block() + 8 * this.used++, 2);
-      left[i] = lr[0]! / 8388608;
-      if (right) right[i] = lr[1]! / 8388608;
+      this.gain += (this.volume - this.gain) * .002;               // most of the way in 11 ms
+      left[i] = lr[0]! / 8388608 * this.gain;
+      if (right) right[i] = lr[1]! / 8388608 * this.gain;
     }
     return true;
   }
@@ -71,6 +81,7 @@ class SynthProcessor extends AudioWorkletProcessor {
       const { note, on } = this.events.shift()!;
       if (on) { this.c.synth_note_on(note, 96); this.playing.add(note); }
       else { this.c.synth_note_off(note); this.playing.delete(note); }
+      this.port.postMessage({ note, on });
     }
     this.c.synth_run();
     this.frame += FRAMES;

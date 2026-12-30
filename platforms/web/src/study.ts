@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// Explore, Circle, Identify and Progress.
-import type { Circle, Quiz, Shape, Study } from "./core.js";
-import { $, calm, type Look, make, type Page, type Panel, say, text, TOPICS } from "./page.js";
+// Explore, Learn, Circle, Identify, Progress and Settings.
+import type { Core, Lesson, Quiz, Shape, Study } from "./core.js";
+import { $, calm, type Look, make, type Page, type Panel, say, text } from "./page.js";
+import type { QuizPanel } from "./quiz.js";
 
 const steps = (back: string, forward: string, main: string) => {   // the row of buttons above the piano
   $("back").setAttribute("aria-label", back);
@@ -9,7 +10,6 @@ const steps = (back: string, forward: string, main: string) => {   // the row of
   for (const id of ["back", "forward", "hear"]) $<HTMLButtonElement>(id).disabled = false;
   $("main").hidden = !main;
   text($("main"), main);
-  text($("score"), "");
 };
 const lit = (s: Shape, note: number): Look => note % 12 === s.root ? "root" : s.lit >> note % 12 & 1 ? "tone" : "";
 
@@ -17,6 +17,7 @@ const lit = (s: Shape, note: number): Look => note % 12 === s.root ? "root" : s.
 function card(s: Shape, empty = "") {
   text($("title"), s.title || empty);
   $("title").classList.toggle("empty", !s.title);
+  $("title").classList.toggle("long", s.title.length > 12);
   text($("name"), s.name);
   $("degrees").replaceChildren(...s.notes.map((n, i) => {
     const box = make("span", `note ${i ? "tone" : "root"}`, n.name);
@@ -24,32 +25,33 @@ function card(s: Shape, empty = "") {
     return box;
   }));
   text($("line"), s.line);
+  $("lines").replaceChildren();
+  $("tune").replaceChildren();
+  $("dots").replaceChildren();
 }
 
-export function explorePanel(study: Study, page: Page): Panel {
-  const root = $<HTMLSelectElement>("root"), kind = $<HTMLSelectElement>("kind");
-  const { roots, chords, scales } = study.lists();
-  roots.forEach((r, i) => root.append(new Option(r, String(i))));
-  for (const [label, names, scale] of [["Chords", chords, 0], ["Scales", scales, 1]] as const) {
+export function explorePanel(core: Core, study: Study, page: Page): Panel {
+  const kind = $<HTMLSelectElement>("kind");
+  for (const [label, names, scale] of [["Chords", core.info.chords, 0], ["Scales", core.info.scales, 1]] as const) {
     const group = document.createElement("optgroup");
     group.label = label;
     names.forEach((n, i) => group.append(new Option(calm(n), `${scale} ${i}`)));
     kind.append(group);
   }
-  let inversion = 0, s = study.shape(0, false, 0, 0);
+  let inversion = 0, s = study.shape(false, 0, 0);
   const scale = () => kind.value.startsWith("1");
   const draw = () => {
-    s = study.shape(Number(root.value), scale(), Number(kind.value.slice(2)), inversion);
+    s = study.shape(scale(), Number(kind.value.slice(2)), inversion);
     card(s);
     $("main").hidden = scale();
     say(`${s.title} ${s.name}, ${s.line}: ${s.notes.map((n) => n.name).join(" ")}`);
     page.keys();
   };
-  const hear = () => page.sound.play(s.midi, scale() ? 260 : 190, !scale());
-  root.addEventListener("change", () => { draw(); hear(); });
+  const hear = () => page.sound.play(s.play);
   kind.addEventListener("change", () => { inversion = 0; draw(); hear(); });
   return {
     show() { steps("The one before", "The next one", "Invert"); draw(); },
+    changed() { draw(); hear(); },
     look: (note) => lit(s, note),
     hear,
     step(e) {
@@ -62,11 +64,77 @@ export function explorePanel(study: Study, page: Page): Panel {
   };
 }
 
-export function circlePanel(study: Study, page: Page): Panel {
-  const SVG = "http://www.w3.org/2000/svg";
-  let key = 0, degree = 0, c: Circle = study.circle(0, 0);
-  const hear = () => page.sound.play(c.midi, 190, true);
-  const go = (k: number, d: number) => { key = k; degree = d; draw(); hear(); };
+const SVG = "http://www.w3.org/2000/svg";
+const svg = (tag: string, attributes: Record<string, string | number>) => {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, String(v));
+  return el;
+};
+
+/** A lesson for each scale: a few pages, a tune, and its questions, which are the quiz's. */
+export function learnPanel(core: Core, study: Study, page: Page, quiz: QuizPanel): Panel {
+  const { info } = core, last = info.pages.length - 1, lesson = $<HTMLSelectElement>("lesson");
+  info.lessons.forEach((n, i) => lesson.append(new Option(calm(n), String(i))));
+  let at = 0, trying = false, s: Lesson = study.lesson(0, 0);
+
+  function draw() {
+    const i = Number(lesson.value), { learned } = core.settings;
+    s = study.lesson(i, at);
+    const title = s.title, notes = at === 1 ? s.notes : [];
+    card({ ...s, notes });
+    $("title").classList.toggle("learned", !!s.learned);
+    $("dots").replaceChildren(...info.pages.map((_, k) => make("i", k === at ? "here" : "")));
+    $("lines").replaceChildren(...s.lines.map((l) => make("span", "", l + " ")));
+    if (at === 2) tune();
+    info.lessons.forEach((n, k) => text(lesson.options[k]!, `${learned >> k & 1 ? "✓ " : ""}${calm(n)}`));
+    $<HTMLButtonElement>("back").disabled = !at;
+    $<HTMLButtonElement>("forward").disabled = at === last;
+    text($("main"), at === last ? "Start" : "Next");
+    say(`${title}. ${s.name}. ${s.lines.join(" ")}${notes.map((n) => n.name).join(" ")}`);
+    page.keys();
+  }
+  function tune() {                                               // it goes up and down as the notes do
+    const pitch = s.play.map(([n]) => n), low = Math.min(...pitch), high = Math.max(...pitch);
+    const [, start, length] = s.play[s.play.length - 1]!, all = start + length;
+    const picture = svg("svg", { viewBox: "0 0 300 90", role: "img", "aria-label": "The tune, as it goes up and down" });
+    for (const [n, t, l] of s.play)
+      picture.append(svg("rect", { x: t * 300 / all, y: 82 - (n - low) * 78 / (high - low), width: Math.max(2, l * 300 / all), height: 6, rx: 2,
+        class: n % 12 === s.root ? "root" : "" }));
+    $("tune").replaceChildren(picture);
+  }
+  function go(to: number) {
+    page.sound.stop();
+    if (trying) page.view("learn");
+    trying = false;
+    at = Math.max(0, Math.min(last, to));
+    steps("The page before", "The next page", "Next");
+    draw();
+  }
+  lesson.addEventListener("change", () => go(0));
+  return {
+    show() { trying = false; go(at); },
+    changed() { if (trying) quiz.changed?.(); else draw(); },
+    look: (note) => trying ? quiz.look(note) : lit(s, note),
+    secret: () => trying && !!quiz.secret?.(),
+    press(note, midi) { if (trying) quiz.press?.(note, midi); },
+    hear() { if (trying) quiz.hear(); else page.sound.play(s.play); },
+    step(e) { if (trying) quiz.step(e); else go(at + e); },
+    main() {
+      if (trying && quiz.done()) {
+        lesson.selectedIndex = (lesson.selectedIndex + 1) % lesson.options.length;
+        go(0);
+      } else if (trying) quiz.main?.();
+      else if (at < last) go(at + 1);
+      else { trying = true; page.sound.stop(); quiz.lesson(Number(lesson.value)); }
+    },
+    tick(holding) { if (trying) quiz.tick?.(holding); },
+  };
+}
+
+export function circlePanel(core: Core, study: Study, page: Page): Panel {
+  let degree = 0, c = study.circle(0);
+  const hear = () => page.sound.play(c.play);
+  const chord = (d: number) => { degree = d; draw(); hear(); };
 
   /* twelve wedges: the major key outside, its relative minor inside */
   const at = (place: number, r: number) => {
@@ -74,73 +142,68 @@ export function circlePanel(study: Study, page: Page): Panel {
     return [100 + r * Math.cos(a), 100 + r * Math.sin(a)] as const;
   };
   const P = (place: number, r: number) => at(place, r).map((x) => x.toFixed(2)).join(" ");
-  const label = (cls: string, x: number, y: number) => {
-    const t = document.createElementNS(SVG, "text");
-    t.setAttribute("class", cls);
-    t.setAttribute("x", x.toFixed(2));
-    t.setAttribute("y", y.toFixed(2));
-    return t;
-  };
-  const wedges = Array.from({ length: 12 }, (_, i) => {
-    const g = document.createElementNS(SVG, "g");
-    g.setAttribute("role", "button");
-    g.setAttribute("tabindex", "0");
-    const path = document.createElementNS(SVG, "path");
-    path.setAttribute("d", `M${P(i - .5, 98)}A98 98 0 0 1 ${P(i + .5, 98)}L${P(i + .5, 34)}A34 34 0 0 0 ${P(i - .5, 34)}Z`);
-    const major = label("major", ...at(i, 81)), minor = label("minor", ...at(i, 52));
-    g.append(path, major, minor);
-    const choose = () => go(study.keyAt(key, i), 0);
+  const label = (cls: string, x: number, y: number) => svg("text", { class: cls, x: x.toFixed(2), y: y.toFixed(2) });
+  const ring = (i: number, out: number, inside: number, minor: boolean) => {
+    const g = svg("g", { role: "button", tabindex: 0 }), name = label(minor ? "minor" : "major", ...at(i, minor ? 52 : 81));
+    g.append(svg("path", { d: `M${P(i - .5, out)}A${out} ${out} 0 0 1 ${P(i + .5, out)}L${P(i + .5, inside)}A${inside} ${inside} 0 0 0 ${P(i - .5, inside)}Z` }), name);
+    const choose = () => { study.choose(i, minor); page.changed(); };
     g.addEventListener("click", choose);
-    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); choose(); } });
+    g.addEventListener("keydown", (e) => {
+      const { key } = e as KeyboardEvent;
+      if (key === "Enter" || key === " ") { e.preventDefault(); e.stopPropagation(); choose(); }
+    });
     $("ring").append(g);
-    return { g, major, minor };
-  });
+    return { g, name };
+  };
+  const majors = Array.from({ length: 12 }, (_, i) => ring(i, 98, 66, false));
+  const minors = Array.from({ length: 12 }, (_, i) => ring(i, 66, 34, true));
   const sign = label("sign", 100, 100);
   $("ring").append(sign);
-  const chords = Array.from({ length: 7 }, (_, d) => {
-    const b = make("button", "chord");
-    b.append(make("small", ""), make("span", ""));
-    b.addEventListener("click", () => go(key, d));
-    $("chords").append(b);
-    return b;
-  });
+  $("relative").addEventListener("click", () => { core.relativeKey(); page.changed(); });
+  $("parallel").addEventListener("click", () => { core.parallelKey(); page.changed(); });
 
   function draw() {
-    c = study.circle(key, degree);
-    const here = (key + 12) % 12;
-    wedges.forEach(({ g, major, minor }, i) => {
-      const d = (i - here + 12) % 12;                             // I, V and IV, and their minors inside, are the key's own
-      g.setAttribute("class", d === 0 ? "here" : d === 1 || d === 11 ? "near" : "");
-      g.setAttribute("aria-pressed", String(d === 0));
-      g.setAttribute("aria-label", `${c.keys[i]!.major} major`);
-      text(major, c.keys[i]!.major);
-      text(minor, c.keys[i]!.minor);
+    c = study.circle(degree);
+    const here = (c.signature + 12) % 12, { relative, parallel } = core.settings;
+    for (const [wedges, minor] of [[majors, 0], [minors, 1]] as const) wedges.forEach(({ g, name }, i) => {
+      const d = (i - here + 12) % 12, own = minor === c.minor;    // beside the key: its IV and V, and their relatives
+      g.setAttribute("class", d === 0 ? own ? "here" : "other" : d === 1 || d === 11 ? own ? "near" : "beside" : "");
+      g.setAttribute("aria-pressed", String(own && d === 0));
+      const { major, minor: small } = c.keys[i]!;
+      g.setAttribute("aria-label", minor ? `${small.slice(0, -1)} minor` : `${major} major`);
+      text(name, minor ? small : major);
     });
     text(sign, c.signature ? `${Math.abs(c.signature)}${c.signature < 0 ? "b" : "#"}` : "0");
-    text($("key"), c.title);
-    chords.forEach((b, d) => {
-      text(b.children[0]!, c.chords[d]!.degree);
-      text(b.children[1]!, c.chords[d]!.name);
-      b.setAttribute("aria-pressed", String(d === degree));
-    });
-    say(`${c.title}, ${c.chords[degree]!.name}`);
+    text($("relative").lastElementChild!, calm(relative));
+    text($("parallel").lastElementChild!, calm(parallel));
+    $("chords").classList.toggle("nine", c.chords.length > 7);
+    $("chords").replaceChildren(...c.chords.map((x, d) => {
+      const b = make("button", "chord");
+      b.append(make("small", "", x.degree), make("span", "", x.name));
+      b.setAttribute("aria-pressed", String(d === c.degree));
+      b.addEventListener("click", () => { chord(d); $("chords").querySelectorAll("button")[d]?.focus(); });
+      return b;
+    }));
+    say(`${c.title}, ${c.chords[c.degree]!.name}`);
     page.keys();
   }
   return {
     show() { steps("A 5th down", "A 5th up", ""); draw(); },
+    changed() { chord(0); },
     look: (note) => lit(c, note),
     hear,
-    step(e) { go(study.keyAt(key, (key + 12 + e) % 12), 0); },
+    step(e) { core.nextKey(e); page.changed(); },
   };
 }
 
 /** The keys on the page stay down until they are tapped again: a mouse has one finger. MIDI: what is held, and it stays. */
-export function identifyPanel(study: Study, page: Page): Panel {
+export function identifyPanel(core: Core, study: Study, page: Page): Panel {
   const notes = new Set<number>(), midiHeld = new Set<number>();
   let s = study.identify([]);
   const draw = () => {
     s = study.identify([...notes]);
-    card(s, "PLAY SOME NOTES");
+    card(s, core.info.hold);
+    $("app").classList.toggle("nothing", !notes.size);
     $("main").hidden = !notes.size;
     $<HTMLButtonElement>("hear").disabled = !notes.size;
     if (notes.size) say(`${s.title} ${s.name}`);
@@ -162,26 +225,27 @@ export function identifyPanel(study: Study, page: Page): Panel {
       draw();
     },
     release(note, midi) { if (midi) midiHeld.delete(note); },
-    leave() { midiHeld.clear(); },
-    hear() { if (s.midi.length) page.sound.play(s.midi, 190, true); },
+    leave() { midiHeld.clear(); $("app").classList.remove("nothing"); },
+    hear() { if (s.midi.length) page.sound.play(s.play); },
     step() {},
     main() { notes.clear(); draw(); },
   };
 }
 
 export function progressPanel(quiz: Quiz, page: Page): Panel {
+  const { info } = quiz.core;
   const draw = () => {
     const t = quiz.totals();
-    $("totals").replaceChildren(...t.topics.map(({ seen, percent }, i) => {
+    $("totals").replaceChildren(...t.topics.map(({ seen, percent, color }, i) => {
       const row = make("div", `total${seen ? "" : " none"}`), bar = make("span", "bar"), fill = make("span", "");
       fill.style.width = `${percent}%`;
-      fill.className = percent >= 80 ? "good" : percent >= 50 ? "fair" : "poor";
+      fill.style.background = color;
       bar.append(fill);
-      row.append(make("span", "", TOPICS[i]), bar, make("span", "percent", seen ? `${percent}%` : "-"));
+      row.append(make("span", "", calm(info.topics[i]!)), bar, make("span", "percent", seen ? `${percent}%` : "-"));
       return row;
     }));
-    text($("streaks"), `STREAK ${t.streak}   BEST ${t.best}`);
-    text($("review"), t.review.length ? `To review: ${t.review.map(calm).join(", ")}` : "Nothing to review yet");
+    text($("streaks"), `${info.streak} ${t.streak}   ${info.best} ${t.best}`);
+    text($("review"), t.review.length ? `${calm(info.review)}: ${t.review.map(calm).join(", ")}` : calm(info.noReview));
     $<HTMLButtonElement>("forget").disabled = !t.topics.some((x) => x.seen);
   };
   $("forget").addEventListener("click", () => {
@@ -190,5 +254,34 @@ export function progressPanel(quiz: Quiz, page: Page): Panel {
     page.save();
     draw();
   });
-  return { show() { text($("score"), ""); draw(); }, look: () => "", hear() {}, step() {} };
+  return { show: draw, look: () => "", hear() {}, step() {} };
+}
+
+/** The rows are the core's: a switch, or a value to turn. */
+export function settingsPanel(core: Core, page: Page): Panel {
+  const turn = (row: number, e: number) => {
+    if (!core.turn(row, e)) say("One topic stays on");
+    page.changed();
+  };
+  const rows = core.settings.rows.map(({ name, isSwitch }, i) => {
+    const row = make("div", "setting"), value = make("button", "value");
+    value.addEventListener("click", () => turn(i, 0));
+    row.append(make("span", "", calm(name)));
+    const arrow = (s: string, e: number, what: string) => {
+      const b = make("button", "turn", s);
+      b.setAttribute("aria-label", `${calm(name)}: ${what}`);
+      b.addEventListener("click", () => turn(i, e));
+      return b;
+    };
+    if (isSwitch) row.append(value);
+    else row.append(arrow("‹", -1, "the one before"), value, arrow("›", 1, "the next one"));
+    $("rows").append(row);
+    return value;
+  });
+  const draw = () => core.settings.rows.forEach(({ name, value }, i) => {
+    text(rows[i]!, calm(value));
+    rows[i]!.setAttribute("aria-label", `${calm(name)}: ${calm(value)}`);
+    rows[i]!.classList.toggle("off", value === "OFF");
+  });
+  return { show: draw, changed: draw, look: () => "", hear() {}, step() {} };
 }

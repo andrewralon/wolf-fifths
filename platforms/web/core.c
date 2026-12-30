@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The web app's half in C: the quiz for the page, and the synth for the audio worklet. The page and the worklet each
+/* The web app's half in C: the music, the quiz and the settings for the page, and the synth for the audio worklet. The page and the worklet each
  * load a copy of this module and use their part of it. src/core.ts and src/worklet.ts are the callers. */
 #include <stdint.h>
 #include "fastmath.h"
@@ -8,50 +8,101 @@
 #include "theory.c"
 #include "study.c"
 #include "quiz.c"
+#include "common.c"
 #include "flow.c"
+#include "learn.c"
 #include "synth.c"
+#include "settings.c"
 
 #define EXPORT(name) __attribute__((export_name(#name))) name
 
-/* ---- the quiz ---- */
 static flow_t quiz;
 static progress_t prog;
-static char json[4096];
+static settings_t set;
+static char json[8192];
 
-void EXPORT(quiz_init)(uint32_t seed)
+/* ---- what is saved ---- */
+void EXPORT(app_init)(uint32_t seed)
 {
     progress_reset(&prog);
+    settings_defaults(&set);
     flow_init(&quiz, &prog);
-    quiz.level = 1;
-    quiz.topics = (1u << T_N) - 1u;
+    settings_quiz(&set, &quiz);
     quiz.rng = seed;
 }
-void EXPORT(quiz_start)(int ear, uint32_t now) { flow_start(&quiz, ear, now); }
+/* bytes to put back go into saved_in(); 0 when they were no good, and it starts fresh */
+static uint8_t saved[1024];
+uint8_t *EXPORT(saved_in)(void) { return saved; }
+uint32_t EXPORT(saved_max)(void) { return sizeof saved; }
+int EXPORT(progress_restore)(int bytes) { return progress_load(&prog, saved, bytes); }
+progress_t *EXPORT(progress_at)(void) { return &prog; }
+uint32_t EXPORT(progress_size)(void) { return sizeof prog; }
+int EXPORT(settings_restore)(int bytes)
+{
+    int ok = settings_load(&set, saved, bytes);
+    settings_quiz(&set, &quiz);
+    return ok;
+}
+settings_t *EXPORT(settings_at)(void) { return &set; }
+uint32_t EXPORT(settings_size)(void) { return sizeof set; }
+
+/* ---- the settings ---- */
+/* after a change: another question, if the quiz it changes is on */
+static void changed(int ask, uint32_t now)
+{
+    settings_quiz(&set, &quiz);
+    if (ask && quiz.hist_n && quiz.lesson < 0)
+        flow_new(&quiz, now);
+}
+int EXPORT(set_turn)(int row, int e, uint32_t now)  /* e: 0 the next, and round */
+{
+    int ok = row >= 0 && row < SETTING_N && (e ? setting_turn(&set, row, e) : setting_next(&set, row));
+    changed(ok && row != SR_SOUND && row != SR_HINTS, now);
+    return ok;
+}
+void EXPORT(set_level)(int level, uint32_t now)
+{
+    set.level = (uint8_t)(level < 1 ? 1 : level > 3 ? 3 : level);
+    changed(1, now);
+}
+void EXPORT(set_sound)(uint32_t sound) { set.sound = (uint8_t)(sound < NSOUND ? sound : SOUND_ORDER[0]); }
+uint32_t EXPORT(get_sound)(void) { return set.sound; }
+static void set_key(mkey_t k, uint32_t now) { settings_set_key(&set, k); changed(set.in_key, now); }
+void EXPORT(key_choose)(int sig, int minor, uint32_t now) { set_key(key_make(sig < -7 || sig > 7 ? 0 : sig, minor != 0), now); }
+void EXPORT(key_other)(int parallel, uint32_t now)
+{
+    set_key(parallel ? key_parallel(settings_key(&set)) : key_relative(settings_key(&set)), now);
+}
+void EXPORT(key_go)(int e, uint32_t now) { set_key(key_fifth(settings_key(&set), e < 0 ? -1 : 1), now); }
+
+/* ---- the quiz ---- */
+static uint8_t trying;                              /* the lesson whose questions are asked */
+void EXPORT(quiz_start)(int ear, int lesson, uint32_t now)      /* lesson: -1 none */
+{
+    quiz.lesson = (int8_t)(lesson < 0 || lesson >= LESSON_N ? -1 : scale_find(LESSONS[lesson].scale));
+    quiz.goal = quiz.lesson < 0 ? 0 : LESSON_GOAL;
+    trying = (uint8_t)(quiz.lesson < 0 ? 0 : lesson);
+    flow_start(&quiz, ear, now);
+}
 void EXPORT(quiz_tick)(uint32_t now, int hold) { flow_tick(&quiz, now, hold); }
 void EXPORT(quiz_pick)(int i, uint32_t now) { if (i >= 0 && i < 4) flow_pick(&quiz, i, now); }
 void EXPORT(quiz_note)(int midi, uint32_t now) { if (midi >= 0 && midi < 128) flow_note(&quiz, midi, now); }
 void EXPORT(quiz_reveal)(uint32_t now) { flow_reveal(&quiz, now); }
 void EXPORT(quiz_history)(int e, uint32_t now) { flow_history(&quiz, e, now); }
-void EXPORT(quiz_go_on)(uint32_t now) { if (quiz.state != QS_ASK) flow_enter(&quiz, now); }
-/* what is practised: a topic (-1 all of them) and a level; asks another question if the quiz is on */
-void EXPORT(quiz_set)(int drill, int level, uint32_t now)
+void EXPORT(quiz_go_on)(uint32_t now) { if (quiz.state != QS_ASK || !quiz.live) flow_enter(&quiz, now); }
+void EXPORT(quiz_drill)(int drill, uint32_t now)    /* a topic, -1 all that are on */
 {
-    quiz.level = (uint8_t)(level < 1 ? 1 : level > 3 ? 3 : level);
     quiz.drill = (int8_t)(drill < -1 || drill >= (quiz.ear ? T_SCALE + 1 : T_N) ? -1 : drill);
     if (quiz.hist_n)
         flow_new(&quiz, now);
 }
-uint32_t EXPORT(quiz_out)(void) { uint32_t o = quiz.out; quiz.out = 0; return o; }   /* FLOW_*, once */
-
-/* the saved progress: its bytes, to read and to write; after writing, 0 when they were no good (and are reset) */
-progress_t *EXPORT(quiz_progress)(void) { return &prog; }
-uint32_t EXPORT(quiz_progress_size)(void) { return sizeof prog; }
-int EXPORT(quiz_progress_check)(void)
+uint32_t EXPORT(quiz_out)(void)                     /* FLOW_*, once */
 {
-    if (progress_valid(&prog))
-        return 1;
-    progress_reset(&prog);
-    return 0;
+    uint32_t o = quiz.out;
+    quiz.out = 0;
+    if ((o & FLOW_WON) && quiz.lesson >= 0)
+        set.learned |= 1u << trying;
+    return o;
 }
 
 static void put(const char *s) { cat(json, json + sizeof json - 1, s); }
@@ -71,21 +122,159 @@ static void num(int32_t v)
 static void field(const char *name, int32_t v) { put(",\""); put(name); put("\":"); num(v); }
 static void str(const char *s) { put("\""); put(s); put("\""); }   /* (nothing here has quotes or backslashes in it) */
 
+static void key_(const char *name) { put(",\""); put(name); put("\":"); }
+static void words(const char *name, const char *s) { key_(name); str(s); }
+static void color(const char *name, uint32_t rgb)
+{
+    char t[8] = "#000000";
+    int i;
+    for (i = 0; i < 6; i++)
+        t[6 - i] = "0123456789abcdef"[rgb >> 4 * i & 15u];
+    words(name, t);
+}
+static void sounds(const sound_t *m, int n)         /* [note, when, how long], in milliseconds */
+{
+    int i;
+    key_("play");
+    for (i = 0; i < n; i++) {
+        put(i ? ",[" : "[[");
+        num(m[i].note);
+        put(",");
+        num(m[i].at);
+        put(",");
+        num(m[i].len);
+        put("]");
+    }
+    put(n ? "]" : "[]");
+}
+
+/* what never changes: the type Info */
+const char *EXPORT(app_info)(void)
+{
+    char t[16];
+    int i;
+    json[0] = 0;
+    put("{\"modes\":[");
+    for (i = 0; i < M_N; i++) {
+        put(i ? ",{\"name\":" : "{\"name\":");
+        str(MODES[i].name);
+        words("about", MODES[i].about);
+        color("color", MODES[i].rgb);
+        put("}");
+    }
+    put("],\"colors\":{\"scheme\":\"dark\"");
+    color("root", C_ROOT);
+    color("tone", C_TONE);
+    color("good", C_GOOD);
+    color("bad", C_BAD);
+    color("panel", C_PANEL);
+    color("paper", C_PAPER);
+    color("held", C_HELD);
+    put("},\"topics\":[");
+    for (i = 0; i < T_N; i++)
+        put(i ? "," : ""), str(TOPIC_NAME[i]);
+    put("]");
+    words("allTopics", SAID_ALL);
+    words("hold", SAID_HOLD);
+    words("review", SAID_REVIEW);
+    words("noReview", SAID_NO_REVIEW);
+    words("streak", SAID_STREAK);
+    words("best", SAID_BEST);
+    field("earTopics", T_SCALE + 1);
+    put(",\"keys\":[");
+    for (i = 0; i < 30; i++) {                       /* major, from C up by pitch, then minor */
+        mkey_t k = {0, 0};
+        k.minor = (uint8_t)(i >= 15);
+        k = key_up(k, i % 15);
+        key_name(k, t);
+        put(i ? ",{\"name\":" : "{\"name\":");
+        str(t);
+        field("signature", key_sig(k));
+        field("minor", k.minor);
+        put("}");
+    }
+    put("],\"chords\":[");
+    for (i = 0; i < CHORD_N; i++)
+        put(i ? "," : ""), str(CHORDS[i].name);
+    put("],\"scales\":[");
+    for (i = 0; i < SCALE_N; i++)
+        put(i ? "," : ""), str(SCALES[i].name);
+    put("],\"lessons\":[");
+    for (i = 0; i < LESSON_N; i++)
+        put(i ? "," : ""), str(LESSONS[i].scale);
+    put("],\"pages\":[");
+    for (i = 0; i < LP_N; i++)
+        put(i ? "," : ""), str(LESSON_PAGE[i]);
+    put("],\"sounds\":[");                           /* in the order to show them; id: the number saved */
+    for (i = 0; i < NSOUND; i++) {
+        put(i ? ",{\"name\":" : "{\"name\":");
+        str(SOUND_NAME[SOUND_ORDER[i]]);
+        field("id", SOUND_ORDER[i]);
+        put("}");
+    }
+    put("],\"fanfare\":{\"a\":0");
+    {
+        sound_t m[PLAY_MAX];
+        sounds(m, play_line(FANFARE, FANFARE_N, FANFARE_MS, 1, m));
+    }
+    put("}}");
+    return json;
+}
+
+/* the settings as rows, and the key: the type Settings */
+const char *EXPORT(settings_view)(void)
+{
+    mkey_t k = settings_key(&set);
+    char t[24];
+    int i;
+    json[0] = 0;
+    put("{\"rows\":[");
+    for (i = 0; i < SETTING_N; i++) {
+        put(i ? ",{\"name\":" : "{\"name\":");
+        str(setting_name(i));
+        words("value", setting_value(&set, i));
+        field("isSwitch", setting_switch(i));
+        put("}");
+    }
+    put("]");
+    field("level", set.level);
+    field("sound", set.sound);
+    field("inKey", set.in_key);
+    field("learned", (int32_t)set.learned);
+    key_name(k, t);
+    words("key", t);
+    field("signature", key_sig(k));
+    field("minor", k.minor);
+    key_about(k, t);
+    words("about", t);
+    key_name(key_relative(k), t);
+    words("relative", t);
+    key_name(key_parallel(k), t);
+    words("parallel", t);
+    put("}");
+    return json;
+}
+
 /* everything the page shows, as JSON: the type View in src/core.ts */
 const char *EXPORT(quiz_view)(void)
 {
     const question_t *q = &quiz.q;
-    char t[40];
+    char t[48];
+    sound_t m[PLAY_MAX];
     int i;
     json[0] = 0;
     put("{\"prompt\":");
-    str(quiz.live ? q->prompt[0] : "");
-    put(",\"detail\":");
-    if (quiz.live && q->form == Q_EAR && quiz.state != QS_ASK) {
-        quiz_heard(q, t);
-        str(t);
-    } else {
-        str(quiz.live ? q->prompt[1] : "");
+    str(flow_prompt(&quiz));
+    flow_detail(&quiz, t);
+    words("detail", t);
+    words("said", flow_said(&quiz));
+    words("again", quiz.live && q->answer == A_PLAY && quiz.state == QS_WRONG ? SAID_AGAIN : "");
+    field("won", quiz.won);
+    if (quiz.won) {
+        flow_won_what(&quiz, t);
+        words("wonWhat", t);
+        flow_won_score(&quiz, t);
+        words("wonScore", t);
     }
     field("live", quiz.live);
     field("ear", quiz.ear);
@@ -98,6 +287,7 @@ const char *EXPORT(quiz_view)(void)
     field("shown", quiz.shown);
     field("canReveal", flow_can_reveal(&quiz));
     field("hideCount", q->topic == T_KEYSIG);       /* how many notes there are is part of the question */
+    field("hints", set.hints);
     field("wanted", q->answer != A_PLAY ? 0 : q->ordered ? (quiz.a.at < q->seq_n ? 1 << q->seq[quiz.a.at] : 0) : q->mask);
     field("got", q->ordered ? 0 : quiz.a.got);
     field("badKey", quiz.bad_key);
@@ -107,6 +297,7 @@ const char *EXPORT(quiz_view)(void)
     field("best", prog.best);
     field("level", quiz.level);
     field("drill", quiz.drill);
+    field("lesson", quiz.lesson);
     field("answered", (int32_t)flow_answered(&quiz));
     field("at", (int32_t)quiz.hist_at);
     field("inHistory", flow_in_history(&quiz));
@@ -129,34 +320,13 @@ const char *EXPORT(quiz_view)(void)
         put(i ? "," : "");
         num(q->midi[i]);
     }
-    put("]}");
-    return json;
-}
-
-/* ---- the study modes: what each shows, as JSON (the types Study and Circle in src/core.ts) ---- */
-static void list(const char *name, const char *(*item)(int), int n)
-{
-    int i;
-    put(name);
-    for (i = 0; i < n; i++) {
-        put(i ? "," : "[");
-        str(item(i));
-    }
     put("]");
-}
-static const char *root_name(int i) { static char t[8]; note_name(ROOTS[i], t); return t; }
-static const char *chord_name(int i) { return CHORDS[i].name; }
-static const char *scale_name(int i) { return SCALES[i].name; }
-const char *EXPORT(study_lists)(void)
-{
-    json[0] = 0;
-    list("{\"roots\":", root_name, NROOTS);
-    list(",\"chords\":", chord_name, CHORD_N);
-    list(",\"scales\":", scale_name, SCALE_N);
+    sounds(m, flow_hear(&quiz, m));
     put("}");
     return json;
 }
 
+/* ---- the study modes: what each shows, as JSON (the types Shape, Circle and Lesson in src/core.ts) ---- */
 static void midi_list(const uint8_t *m, int n)
 {
     int i;
@@ -194,11 +364,12 @@ static void shape(const shape_t *s, note_t root)    /* its notes, each with its 
     }
     put("]");
 }
-const char *EXPORT(study_shape)(int root, int scale, int i, int inv)
+const char *EXPORT(study_shape)(int scale, int i, int inv)      /* on the key's tonic */
 {
     const shape_t *s = scale ? &SCALES[i >= 0 && i < SCALE_N ? i : 0] : &CHORDS[i >= 0 && i < CHORD_N ? i : 0];
-    note_t r = ROOTS[root >= 0 && root < NROOTS ? root : 0];
+    note_t r = set.tonic;
     uint8_t m[TH_MAX + 1];
+    sound_t p[PLAY_MAX];
     char title[24], steps[40];
     inv = scale || inv < 0 || inv >= s->n ? 0 : inv;
     if (scale) {
@@ -210,52 +381,82 @@ const char *EXPORT(study_shape)(int root, int scale, int i, int inv)
     head(title, s->name, scale ? steps : INVERSION[inv]);
     shape(s, r);
     midi_list(m, example(s, r, inv, scale, m));
+    sounds(p, play_shape(s, r, inv, scale, p));
     put("}");
     return json;
 }
 
-int EXPORT(study_circle_key)(int key, int place) { return circle_wrap(circle_key(key, place)); }
-const char *EXPORT(study_circle)(int key, int degree)
+void EXPORT(circle_choose)(int place, int minor, uint32_t now)      /* a tap on the circle */
 {
+    int sig = key_sig(settings_key(&set));
+    set_key(key_make(circle_wrap(circle_key(sig, place)), minor), now);
+}
+const char *EXPORT(study_circle)(int degree)
+{
+    mkey_t key = settings_key(&set);
+    int sig = key_sig(key), n = key_chords(key), i;
     char t[24];
     uint8_t m[TH_MAX + 1];
+    sound_t p[PLAY_MAX];
     note_t r;
-    int i, c;
-    key = key < -7 || key > 7 ? 0 : key;
-    degree = degree < 0 || degree > 6 ? 0 : degree;
-    note_name((note_t)key, t);
-    PUT(t, " MAJOR");
+    const shape_t *c;
+    degree = degree < 0 || degree >= n ? 0 : degree;
+    key_name(key, t);
     head(t, "", "");
-    field("signature", key);
+    field("signature", sig);
+    field("minor", key.minor);
+    field("degree", degree);
     put(",\"keys\":[");
     for (i = 0; i < 12; i++) {
-        note_t k = circle_key(key, i);
+        note_t k = circle_key(sig, i);
         note_name(k, t);
         put(i ? ",{\"major\":" : "{\"major\":");
         str(t);
         note_name(key_relative_minor(k), t);
         PUT(t, "m");
-        put(",\"minor\":");
-        str(t);
+        words("minor", t);
         put("}");
     }
     put("],\"chords\":[");
-    for (i = 0; i < 7; i++) {
-        c = key_triad(key, i, &r);
-        chord_label(&CHORDS[c], r, 0, t);
+    for (i = 0; i < n; i++) {
+        c = &CHORDS[key_chord(key, i, 0, &r)];
+        key_roman(key, i, 0, t);
         put(i ? ",{\"degree\":" : "{\"degree\":");
-        char d[12] = "";
-        PUT(d, ROMAN[i]);
-        PUT(d, roman_dim(i, 0));
-        str(d);
-        put(",\"name\":");
         str(t);
+        chord_label(c, r, 0, t);
+        words("name", t);
         put("}");
     }
     put("]");
-    c = key_triad(key, degree, &r);
-    shape(&CHORDS[c], r);
-    midi_list(m, example(&CHORDS[c], r, 0, 0, m));
+    c = &CHORDS[key_chord(key, degree, 0, &r)];
+    shape(c, r);
+    midi_list(m, example(c, r, 0, 0, m));
+    sounds(p, play_shape(c, r, 0, 0, p));
+    put("}");
+    return json;
+}
+
+const char *EXPORT(study_lesson)(int i, int page)
+{
+    const lesson_t *l = &LESSONS[i < 0 || i >= LESSON_N ? 0 : i];
+    const shape_t *s = &SCALES[scale_find(l->scale)];
+    const char *const *lines = lesson_lines(l, page);
+    char title[40], steps[40];
+    sound_t p[PLAY_MAX];
+    int k;
+    note_name(set.tonic, title);
+    PUT(title, " ");
+    PUT(title, s->name);
+    scale_steps(s, steps);
+    head(title, page == LP_TUNE ? l->tune : LESSON_PAGE[page < 0 || page >= LP_N ? 0 : page], page == LP_SCALE ? steps : "");
+    shape(s, set.tonic);
+    put(",\"midi\":[]");
+    sounds(p, page == LP_TUNE ? tune_notes(l, set.tonic, p) : play_shape(s, set.tonic, 0, 1, p));
+    put(",\"lines\":[");
+    for (k = 0; k < LESSON_LINES && lines[k]; k++)
+        put(k ? "," : ""), str(lines[k]);
+    put("]");
+    field("learned", (int32_t)(set.learned >> i & 1u));
     put("}");
     return json;
 }
@@ -264,36 +465,20 @@ static uint8_t held[8];
 uint8_t *EXPORT(study_held)(void) { return held; }  /* up to 8 MIDI notes, from the lowest */
 const char *EXPORT(study_identify)(int n)
 {
-    reading_t r[3];
-    char t[40] = "", b[24];
-    int i, got;
+    heard_t h;
+    sound_t p[PLAY_MAX];
     n = n < 0 ? 0 : n > 8 ? 8 : n;
-    got = identify(held, n, r, 3);
-    if (got) {
-        for (i = 1; i < got; i++) {                 /* the same notes under another name */
-            chord_label(&CHORDS[r[i].chord], r[i].root, 0, b);
-            PUT(t, i == 1 ? "ALSO " : ", ");
-            PUT(t, b);
-        }
-        chord_label(&CHORDS[r[0].chord], r[0].root, r[0].inversion, b);
-        head(b, CHORDS[r[0].chord].name, t);
-        shape(&CHORDS[r[0].chord], r[0].root);
+    notes_name(held, n, &h);
+    head(h.title, h.name, h.line);
+    if (h.chord >= 0) {
+        shape(&CHORDS[h.chord], h.root);
     } else {
-        note_t two[2];
-        for (i = 0; i < n; i++) {
-            if (n == 2)
-                interval_spell(held[0], held[1], two);
-            note_name(n == 2 ? two[i] : plain_note(held[i]), b);
-            PUT(t, i ? " " : "");
-            PUT(t, b);
-        }
-        head(t, !n ? "" : n == 1 ? "ONE NOTE" : n == 2 ? interval_between(held[1] - held[0]) : "NO CHORD I KNOW",
-             n == 2 && held[1] - held[0] > 12 ? "PLUS AN OCTAVE OR MORE" : "");
         field("root", -1);
         field("lit", 0);
         put(",\"notes\":[]");
     }
     midi_list(held, n);
+    sounds(p, play_line(held, n, PLAY_HELD, 1, p));
     put("}");
     return json;
 }
@@ -308,7 +493,9 @@ const char *EXPORT(quiz_totals)(void)
     for (i = 0; i < T_N; i++) {
         put(i ? ",{\"seen\":" : "{\"seen\":");
         num(prog.seen[i]);
-        field("percent", prog.seen[i] ? prog.hit[i] * 100 / prog.seen[i] : 0);
+        uint32_t percent = prog.seen[i] ? prog.hit[i] * 100u / prog.seen[i] : 0;
+        field("percent", (int32_t)percent);
+        color("color", score_rgb(percent));
         put("}");
     }
     put("]");
@@ -336,15 +523,4 @@ void EXPORT(synth_run)(void)
 {
     synth_events();
     synth_render(block, APP_BLOCK, 4096);
-}
-const char *EXPORT(synth_names)(void)               /* a JSON list */
-{
-    uint32_t i;
-    json[0] = 0;
-    for (i = 0; i < NSOUND; i++) {
-        put(i ? "," : "[");
-        str(SOUND_NAME[i]);
-    }
-    put("]");
-    return json;
 }

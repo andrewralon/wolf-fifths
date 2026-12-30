@@ -98,3 +98,77 @@ void interval_spell(int low, int high, note_t out[2])
             return;
     }
 }
+
+int play_line(const uint8_t *m, int n, int step, int together, sound_t out[PLAY_MAX])
+{
+    int i, k = 0;
+    for (i = 0; i < n; i++, k++)
+        out[k].note = m[i], out[k].at = (uint16_t)(i * step), out[k].len = (uint16_t)(step - 20);
+    for (i = 0; i < n && together; i++, k++)
+        out[k].note = m[i], out[k].at = (uint16_t)(n * step + 120), out[k].len = 1300;
+    return k;
+}
+int play_shape(const shape_t *s, note_t root, int inv, int scale, sound_t out[PLAY_MAX])
+{
+    uint8_t m[TH_MAX + 1];
+    int n = example(s, root, inv, scale, m);
+    return play_line(m, n, scale ? 260 : 190, !scale, out);
+}
+
+mkey_t key_fifth(mkey_t k, int e) { return key_make(circle_wrap(key_sig(k) + e), k.minor); }
+mkey_t key_up(mkey_t k, int e)
+{
+    int i = 0;
+    while (i < NROOTS - 1 && ROOTS[i] != k.tonic)
+        i++;
+    for (; e; e -= e > 0 ? 1 : -1)
+        do {
+            i = (i + (e > 0 ? 1 : NROOTS - 1)) % NROOTS;
+            k.tonic = ROOTS[i];
+        } while (!key_ok(k));
+    return k;
+}
+void key_about(mkey_t k, char out[24])
+{
+    int sig = key_sig(k), n = sig < 0 ? -sig : sig;
+    char d[2] = {(char)('0' + n), 0};
+    out[0] = 0;
+    if (n)
+        add(out, d);
+    add(out, !n ? "NO SHARPS OR FLATS" : sig == 1 ? " SHARP" : sig == -1 ? " FLAT" : sig > 0 ? " SHARPS" : " FLATS");
+}
+
+void notes_name(const uint8_t *m, int n, heard_t *h)
+{
+    reading_t r[3];
+    char b[24];
+    int i, got = identify(m, n, r, 3);
+    h->chord = -1;
+    h->inversion = 0;
+    h->root = 0;
+    h->title[0] = h->name[0] = h->line[0] = 0;
+    if (got) {
+        h->chord = (int8_t)r[0].chord;
+        h->inversion = (int8_t)r[0].inversion;
+        h->root = r[0].root;
+        chord_label(&CHORDS[r[0].chord], r[0].root, r[0].inversion, h->title);
+        add(h->name, CHORDS[r[0].chord].name);
+        for (i = 1; i < got; i++) {                 /* the same notes under another name */
+            chord_label(&CHORDS[r[i].chord], r[i].root, 0, b);
+            add(h->line, i == 1 ? "ALSO " : ", ");
+            add(h->line, b);
+        }
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        note_t two[2] = {0, 0};
+        if (n == 2)
+            interval_spell(m[0], m[1], two);
+        note_name(n == 2 ? two[i] : plain_note(m[i]), b);
+        add(h->title, i ? " " : "");
+        add(h->title, b);
+    }
+    add(h->name, !n ? "" : n == 1 ? "ONE NOTE" : n == 2 ? interval_between(m[1] - m[0]) : "NO CHORD I KNOW");
+    if (n == 2 && m[1] - m[0] > 12)
+        add(h->line, "PLUS AN OCTAVE OR MORE");
+}

@@ -1,86 +1,145 @@
 // SPDX-License-Identifier: MPL-2.0
-// The C core (core.c) as TypeScript classes: the quiz, and what the study modes show.
+// The C core (core.c) as TypeScript classes: what is the same on every platform, the settings, the quiz, and what the
+// study modes show. Words, lists and colours come from the core: don't write them again here.
 
 type Flag = 0 | 1;
 export const ASK = 0, RIGHT = 1, WRONG = 2;                        // View.state
-export const STOP = 2, HEAR = 8, SCORED = 16, NEW = 32, VERDICT = 64;   // Quiz.out(): src/core/flow.h FLOW_*
+export const STOP = 2, HEAR = 8, SCORED = 16, NEW = 32, VERDICT = 64, WON = 128;   // Quiz.out(): src/core/flow.h FLOW_*
+export const ALL_DONE = 2;                                        // View.won: everything; 1: a topic, and others go on
 
-export interface View {                                           // core.c quiz_view
-  prompt: string; detail: string;
-  live: Flag; ear: Flag; state: number; topic: number; byKeys: Flag;
-  right: number; chosen: number; missed: Flag; shown: Flag; canReveal: Flag; hideCount: Flag;
-  wanted: number; got: number; badKey: number;                    // pitch classes as bits; a MIDI note or -1
-  done: number; score: number; streak: number; best: number; level: number; drill: number;
-  answered: number; at: number; inHistory: Flag; canGoBack: Flag;
-  choices: string[]; notes: { name: string; got: Flag }[]; midi: number[];
+/** Notes to play: [MIDI note, when, how long], in milliseconds. */
+export type Notes = [number, number, number][];
+
+export interface Info {                                           // core.c app_info
+  modes: { name: string; about: string; color: string }[];
+  colors: Record<string, string>;
+  topics: string[]; allTopics: string; earTopics: number;
+  hold: string; review: string; noReview: string; streak: string; best: string;
+  keys: { name: string; signature: number; minor: Flag }[];
+  chords: string[]; scales: string[]; lessons: string[]; pages: string[];
+  sounds: { name: string; id: number }[];
+  fanfare: { play: Notes };
 }
-
+export interface Settings {                                       // core.c settings_view
+  rows: { name: string; value: string; isSwitch: Flag }[];
+  level: number; sound: number; inKey: Flag; learned: number;     // learned: lessons as bits
+  key: string; signature: number; minor: Flag; about: string; relative: string; parallel: string;
+}
+export interface View {                                           // core.c quiz_view
+  prompt: string; detail: string; said: string; again: string;
+  won: number; wonWhat?: string; wonScore?: string;
+  live: Flag; ear: Flag; state: number; topic: number; byKeys: Flag;
+  right: number; chosen: number; missed: Flag; shown: Flag; canReveal: Flag; hideCount: Flag; hints: Flag;
+  wanted: number; got: number; badKey: number;                    // pitch classes as bits; a MIDI note or -1
+  done: number; score: number; streak: number; best: number; level: number; drill: number; lesson: number;
+  answered: number; at: number; inHistory: Flag; canGoBack: Flag;
+  choices: string[]; notes: { name: string; got: Flag }[]; midi: number[]; play: Notes;
+}
 export interface Shape {                                          // core.c study_shape, study_identify
   title: string; name: string; line: string;
   root: number; lit: number;                                      // a pitch class (-1 none); pitch classes as bits
-  notes: { name: string; degree: string }[]; midi: number[];
+  notes: { name: string; degree: string }[]; midi: number[]; play: Notes;
 }
 export interface Circle extends Shape {                           // core.c study_circle
-  signature: number; keys: { major: string; minor: string }[]; chords: { degree: string; name: string }[];
+  signature: number; minor: Flag; degree: number;
+  keys: { major: string; minor: string }[]; chords: { degree: string; name: string }[];
 }
-export interface Totals { topics: { seen: number; percent: number }[]; streak: number; best: number; review: string[] }
+export interface Lesson extends Shape { lines: string[]; learned: Flag }                  // core.c study_lesson
+export interface Totals { topics: { seen: number; percent: number; color: string }[]; streak: number; best: number; review: string[] }
 
 interface Exports {
   memory: WebAssembly.Memory;
   _initialize(): void;
-  quiz_init(seed: number): void;
-  quiz_start(ear: number, now: number): void;
+  app_init(seed: number): void;
+  app_info(): number;
+  saved_in(): number;
+  saved_max(): number;
+  progress_restore(bytes: number): number;
+  progress_at(): number;
+  progress_size(): number;
+  settings_restore(bytes: number): number;
+  settings_at(): number;
+  settings_size(): number;
+  settings_view(): number;
+  set_turn(row: number, e: number, now: number): number;
+  set_level(level: number, now: number): void;
+  set_sound(sound: number): void;
+  key_choose(signature: number, minor: number, now: number): void;
+  key_other(parallel: number, now: number): void;
+  key_go(e: number, now: number): void;
+  quiz_start(ear: number, lesson: number, now: number): void;
   quiz_tick(now: number, hold: number): void;
   quiz_pick(i: number, now: number): void;
   quiz_note(midi: number, now: number): void;
   quiz_reveal(now: number): void;
   quiz_history(e: number, now: number): void;
   quiz_go_on(now: number): void;
-  quiz_set(drill: number, level: number, now: number): void;
+  quiz_drill(drill: number, now: number): void;
   quiz_out(): number;
-  quiz_progress(): number;
-  quiz_progress_size(): number;
-  quiz_progress_check(): number;
   quiz_view(): number;
   quiz_totals(): number;
   quiz_forget(): void;
-  study_lists(): number;
-  study_shape(root: number, scale: number, i: number, inversion: number): number;
-  study_circle(key: number, degree: number): number;
-  study_circle_key(key: number, place: number): number;
+  circle_choose(place: number, minor: number, now: number): void;
+  study_shape(scale: number, i: number, inversion: number): number;
+  study_circle(degree: number): number;
+  study_lesson(i: number, page: number): number;
   study_held(): number;
   study_identify(n: number): number;
-  synth_names(): number;
 }
 
 const now = () => Math.floor(performance.now()) + 1;
 
 export class Core {
   readonly c: Exports;
-  constructor(module: WebAssembly.Module) {
+  readonly info: Info;
+  constructor(module: WebAssembly.Module, seed: number) {
     this.c = new WebAssembly.Instance(module, {}).exports as unknown as Exports;
     this.c._initialize();
+    this.c.app_init(seed);
+    this.info = this.json(this.c.app_info());
   }
   json<T>(at: number): T {
     const bytes = new Uint8Array(this.c.memory.buffer);
     const said = new TextDecoder().decode(bytes.subarray(at, bytes.indexOf(0, at)));
     /* the C keeps to the letters of the FM-1's fonts */
-    return JSON.parse(said.replace(/\bvii dim\b/g, "vii°").replace(/\bvii7b5\b/g, "viiø7")) as T;
+    return JSON.parse(said.replace(/\b(ii|vii) dim(7?)\b/g, "$1°$2").replace(/\b(ii|vii)7b5\b/g, "$1ø7")) as T;
   }
-  sounds(): string[] { return this.json(this.c.synth_names()); }
+
+  get settings(): Settings { return this.json(this.c.settings_view()); }
+  /** A row of the settings on by e, or with 0 to the next value and round; false when it can't be. */
+  turn(row: number, e: number): boolean { return !!this.c.set_turn(row, e, now()); }
+  level(level: number) { this.c.set_level(level, now()); }
+  sound(id: number) { this.c.set_sound(id); }
+  key(signature: number, minor: boolean) { this.c.key_choose(signature, minor ? 1 : 0, now()); }
+  relativeKey() { this.c.key_other(0, now()); }
+  parallelKey() { this.c.key_other(1, now()); }
+  /** The key a 5th up, or down. */
+  nextKey(e: -1 | 1) { this.c.key_go(e, now()); }
+
+  /* what is saved: bytes, the same as on the FM-1 */
+  get savedSettings(): Uint8Array { return this.bytes(this.c.settings_at(), this.c.settings_size()).slice(); }
+  get savedProgress(): Uint8Array { return this.bytes(this.c.progress_at(), this.c.progress_size()).slice(); }
+  /** Puts saved bytes back, an older version's too; false, and a fresh start, when they are not usable. */
+  restoreSettings(saved: Uint8Array): boolean { return !!this.c.settings_restore(this.give(saved)); }
+  restoreProgress(saved: Uint8Array): boolean { return !!this.c.progress_restore(this.give(saved)); }
+  private bytes(at: number, n: number) { return new Uint8Array(this.c.memory.buffer, at, n); }
+  private give(saved: Uint8Array): number {
+    if (saved.length > this.c.saved_max()) return 0;
+    this.bytes(this.c.saved_in(), saved.length).set(saved);
+    return saved.length;
+  }
 }
 
 export class Study {
   private readonly c: Exports;
   constructor(private readonly core: Core) { this.c = core.c; }
 
-  lists(): { roots: string[]; chords: string[]; scales: string[] } { return this.core.json(this.c.study_lists()); }
-  shape(root: number, scale: boolean, i: number, inversion: number): Shape {
-    return this.core.json(this.c.study_shape(root, scale ? 1 : 0, i, inversion));
-  }
-  circle(key: number, degree: number): Circle { return this.core.json(this.c.study_circle(key, degree)); }
-  /** The key at a place on the circle, C at 0 and clockwise, as seen from a key. */
-  keyAt(key: number, place: number): number { return this.c.study_circle_key(key, place); }
+  /** A chord or a scale on the key's own note. */
+  shape(scale: boolean, i: number, inversion: number): Shape { return this.core.json(this.c.study_shape(scale ? 1 : 0, i, inversion)); }
+  circle(degree: number): Circle { return this.core.json(this.c.study_circle(degree)); }
+  /** To the key at a place on the circle: C at 0, and clockwise. */
+  choose(place: number, minor: boolean) { this.c.circle_choose(place, minor ? 1 : 0, now()); }
+  lesson(i: number, page: number): Lesson { return this.core.json(this.c.study_lesson(i, page)); }
   /** Names up to 8 notes. */
   identify(midi: number[]): Shape {
     const notes = [...midi].sort((a, b) => a - b).slice(0, 8);
@@ -91,33 +150,21 @@ export class Study {
 
 export class Quiz {
   private readonly c: Exports;
+  constructor(readonly core: Core) { this.c = core.c; }
 
-  constructor(private readonly core: Core, seed: number) {
-    this.c = core.c;
-    this.c.quiz_init(seed);
-  }
-
-  start(ear: boolean) { this.c.quiz_start(ear ? 1 : 0, now()); }
+  /** lesson: a few questions about its scale. */
+  start(ear: boolean, lesson = -1) { this.c.quiz_start(ear ? 1 : 0, lesson, now()); }
   tick(hold: boolean) { this.c.quiz_tick(now(), hold ? 1 : 0); }
   pick(i: number) { this.c.quiz_pick(i, now()); }
   note(midi: number) { this.c.quiz_note(midi, now()); }
   reveal() { this.c.quiz_reveal(now()); }
   history(e: -1 | 1) { this.c.quiz_history(e, now()); }
+  /** The next question; after a celebration, on or from the beginning. */
   goOn() { this.c.quiz_go_on(now()); }
-  set(drill: number, level: number) { this.c.quiz_set(drill, level, now()); }
+  /** A topic, or -1 for all that are on. */
+  drill(topic: number) { this.c.quiz_drill(topic, now()); }
   out(): number { return this.c.quiz_out(); }
   view(): View { return this.core.json(this.c.quiz_view()); }
   totals(): Totals { return this.core.json(this.c.quiz_totals()); }
   forget() { this.c.quiz_forget(); }
-
-  get progress(): Uint8Array { return this.progressBytes().slice(); }
-  /** Puts saved progress back; false, and a fresh start, when it is not usable. */
-  restore(saved: Uint8Array): boolean {
-    const to = this.progressBytes();
-    if (saved.length !== to.length) return false;
-    to.set(saved);
-    return this.c.quiz_progress_check() === 1;
-  }
-
-  private progressBytes() { return new Uint8Array(this.c.memory.buffer, this.c.quiz_progress(), this.c.quiz_progress_size()); }
 }

@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 // Sound from the page's side. Browsers allow it only after a tap: call start() from one.
 
+import type { Notes } from "./core.js";
+
 export class Sound {
+  /** Told of each note of an example as it starts and ends, and with -1 when it is cut short. */
+  onplay: (note: number, on: boolean) => void = () => {};
   private context?: AudioContext;
   private node?: AudioWorkletNode;
   private sound = 0;
+  private level = 1;
 
   constructor(private readonly wasm: ArrayBuffer) {}
 
@@ -21,7 +26,9 @@ export class Sound {
     await context.audioWorklet.addModule("worklet.js");
     this.node = new AudioWorkletNode(context, "synth",
       { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm: this.wasm } });
+    this.node.port.onmessage = ({ data }: MessageEvent<{ note: number; on: boolean }>) => this.onplay(data.note, data.on);
     this.node.connect(context.destination);
+    this.volume(this.level);
     this.choose(this.sound);
     await resumed;
   }
@@ -31,10 +38,9 @@ export class Sound {
   off(note: number) { this.node?.port.postMessage({ type: "off", note }); }
   stop() { this.node?.port.postMessage({ type: "play", notes: [] }); }
 
-  /** Notes one after another, `step` milliseconds apart, and then together: the FM-1's timing. */
-  play(midi: number[], step: number, together: boolean) {
-    const notes = midi.map((note, i) => ({ note, at: i * step, length: step - 20 }));
-    if (together) notes.push(...midi.map((note) => ({ note, at: midi.length * step + 120, length: 1300 })));
-    this.node?.port.postMessage({ type: "play", notes });
-  }
+  /** Notes with their times, instead of any that are still playing. */
+  play(notes: Notes) { this.node?.port.postMessage({ type: "play", notes: notes.map(([note, at, length]) => ({ note, at, length })) }); }
+
+  /** 0 to 1, as the ear hears it. */
+  volume(v: number) { this.level = v; this.node?.port.postMessage({ type: "volume", gain: v * v }); }
 }

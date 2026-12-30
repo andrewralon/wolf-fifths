@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* (Included after the synth, whose sounds it lists.) */
+#include "settings.h"
+
+void settings_defaults(settings_t *s)
+{
+    s->magic = SET_MAGIC;
+    s->level = 1;
+    s->sound = SOUND_ORDER[0];
+    s->hints = 1;
+    s->topics = (1u << T_N) - 1u;
+    s->tonic = 0;
+    s->minor = s->in_key = s->spare = 0;
+    s->learned = 0;
+}
+int settings_load(settings_t *s, const void *saved, int bytes)
+{
+    int i;
+    settings_defaults(s);
+    if (bytes == SETTINGS_OLD || bytes == (int)sizeof *s) {      /* the old ones are the first 8 bytes */
+        for (i = 0; i < bytes; i++)
+            ((uint8_t *)s)[i] = ((const uint8_t *)saved)[i];
+        if (s->magic == SET_MAGIC && s->level >= 1 && s->level <= 3 && s->sound < NSOUND && s->hints < 2 && s->topics
+            && !(s->topics >> T_N) && s->in_key < 2 && key_ok(settings_key(s)))
+            return 1;
+        settings_defaults(s);
+    }
+    return 0;
+}
+
+const char *setting_name(int row)
+{
+    static const char *const NAME[SR_TOPICS] = {"LEVEL", "SOUND", "QUIZ KEYS", "HINTS"};
+    return row < SR_TOPICS ? NAME[row] : TOPIC_NAME[row - SR_TOPICS];
+}
+const char *setting_value(const settings_t *s, int row)
+{
+    static const char *const LEVEL[4] = {"", "1", "2", "3"};
+    return row == SR_LEVEL ? LEVEL[s->level] : row == SR_SOUND ? SOUND_NAME[s->sound] : row == SR_KEYS ? s->in_key ? "MY KEY" : "RANDOM"
+           : (row == SR_HINTS ? s->hints : s->topics >> (row - SR_TOPICS) & 1) ? "ON" : "OFF";
+}
+int setting_turn(settings_t *s, int row, int e)
+{
+    if (row == SR_LEVEL) {
+        s->level = (uint8_t)(s->level + e < 1 ? 1 : s->level + e > 3 ? 3 : s->level + e);
+    } else if (row == SR_SOUND) {
+        s->sound = sound_next(s->sound, e);
+    } else if (row == SR_KEYS) {
+        s->in_key ^= 1u;
+    } else if (row == SR_HINTS) {
+        s->hints ^= 1u;
+    } else {
+        uint8_t t = (uint8_t)(s->topics ^ 1u << (row - SR_TOPICS));
+        if (!t)
+            return 0;
+        s->topics = t;
+    }
+    return 1;
+}
+int setting_next(settings_t *s, int row) { return setting_turn(s, row, row == SR_LEVEL && s->level == 3 ? -2 : 1); }
+int setting_switch(int row) { return row != SR_LEVEL && row != SR_SOUND; }
+mkey_t settings_key(const settings_t *s) { mkey_t k; k.tonic = s->tonic; k.minor = s->minor; return k; }
+void settings_set_key(settings_t *s, mkey_t k) { k = key_near(k); s->tonic = k.tonic; s->minor = k.minor; }
+void settings_quiz(const settings_t *s, flow_t *f)
+{
+    f->level = s->level;
+    f->topics = s->topics;
+    f->in_key = s->in_key;
+    f->key = settings_key(s);
+}

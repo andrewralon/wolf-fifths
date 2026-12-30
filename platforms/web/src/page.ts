@@ -2,8 +2,6 @@
 // What the parts of the page share.
 import type { Sound } from "./sound.js";
 
-export const TOPICS = ["Intervals", "Chords", "Scales", "Key signatures", "Circle of fifths", "Chords in keys"];
-
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export const text = (el: Element, s: string) => { if (el.textContent !== s) el.textContent = s; };
 export const make = (tag: string, cls: string, s = "") => {
@@ -26,6 +24,10 @@ export interface Panel {
   leave?(): void;
   /** How a key looks when it isn't held. */
   look(note: number): Look;
+  /** A question is open: what sounds must not light up. */
+  secret?(): boolean;
+  /** The key of the music, or another setting, was changed. */
+  changed?(): void;
   /** The player pressed, or let go; from a MIDI keyboard or not. */
   press?(note: number, midi: boolean): void;
   release?(note: number, midi: boolean): void;
@@ -38,4 +40,13 @@ export interface Panel {
   /** Often. */
   tick?(holding: boolean): void;
 }
-export interface Page { sound: Sound; keys(): void; save(): void }   // keys: draw the piano again
+export interface Page {
+  sound: Sound;
+  /** Draw the piano again. */
+  keys(): void;
+  save(): void;
+  /** Save, and show it where it shows: after a change of the settings or the key. */
+  changed(): void;
+  /** Show the parts of the page that belong to a view: a mode, or "try" for a lesson's questions. */
+  view(name: string): void;
+}

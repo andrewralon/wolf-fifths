@@ -119,7 +119,6 @@ int shape_max_acc(const shape_t *s, note_t root)
 
 /* ---- keys ---- */
 const char *const ROMAN[7] = {"I", "ii", "iii", "IV", "V", "vi", "vii"};
-const char *roman_dim(int deg, int seventh) { return mod(deg, 7) != 6 ? "" : seventh ? "7b5" : " dim"; }
 static const int8_t MAJOR_FIFTHS[7] = {0, 2, 4, -1, 1, 3, 5};
 
 note_t key_relative_minor(int f) { return (note_t)(f + 3); }
@@ -144,6 +143,56 @@ int key_seventh(int f, int deg, note_t *root)
     static const uint8_t Q[7] = {7, 8, 8, 7, 6, 8, 9};
     *root = key_degree(f, deg);
     return Q[mod(deg, 7)];
+}
+
+/* ---- keys with a mode ---- */
+int key_sig(mkey_t k) { return k.minor ? k.tonic - 3 : k.tonic; }
+int key_ok(mkey_t k) { int f = key_sig(k); return k.minor < 2 && f >= -7 && f <= 7; }
+mkey_t key_make(int sig, int minor)
+{
+    mkey_t k;
+    k.minor = (uint8_t)(minor != 0);
+    k.tonic = (int8_t)(sig + 3 * k.minor);
+    return k;
+}
+mkey_t key_near(mkey_t k)
+{
+    int f = key_sig(k);
+    k.tonic = (int8_t)(k.tonic + (f > 7 ? -12 : f < -7 ? 12 : 0));
+    return k;
+}
+mkey_t key_relative(mkey_t k) { return key_make(key_sig(k), !k.minor); }
+mkey_t key_parallel(mkey_t k) { k.minor = !k.minor; return key_near(k); }
+static char *join(char *d, const char *s)
+{
+    while (*d)
+        d++;
+    while ((*d = *s++))
+        d++;
+    return d;
+}
+void key_name(mkey_t k, char *o)
+{
+    note_name(k.tonic, o);
+    join(o, k.minor ? " MINOR" : " MAJOR");
+}
+static const struct { const char *roman; int8_t fifths; uint8_t triad, seventh; } KEY_CHORD[2][KEY_CHORDS] = {
+    {{"I", 0, 0, 7}, {"ii", 2, 1, 8}, {"iii", 4, 1, 8}, {"IV", -1, 0, 7}, {"V", 1, 0, 6}, {"vi", 3, 1, 8}, {"vii", 5, 2, 9}},
+    {{"i", 0, 1, 8}, {"ii", 2, 2, 9}, {"III", -3, 0, 7}, {"iv", -1, 1, 8}, {"v", 1, 1, 8}, {"V", 1, 0, 6}, {"VI", -4, 0, 7},
+     {"VII", -2, 0, 6}, {"vii", 5, 2, 10}},
+};
+int key_chords(mkey_t k) { return k.minor ? 9 : 7; }
+int key_chord(mkey_t k, int i, int seventh, note_t *root)
+{
+    *root = (note_t)(k.tonic + KEY_CHORD[k.minor][i].fifths);
+    return seventh ? KEY_CHORD[k.minor][i].seventh : KEY_CHORD[k.minor][i].triad;
+}
+void key_roman(mkey_t k, int i, int seventh, char *o)
+{
+    int c = seventh ? KEY_CHORD[k.minor][i].seventh : KEY_CHORD[k.minor][i].triad;
+    *o = 0;
+    join(o, KEY_CHORD[k.minor][i].roman);
+    join(o, c == 2 ? " dim" : c == 9 ? "7b5" : c == 10 ? " dim7" : seventh ? "7" : "");
 }
 
 /* ---- naming held notes ---- */

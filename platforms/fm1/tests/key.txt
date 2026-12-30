@@ -1,0 +1,74 @@
+# the key: one for every mode, changed on its own screen or where it is shown; minor keys; the quiz in it; kept
+wait 1500
+tap GLO
+wait 50
+expect over 2
+shot key.png
+turn K1 9
+wait 50
+expect root 1
+expect minor 0
+tap FX
+wait 50
+expect root 4
+expect minor 1
+expect fifths 1
+shot key-e-minor.png
+tap SEL
+wait 50
+expect root 4
+expect minor 0
+expect fifths 4
+tap SEL
+turn K3 1
+wait 50
+expect in_key 1
+tap EDIT
+wait 50
+expect over 0
+go CIRCLE
+wait 50
+expect minor 1
+shot circle-minor.png
+turn K1 1
+wait 50
+expect fifths 2
+turn K2 8
+wait 50
+expect deg 8
+shot circle-b-minor.png
+tap PLAY
+wait 300
+expect voices >0
+# to major: seven chords, not nine
+tap FX
+wait 50
+expect minor 0
+expect deg 0
+expect root 2
+tap SEL
+wait 50
+expect minor 1
+expect fifths -1
+# a quiz in it
+go QUIZ
+wait 50
+shot quiz-in-key.png
+expect in_key 1
+answer right
+wait 50
+# another key, from the quiz: another question, and the count goes on
+tap GLO
+turn K1 1
+wait 50
+tap EDIT
+wait 50
+expect over 0
+expect done 1
+expect live 1
+wait 15000
+expect dirty 0
+reboot
+wait 1500
+expect minor 1
+expect in_key 1

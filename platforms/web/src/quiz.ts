@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-// Quiz and Ear.
-import { ASK, HEAR, NEW, type Quiz, RIGHT, SCORED, STOP, VERDICT, WRONG } from "./core.js";
-import { $, type Look, make, type Page, type Panel, say, text, TOPICS } from "./page.js";
+// Quiz and Ear, and the questions of a lesson.
+import { ALL_DONE, ASK, HEAR, NEW, type Quiz, RIGHT, SCORED, STOP, VERDICT, WON } from "./core.js";
+import { $, calm, type Look, make, type Page, type Panel, say, text } from "./page.js";
 
-const EAR_TOPICS = 3;                                             // the first ones
-const INTERVAL = 0, SCALE = 2;
+export interface QuizPanel extends Panel {
+  /** A lesson's questions. */
+  lesson(i: number): void;
+  /** A celebration is on the screen, and nothing waits for an answer. */
+  done(): boolean;
+}
 
-export function quizPanel(quiz: Quiz, page: Page): Panel {
+export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
+  const { core } = quiz, { info } = core;
   const topic = $<HTMLSelectElement>("topic"), level = $<HTMLSelectElement>("level");
   let v = quiz.view();
 
@@ -16,10 +21,11 @@ export function quizPanel(quiz: Quiz, page: Page): Panel {
     $("answers").append(b);
     return b;
   });
-  ["All topics", ...TOPICS].forEach((t, i) => topic.append(new Option(t, String(i - 1))));
-  const practise = () => { quiz.set(Number(topic.value), Number(level.value)); page.save(); update(); };
-  topic.addEventListener("change", practise);
-  level.addEventListener("change", practise);
+  [info.allTopics, ...info.topics].forEach((t, i) => topic.append(new Option(calm(t), String(i - 1))));
+  topic.addEventListener("change", () => { quiz.drill(Number(topic.value)); page.save(); update(); });
+  const setLevel = (to: number) => { core.level(to); page.changed(); };
+  level.addEventListener("change", () => setLevel(Number(level.value)));
+  $("harder").addEventListener("click", () => setLevel(v.level + 1));
 
   /* after everything that can change the quiz */
   function update() {
@@ -28,18 +34,29 @@ export function quizPanel(quiz: Quiz, page: Page): Panel {
     v = quiz.view();
     if (out & STOP) page.sound.stop();
     if (out & HEAR) hear();
-    if (out & SCORED) page.save();
+    if (out & WON) page.sound.play(info.fanfare.play);
+    if (out & (SCORED | WON)) page.save();
     draw();
-    if (out & VERDICT) say(v.missed ? `The answer: ${v.byKeys ? v.notes.map((n) => n.name).join(" ") : v.choices[v.right]}` : "Correct");
+    if (out & WON) say(`${v.prompt} ${v.wonWhat}. ${v.wonScore}`);
+    else if (out & VERDICT) say(v.missed ? `The answer: ${v.byKeys ? v.notes.map((n) => n.name).join(" ") : v.choices[v.right]}` : v.said);
     else if (out & NEW) say(`${v.prompt} ${v.detail}`);
   }
-  const hear = () => page.sound.play(v.midi, v.topic === SCALE ? 280 : v.topic === INTERVAL ? 520 : 200, v.topic !== SCALE);
+  const hear = () => page.sound.play(v.play);
 
   function draw() {
-    const asking = v.state === ASK;
-    text($("score"), v.inHistory ? `History ${v.at + 1}/${v.answered}` : `${v.score}/${v.done}   Streak ${v.streak}`);
-    text($("prompt"), v.live ? v.prompt : "NOTHING TO ASK");
-    text($("detail"), v.live ? v.detail || "LISTEN" : "CHOOSE ANOTHER TOPIC");
+    const asking = v.state === ASK, won = !!v.won;
+    text($("score"), v.inHistory ? `History ${v.at + 1}/${v.answered}` : `${v.score}/${v.done}   ${calm(info.streak)}\u00a0${v.streak}`);
+    $("asked").hidden = $("work").hidden = won;
+    $("won").hidden = !won;
+    text($("prompt"), v.prompt);
+    text($("detail"), v.live ? v.detail : "CHOOSE ANOTHER TOPIC");
+    if (won) {
+      text($("pun"), v.prompt);
+      text($("won-what"), v.wonWhat ?? "");
+      text($("won-score"), v.wonScore ?? "");
+      $("harder").hidden = v.lesson >= 0 || v.level > 2;
+      text($("harder"), `Level ${v.level + 1}`);
+    }
 
     $("answers").hidden = !!v.byKeys;
     answers.forEach((b, i) => {
@@ -53,41 +70,47 @@ export function quizPanel(quiz: Quiz, page: Page): Panel {
     $("build").hidden = !v.byKeys;
     $("notes").replaceChildren(...v.notes.filter((n) => n.got || !asking || !v.hideCount).map((n) =>
       make("span", `note${n.got ? " good" : asking ? "" : " bad"}`, n.got || !asking ? n.name : "")));
-    text($("verdict"), v.state === RIGHT ? "CORRECT" : v.state === WRONG ? (v.shown ? "THAT IS THE ANSWER" : "FOUND IT, WITH A SLIP")
-      : v.missed ? "NOT THAT ONE. KEEP GOING" : "PLAY IT BELOW, IN ANY OCTAVE");
+    text($("verdict"), v.said);
     $("verdict").className = v.state === RIGHT ? "good" : asking && v.missed ? "bad" : asking ? "" : "warn";
+    text($("again"), v.again);
 
     $<HTMLButtonElement>("back").disabled = !v.canGoBack;
     $<HTMLButtonElement>("forward").disabled = !v.inHistory && asking;
     $<HTMLButtonElement>("hear").disabled = !v.live;
-    $("main").hidden = asking && !v.canReveal;
-    text($("main"), asking ? "Show answer" : v.inHistory ? "Back to quiz" : "Next");
+    $("main").hidden = asking && !v.canReveal && !won;
+    text($("main"), v.inHistory ? "Back to quiz" : won ? v.lesson >= 0 ? "Next lesson" : v.won === ALL_DONE ? "Start over" : "Go on"
+      : asking ? "Show answer" : "Next");
 
     topic.value = String(v.drill);
-    for (const o of topic.options) o.hidden = o.disabled = !!v.ear && Number(o.value) >= EAR_TOPICS;
+    for (const o of topic.options) o.hidden = o.disabled = !!v.ear && Number(o.value) >= info.earTopics;
     level.value = String(v.level);
     page.keys();
   }
+  function begin(ear: boolean, lesson: number) {
+    $("back").setAttribute("aria-label", "Earlier question");
+    $("forward").setAttribute("aria-label", "Later question");
+    quiz.start(ear, lesson);
+    update();
+  }
 
   return {
-    show(mode) {
-      $("back").setAttribute("aria-label", "Earlier question");
-      $("forward").setAttribute("aria-label", "Later question");
-      quiz.start(mode === "ear");
-      update();
-    },
+    show(mode) { begin(mode === "ear", -1); },
+    lesson(i) { page.view("try"); begin(false, i); },
+    done: () => !!v.won,
     /* any octave counts, so a note lights in each: the answer once there is one, or help after a slip */
     look(note): Look {
       const bit = 1 << note % 12, asking = v.state === ASK;
       if (v.badKey === note) return "bad";
       if (!v.live) return "";
-      if (asking) return v.got & bit ? "good" : v.missed && v.wanted & bit ? "hint" : "";
+      if (asking) return v.got & bit ? "good" : v.hints && v.missed && v.wanted & bit ? "hint" : "";
       return (v.byKeys && v.wanted || v.midi.reduce((m, n) => m | 1 << n % 12, 0)) & bit ? "good" : "";
     },
+    secret: () => !!v.live && v.state === ASK,
+    changed: update,
     press(note) { quiz.note(note); update(); },
     hear() { if (v.live) hear(); },
     step(e) { quiz.history(e); update(); },
-    main() { if (v.state === ASK) quiz.reveal(); else quiz.goOn(); update(); },
+    main() { if (v.canReveal) quiz.reveal(); else if (v.won || v.state !== ASK) quiz.goOn(); update(); },
     tick(holding) { quiz.tick(holding); update(); },
   };
 }

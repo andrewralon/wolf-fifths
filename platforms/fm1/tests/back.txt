@@ -1,6 +1,6 @@
 # QUIZ and EAR: the answer buttons, ENTER, the history on K2, the verdict in words, and the help
 wait 1500
-tap ARP
+go EAR
 wait 100
 expect drill -1
 # K2 with nothing answered yet: it says so, the question stays
@@ -53,7 +53,7 @@ turn K1 1
 wait 1500
 expect same 1
 expect done 1
-expect mode 3
+expect mode 4
 wait 3000
 expect same 1
 shot b4-history.png
@@ -103,17 +103,23 @@ expect level 2
 expect asked 3
 expect at 2
 expect state 0
-# its own mode's button by mistake: nothing lost. HOME leaves; EDIT is SETTINGS again
-tap ARP
+# HOME and back: nothing lost
+tap HOME
 wait 50
+expect over 1
+expect menu 4
+tap HOME
+wait 50
+expect over 0
 expect asked 3
 expect done 2
 tap HOME
-wait 50
-expect mode 0
 tap EDIT
 wait 50
-expect mode 6
+expect asked 3
+go SETTINGS
+wait 50
+expect mode 7
 # many: the last 32 are kept, further back it stops
 tap SEQ
 wait 50
@@ -131,11 +137,16 @@ tap EDIT
 wait 50
 expect at 40
 expect state 0
+# its own button by mistake: nothing lost
+tap SEQ
+wait 50
+expect asked 41
+expect done 40
 # the help: from a question and back to it, untouched; keys do not answer meanwhile; nothing moves on behind it
 mark
-tap GLO
+tap ARP
 wait 50
-expect help 2
+expect help 3
 shot b4-help-quiz.png
 key 4 down
 wait 50
@@ -145,69 +156,78 @@ expect done 40
 # QUIZ and EAR are one page: on to IDENTIFY, back past it to CIRCLE
 turn K1 1
 wait 50
-expect help 4
+expect help 5
+turn K1 -1
+wait 50
+expect help 3
 turn K1 -1
 wait 50
 expect help 2
-turn K1 -1
-wait 50
-expect help 1
 tap FX
 wait 50
 expect help -1
-expect mode 2
+expect mode 3
 expect same 1
 answer right
 wait 200
-tap GLO
+tap ARP
 wait 4000
 expect same 1
-tap GLO
+tap ARP
 wait 2000
 expect same 0
 expect state 0
 # every page
-tap HOME
-tap LFO
+go EXPLORE
+tap ARP
 wait 50
 expect help 0
 shot b4-help-explore.png
 turn SELECT 1
 wait 50
-shot b4-help-circle.png
-turn SELECT 2
+expect help 1
+shot b11-help-learn.png
+turn SELECT 1
 wait 50
-expect help 4
+shot b4-help-circle.png
+turn SELECT 1
+turn SELECT 1
+wait 50
+expect help 5
 shot b4-help-ident.png
 turn SELECT 1
 wait 50
 shot b4-help-progress.png
 turn SELECT 1
 wait 50
-expect help 6
+expect help 7
 shot b4-help-settings.png
+turn SELECT 1
+wait 50
+expect help 8
+shot b11-help-everywhere.png
+turn SELECT 1
+wait 50
+expect help 0
 tap LFO
 wait 50
 expect mode 0
 # EAR opens the page it shares with QUIZ
+go EAR
+wait 50
 tap ARP
 wait 50
-tap GLO
-wait 50
-expect help 2
+expect help 3
 shot b9-help-ear.png
-tap GLO
+tap ARP
 wait 50
 expect help -1
-expect mode 3
-tap HOME
+expect mode 4
+go CIRCLE
 wait 50
-expect mode 0
-tap GLO
-wait 50
-expect mode 1
+expect mode 2
 # K2 right after a miss, nothing asked yet: the next question, once; at the oldest: nothing changes on top
-tap ARP
+go EAR
 wait 100
 expect choice_w <151
 expect foot_w <237
@@ -237,7 +257,7 @@ expect state 0
 expect asked 2
 # played on the keys: REC only after a wrong note
 tap HOME
-tap SEQ
+go QUIZ
 wait 50
 run_to_play
 wait 50
@@ -256,19 +276,36 @@ tap REC
 wait 50
 expect state 2
 shot b7-play-shown.png
-# in EXPLORE, LFO opens the help and GLO the circle
+# the bottom row fits, in every mode, over them and in the help; and every word of the lessons, puns, help and menu
+go EXPLORE
+wait 50
+expect foot_w <237
+tap ARP
+wait 50
+expect foot_w <237
+tap ARP
+go LEARN
+wait 50
+expect foot_w <237
+go CIRCLE
+wait 50
+expect foot_w <237
+go IDENTIFY
+wait 50
+expect foot_w <237
+go PROGRESS
+wait 50
+expect foot_w <237
+go SETTINGS
+wait 50
+expect foot_w <237
 tap HOME
 wait 50
 expect foot_w <237
-tap LFO
-wait 50
-expect help 0
-expect foot_w <237
 tap GLO
 wait 50
-expect help -1
-expect mode 0
-tap GLO
-wait 50
-expect mode 1
 expect foot_w <237
+expect learn_w <237
+expect pun_w <237
+expect help_w <237
+expect head_w <237

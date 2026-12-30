@@ -3,6 +3,7 @@
  * passes the time in milliseconds and the player's actions, and after each call does what `out` asks for. */
 #pragma once
 #include "quiz.h"
+#include "study.h"
 
 enum { QS_ASK, QS_RIGHT, QS_WRONG };
 
@@ -14,22 +15,32 @@ enum {
     FLOW_HEAR = 8,                                  /* play the question's notes */
     FLOW_SCORED = 16,                               /* the progress changed: save it some time */
     FLOW_ASK = 32,                                  /* read the question out */
-    FLOW_VERDICT = 64                               /* say how it went */
+    FLOW_VERDICT = 64,                              /* say how it went */
+    FLOW_WON = 128                                  /* celebrate: a set is finished (`won`) */
 };
 
 /* a question answered, as it was left */
-typedef struct { question_t q; answer_t a; uint8_t live, state, pick, chosen, missed, shown; } card_t;
+typedef struct { question_t q; answer_t a; uint8_t live, state, pick, chosen, missed, shown, won; } card_t;
 #define HIST_N 32u
+/* all of a set answered right: one topic of several, and the others go on; or everything there was to ask */
+enum { WON_NOT, WON_TOPIC, WON_ALL };
 
 typedef struct {
     question_t q;
     answer_t a;
     uint8_t live, state, pick, chosen, missed, shown;   /* missed: scored wrong already; shown: the answer given up */
+    uint8_t won, pun;                               /* WON_*, instead of a question (live 0): PUNS[pun] */
+    int16_t won_n;                                  /* how many questions that was */
+    int8_t won_topic;                               /* the topic, -1 several */
     int8_t drill;                                   /* -1 every topic of `topics`, else one */
     uint16_t done, right;
     int16_t bad_key;                                /* the last wrong note, shown a moment; -1 none */
     uint32_t bad_until, next_at, hear_at;
-    uint8_t ear, level, topics;                     /* the caller sets level and topics */
+    uint8_t ear, level, topics;                     /* the caller sets level and topics, */
+    uint8_t in_key; mkey_t key;                     /* whether to stay in a key and which, */
+    int8_t lesson; uint8_t goal;                    /* and for a lesson its scale and how many to get right; -1 none */
+    asked_t asked;                                  /* what isn't asked again, and what is */
+    uint8_t told;                                   /* the topics whose end was celebrated */
     uint8_t out;                                    /* FLOW_* */
     uint32_t rng;                                   /* the caller may stir it */
     progress_t *prog;
@@ -41,9 +52,10 @@ void flow_init(flow_t *f, progress_t *prog);
 void flow_start(flow_t *f, int ear, uint32_t now);  /* enter the quiz, or the ear quiz: the count and history begin again */
 void flow_tick(flow_t *f, uint32_t now, int hold);  /* often, while in it; hold: do not go on to the next question */
 void flow_new(flow_t *f, uint32_t now);             /* another question */
+void flow_restart(flow_t *f, uint32_t now);         /* the same set from the beginning, with a new count */
 void flow_drill(flow_t *f, int e, uint32_t now);    /* turn to another topic */
 void flow_history(flow_t *f, int e, uint32_t now);  /* back (e < 0) or forward */
-void flow_enter(flow_t *f, uint32_t now);           /* send the choice; once answered, go on */
+void flow_enter(flow_t *f, uint32_t now);           /* send the choice; once answered, go on; at the end, start over */
 int flow_turn(flow_t *f, int e);                    /* move the choice; 0 when there is none to make */
 void flow_pick(flow_t *f, int i, uint32_t now);     /* answer with choice i */
 void flow_note(flow_t *f, int midi, uint32_t now);  /* a note played */
@@ -54,3 +66,11 @@ int flow_choosing(const flow_t *f);                 /* four choices, not answere
 int flow_can_reveal(const flow_t *f);               /* only where it is played on the keys, and only after a miss */
 int flow_in_history(const flow_t *f);
 uint32_t flow_answered(const flow_t *f);            /* how many questions the history has */
+
+/* what to show */
+const char *flow_prompt(const flow_t *f);
+void flow_detail(const flow_t *f, char out[40]);    /* the line under it; by ear, once it is answered, what it was */
+const char *flow_said(const flow_t *f);             /* under a question played on the keys: how it goes */
+void flow_won_what(const flow_t *f, char out[48]);  /* a celebration: "SCALES, LEVEL 2" */
+void flow_won_score(const flow_t *f, char out[48]); /* "ALL 13 DONE.  SCORE 12/13" */
+int flow_hear(const flow_t *f, sound_t out[PLAY_MAX]);  /* the question's notes, with their times; returns how many */

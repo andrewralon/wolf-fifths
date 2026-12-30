@@ -1,0 +1,83 @@
+# LEARN: the pages, the tune, the four questions, learned and kept, the next lesson
+wait 1500
+go LEARN
+wait 50
+expect mode 1
+expect lesson 0
+expect page 0
+shot learn-what.png
+tap EDIT
+wait 50
+expect page 1
+shot learn-scale.png
+tap PLAY
+wait 300
+expect voices >0
+turn SELECT 1
+wait 600
+expect page 2
+expect voices 0
+tap PLAY
+wait 2500
+expect voices >0
+shot learn-tune.png
+# K1 changes the key, K3 the lesson
+turn K1 9
+turn K3 3
+wait 50
+expect root 1
+expect lesson 3
+expect page 2
+turn K3 -4
+wait 50
+expect lesson 13
+turn K3 1
+turn SELECT 9
+wait 50
+expect lesson 0
+expect page 4
+shot learn-try.png
+tap EDIT
+wait 100
+expect trying 1
+expect live 1
+# a lesson has its own topic and level
+turn K3 1
+turn K4 1
+wait 50
+expect level 1
+expect drill -1
+shot learn-ask.png
+win
+wait 200
+expect won 2
+expect learned 1
+expect right 4
+expect voices >0
+shot learn-won.png
+wait 6000
+expect won 2
+tap EDIT
+wait 50
+expect trying 0
+expect lesson 1
+expect page 0
+# HOME, and back to it
+tap HOME
+wait 50
+expect over 1
+expect menu 1
+tap HOME
+wait 50
+expect mode 1
+expect lesson 1
+# kept by itself
+wait 15000
+expect dirty 0
+reboot
+wait 1500
+expect learned 1
+expect root 1
+go LEARN
+wait 50
+shot learn-check.png

@@ -41,7 +41,21 @@ note_t key_degree(int fifths, int deg);             /* 0..6 of the major key */
 int key_triad(int fifths, int deg, note_t *root);   /* the diatonic triad on it: a CHORDS index */
 int key_seventh(int fifths, int deg, note_t *root);
 extern const char *const ROMAN[7];                  /* I ii iii IV V vi vii */
-const char *roman_dim(int deg, int seventh);        /* what the numeral of a diminished chord needs: " dim", "7b5" or "" */
+
+/* A key with its mode. Its signature is -7 .. 7 fifths; a minor key's tonic is 3 further on */
+typedef struct { int8_t tonic; uint8_t minor; } mkey_t;
+int key_sig(mkey_t k);
+int key_ok(mkey_t k);
+mkey_t key_make(int sig, int minor);
+mkey_t key_near(mkey_t k);                          /* spelled so that its signature exists: G# major is Ab major */
+mkey_t key_relative(mkey_t k);                      /* the same signature: C major, A minor */
+mkey_t key_parallel(mkey_t k);                      /* the same tonic: C major, C minor */
+void key_name(mkey_t k, char *out);                 /* "C MAJOR"; out: 12 bytes or more */
+/* The chords in use in a key. Minor has two on its 5th (v V) and two on its 7th (VII vii dim): the raised 7th */
+#define KEY_CHORDS 9
+int key_chords(mkey_t k);                           /* 7, or 9 in minor */
+int key_chord(mkey_t k, int i, int seventh, note_t *root);      /* a CHORDS index */
+void key_roman(mkey_t k, int i, int seventh, char *out);        /* "ii7b5"; out: 12 bytes or more */
 
 /* Name held notes (MIDI numbers, any order). Returns how many readings, the best first; bass decides the inversion */
 typedef struct { note_t root; uint8_t chord, inversion; } reading_t;

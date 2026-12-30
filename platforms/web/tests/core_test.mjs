@@ -1,28 +1,31 @@
 // SPDX-License-Identifier: MPL-2.0
 // The web app's C core as the page and the worklet use it, under Node: node platforms/web/tests/core_test.mjs
 import { readFileSync } from "node:fs";
-import { Core, Quiz, Study, ASK, RIGHT, WRONG, HEAR, NEW, SCORED } from "../build/app/core.js";
+import { Core, Quiz, Study, ASK, RIGHT, WRONG, HEAR, NEW, SCORED, WON, ALL_DONE } from "../build/app/core.js";
 
 const wasm = readFileSync(new URL("../build/app/core.wasm", import.meta.url));
 let checks = 0, fails = 0;
 const check = (ok, what) => { checks++; if (!ok) { fails++; console.log("  FAIL", what); } };
 const pcs = (mask) => [...Array(12).keys()].filter((i) => mask >> i & 1);
 const module = new WebAssembly.Module(wasm);
+const quizOf = (seed) => new Quiz(new Core(module, seed));
 check(!WebAssembly.Module.imports(module).length, "it asks nothing of the page");
 
 /* every topic, level and mode: the view is sound JSON, and what it calls right is right */
 for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (let topic = -1; topic < (ear ? 3 : 6); topic++) {
-  const quiz = new Quiz(new Core(module), 1 + level * 100 + topic);
+  const quiz = quizOf(1 + level * 100 + topic);
   quiz.start(ear);
-  quiz.set(topic, level);
+  quiz.core.level(level);
+  quiz.drill(topic);
   for (let i = 0; i < 40; i++) {
     const at = `${ear ? "ear" : "quiz"} level ${level} topic ${topic} question ${i}`;
     let v = quiz.view();
     quiz.out();
+    if (v.won) { check(v.wonWhat.endsWith(`LEVEL ${level}`) && /^ALL \d+ DONE/.test(v.wonScore) && !v.live, `${at}: ${v.wonWhat}`); if (v.won === ALL_DONE) break; quiz.goOn(); i--; continue; }
     check(v.live && v.state === ASK && v.prompt && (topic < 0 || v.topic === topic) && v.level === level, `${at}: asked`);
-    check(v.midi.length >= 2 && v.midi.every((n) => n >= 48 && n <= 96), `${at}: it sounds`);
+    check(v.midi.length >= 2 && v.midi.every((n) => n >= 48 && n <= 96) && v.play.length >= v.midi.length, `${at}: it sounds`);
     check(v.byKeys ? !v.choices.length && v.notes.length : v.choices.length === 4 && new Set(v.choices).size === 4, `${at}: answers`);
-    check(!ear || !v.byKeys && !v.detail, `${at}: by ear, nothing is given away`);
+    check(!ear || !v.byKeys && v.detail === "LISTEN", `${at}: by ear, nothing is given away`);
     if (v.byKeys) {
       for (let n = 0; n < 20 && v.state === ASK; n++) { quiz.note(60 + pcs(v.wanted & ~v.got)[0]); v = quiz.view(); }
       check(v.notes.every((n) => n.got), `${at}: every note is filled in`);
@@ -35,9 +38,9 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
 
 /* a miss, showing the answer, the history */
 {
-  const quiz = new Quiz(new Core(module), 9);
+  const quiz = quizOf(9);
   quiz.start(false);
-  while (!quiz.view().byKeys) quiz.set(-1, 1);
+  while (!quiz.view().byKeys) quiz.drill(-1);
   quiz.out();
   let v = quiz.view();
   quiz.note(60 + pcs(~v.wanted & 0xfff)[0]);
@@ -51,36 +54,98 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   check(quiz.view().inHistory && quiz.view().shown, "back");
 }
 
-/* progress: out, in, and refused when it is damaged */
+/* a set to its end: nothing twice, the celebration, and over again */
 {
-  const a = new Quiz(new Core(module), 3), b = new Quiz(new Core(module), 4);
-  a.start(true);
-  a.pick(a.view().right);
-  const saved = a.progress;
-  check(b.restore(saved) && b.view().streak === 1, "progress comes back");
-  check(!b.restore(saved.slice(1)), "the wrong length is refused");
-  saved.fill(255);
-  check(!b.restore(saved) && b.view().streak === 0, "nonsense is refused, and it starts over");
+  const quiz = quizOf(2), asked = new Set();
+  quiz.start(false);
+  quiz.drill(3);
+  let v = quiz.view();
+  while (!v.won) {
+    check(!asked.has(v.prompt + v.detail), `not twice: ${v.prompt} ${v.detail}`);
+    asked.add(v.prompt + v.detail);
+    if (v.byKeys) while (v.state === ASK) { quiz.note(60 + pcs(v.wanted & ~v.got)[0]); v = quiz.view(); } else quiz.pick(v.right);
+    quiz.goOn();
+    v = quiz.view();
+  }
+  check(quiz.out() & WON && v.won === ALL_DONE && v.wonScore === `ALL ${asked.size} DONE.  SCORE ${asked.size}/${asked.size}`, "celebrated: " + v.prompt);
+  quiz.tick(false);
+  check(quiz.view().won, "it stays");
+  quiz.goOn();
+  check(quiz.view().live && !quiz.view().done, "and starts over");
 }
 
-/* the study modes: every shape on every root, every key, and names for what is held */
+/* what is saved: out, in, older versions', and refused when it is damaged */
 {
-  const study = new Study(new Core(module)), { roots, chords, scales } = study.lists();
-  check(roots.length === 18 && chords.length > 10 && scales.length > 10, "lists");
-  for (let r = 0; r < roots.length; r++) for (const scale of [false, true]) (scale ? scales : chords).forEach((name, i) => {
-    const s = study.shape(r, scale, i, 1), bits = s.midi.reduce((m, n) => m | 1 << n % 12, 0);
-    check(s.name === name && s.title.startsWith(roots[r]) && s.lit === bits && s.lit >> s.root & 1, `${roots[r]} ${name}`);
-    check(s.midi.every((n, k) => !k || n > s.midi[k - 1]), `${roots[r]} ${name}: upwards`);
-    check(scale ? s.line.includes("W") : s.line === "1ST INVERSION" && s.title.includes("/"), `${roots[r]} ${name}: ${s.line}`);
+  const a = quizOf(3), b = quizOf(4), core = b.core;
+  a.start(true);
+  a.pick(a.view().right);
+  a.core.level(2); a.core.sound(3); a.core.key(-3, true);
+  const saved = a.core.savedProgress, settings = a.core.savedSettings;
+  check(core.restoreProgress(saved) && b.view().streak === 1, "progress comes back");
+  check(core.restoreSettings(settings) && core.settings.level === 2 && core.settings.sound === 3 && core.settings.key === "C MINOR", "and the settings");
+  check(!core.restoreProgress(saved.slice(1)), "the wrong length is refused");
+  saved.fill(255); settings.fill(255);
+  check(!core.restoreProgress(saved) && b.view().streak === 0, "nonsense is refused, and it starts over");
+  check(!core.restoreSettings(settings) && core.settings.level === 1 && core.settings.sound === core.info.sounds[0].id, "of the settings too: the first sound");
+  check(!core.restoreProgress(new Uint8Array(100000)), "far too much");
+  const old = new Uint8Array(320), at = new DataView(old.buffer);  // build 10: 24 items a topic
+  at.setUint32(0, 1, true); at.setUint16(4 + 2 * 6 * 24, 12, true); at.setUint16(4 + 2 * 6 * 24 + 12, 9, true); at.setUint16(318, 7, true);
+  check(core.restoreProgress(old) && b.totals().best === 7 && b.totals().topics[0].seen === 12 && b.totals().topics[0].percent === 75, "build 10's progress");
+}
+
+/* the settings: every row turns, and comes round */
+{
+  const core = quizOf(6).core, { rows } = core.settings;
+  check(rows.length === 10 && rows.every((r) => r.name && r.value), "the rows");
+  rows.forEach((r, i) => {
+    const seen = new Set();
+    for (let n = 0; n < 40 && !seen.has(core.settings.rows[i].value); n++) { seen.add(core.settings.rows[i].value); core.turn(i, 0); }
+    check(seen.size === (r.isSwitch ? 2 : i ? core.info.sounds.length : 3) && core.settings.rows[i].value === r.value, `${r.name}: ${[...seen]}`);
   });
-  check(study.shape(0, false, 0, 9).line === "ROOT POSITION", "an inversion there isn't");
-  for (let key = -7; key <= 7; key++) for (let d = 0; d < 7; d++) {
-    const c = study.circle(key, d);
-    check(c.signature === key && c.keys.length === 12 && c.chords.length === 7 && c.midi.length === 3, `key ${key} degree ${d}`);
-    check(study.keyAt(key, (key + 12) % 12) === key && c.title === c.keys[(key + 12) % 12].major + " MAJOR", `key ${key} is in its place`);
+  for (let i = 4; i < 9; i++) check(core.turn(i, 0), "a topic off");
+  check(!core.turn(9, 0) && core.settings.rows[9].value === "ON", "the last one stays");
+}
+
+/* what every platform shares, and the study modes: every shape in every key, every lesson, and names for what is held */
+{
+  const core = new Core(module, 1), study = new Study(core), { info } = core;
+  check(info.modes.map((m) => m.name).join(" ") === "EXPLORE LEARN CIRCLE QUIZ EAR IDENTIFY PROGRESS SETTINGS" && info.modes.every((m) => /^#[0-9a-f]{6}$/.test(m.color)), "the modes");
+  check(info.keys.length === 30 && new Set(info.keys.map((k) => k.name)).size === 30 && info.chords.length > 10 && info.scales.length === info.lessons.length, "lists");
+  for (const k of info.keys) {
+    core.key(k.signature, !!k.minor);
+    const tonic = k.name.split(" ")[0];
+    check(core.settings.key === k.name, k.name);
+    for (const scale of [false, true]) (scale ? info.scales : info.chords).forEach((name, i) => {
+      const s = study.shape(scale, i, 1), bits = s.midi.reduce((m, n) => m | 1 << n % 12, 0);
+      check(s.name === name && s.title.startsWith(tonic) && s.lit === bits && s.lit >> s.root & 1, `${tonic} ${name}`);
+      check(s.midi.every((n, j) => !j || n > s.midi[j - 1]) && s.play.length === s.midi.length * (scale ? 1 : 2), `${tonic} ${name}: upwards`);
+      check(scale ? s.line.includes("W") : s.line === "1ST INVERSION" && s.title.includes("/"), `${tonic} ${name}: ${s.line}`);
+    });
+    for (let d = 0; d < (k.minor ? 9 : 7); d++) {
+      const c = study.circle(d), here = c.keys[(k.signature + 12) % 12];
+      check(c.signature === k.signature && c.keys.length === 12 && c.chords.length === (k.minor ? 9 : 7) && c.degree === d && c.midi.length === 3, `${k.name} chord ${d}`);
+      check(c.title === (k.minor ? here.minor.slice(0, -1) + " MINOR" : here.major + " MAJOR"), `${k.name} is in its place`);
+    }
+    info.lessons.forEach((name, i) => {
+      for (let page = 0; page < 5; page++) {
+        const l = study.lesson(i, page);
+        check(l.title === `${tonic} ${name}` && l.name && l.play.length > 4 && !l.learned && (l.lines.length > 0) === [0, 3, 4].includes(page), `${k.name}, lesson ${name}, page ${page}`);
+      }
+    });
   }
-  check(study.circle(0, 0).chords.map((c) => c.degree).join(" ") === "I ii iii IV V vi vii°", "the numerals");
-  check(study.keyAt(7, 8) === -4 && study.keyAt(0, 11) === -1, "around the circle");
+  core.key(0, false);
+  check(study.shape(false, 0, 9).line === "ROOT POSITION", "an inversion there isn't");
+  check(study.circle(0).chords.map((c) => c.degree).join(" ") === "I ii iii IV V vi vii°", "the numerals");
+  core.relativeKey();
+  check(core.settings.key === "A MINOR" && study.circle(0).chords.map((c) => `${c.degree} ${c.name}`).join(" ") === "i Am ii° Bdim III C iv Dm v Em V E VI F VII G vii° G#dim", "and in minor: " + study.circle(0).chords.map((c) => `${c.degree} ${c.name}`).join(" "));
+  core.parallelKey();
+  check(core.settings.key === "A MAJOR" && core.settings.about === "3 SHARPS", "parallel");
+  core.nextKey(1);
+  check(core.settings.key === "E MAJOR", "a 5th up");
+  core.key(7, false); study.choose(8, false);
+  check(core.settings.key === "G# MAJOR" || core.settings.key === "Ab MAJOR", "around the circle");
+  core.key(0, false); study.choose(11, true);
+  check(core.settings.key === "D MINOR", "a minor key on the circle");
   const names = (...n) => { const s = study.identify(n); return [s.title, s.name, s.line].join("|"); };
   check(names(67, 60, 64) === "C|MAJOR|", "C E G, in any order");
   check(names(64, 67, 72) === "C/E|MAJOR|", "an inversion");
@@ -91,7 +156,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
 
 /* the totals */
 {
-  const quiz = new Quiz(new Core(module), 5);
+  const quiz = quizOf(5);
   quiz.start(true);
   quiz.pick((quiz.view().right + 1) % 4);
   let t = quiz.totals();
@@ -99,6 +164,21 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   quiz.forget();
   t = quiz.totals();
   check(!t.review.length && t.topics.every((x) => !x.seen), "forgotten");
+}
+
+/* a lesson: four right, and it is learned */
+{
+  const quiz = quizOf(8), study = new Study(quiz.core);
+  quiz.start(false, 3);
+  let v = quiz.view(), n = 0;
+  for (; !v.won && n < 60; n++) {
+    if (v.byKeys) while (v.state === ASK) { quiz.note(60 + pcs(v.wanted & ~v.got)[0]); v = quiz.view(); } else quiz.pick(v.right);
+    quiz.goOn();
+    v = quiz.view();
+  }
+  check(n === 4 && v.wonScore === "LEARNED" && v.wonWhat === quiz.core.info.lessons[3], "four questions: " + v.wonWhat);
+  quiz.out();
+  check(study.lesson(3, 0).learned && !study.lesson(2, 0).learned, "learned");
 }
 
 /* the synth: each sound is heard, in tune, and ends */
@@ -121,8 +201,8 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
     x.forEach((v, i) => { re += v * Math.cos(2 * Math.PI * hz * i / 44100); im += v * Math.sin(2 * Math.PI * hz * i / 44100); });
     return Math.hypot(re, im) / x.length;
   };
-  new Core(module).sounds().forEach((name, i) => {
-    c.synth_choose(i);
+  new Core(module, 1).info.sounds.forEach(({ name, id }) => {
+    c.synth_choose(id);
     c.synth_note_on(69, 96);
     const x = render(100);
     check(peak(x) > 0.02 && peak(x) <= 1, `${name}: heard, peak ${peak(x).toFixed(3)}`);

@@ -2,7 +2,7 @@
 #include "quiz.h"
 #include "study.h"
 
-static uint32_t rnd(uint32_t *s, uint32_t n)     /* xorshift32; 0..n-1 */
+uint32_t quiz_rnd(uint32_t *s, uint32_t n)       /* xorshift32 */
 {
     uint32_t x = *s ? *s : 0x9E3779B9u;
     x ^= x << 13;
@@ -33,10 +33,11 @@ static int item_n(int t)
     case T_INTERVAL: return IV_ITEM_N;
     case T_CHORD: return CHORD_N;
     case T_SCALE: return SCALE_N;
-    case T_DIATONIC: return 7;
-    default: return 15;                          /* keys, 0 = Cb .. 7 = C .. 14 = C# */
+    case T_DIATONIC: return 15;                  /* the 7 chords of a major key, then 8 of a minor key: not its v */
+    default: return 30;                          /* keys by signature, 7 flats .. 7 sharps: major, then minor */
     }
 }
+static int diatonic(int item) { return item < 7 ? item : item - 7 + (item > 10); }   /* its place in key_chord() */
 static int item_level(int t, int i)
 {
     int f;
@@ -44,10 +45,10 @@ static int item_level(int t, int i)
     case T_INTERVAL: return i < 5 ? 1 : 2;
     case T_CHORD: return CHORDS[i].level;
     case T_SCALE: return SCALES[i].level;
-    case T_DIATONIC: return 1;
+    case T_DIATONIC: return i < 7 ? 1 : 2;
     default:
-        f = i < 7 ? 7 - i : i - 7;
-        return f <= 2 ? 1 : f <= 4 ? 2 : 3;
+        f = i % 15 < 7 ? 7 - i % 15 : i % 15 - 7;
+        return f <= 2 && i < 15 ? 1 : f <= 4 ? 2 : 3;
     }
 }
 int topic_item(int t, int level, int k)
@@ -90,20 +91,95 @@ int progress_valid(const progress_t *p)
     return 1;
 }
 
-/* ---- making a question ---- */
-static note_t pick_root(const shape_t *s, int level, uint32_t *rng)
+int progress_load(progress_t *p, const void *saved, int bytes)
 {
-    /* level 1: white-key roots; 2: up to four flats or sharps; 3: any of the 15. Never a double accidental if the
-     * shape has a plainer root (a diminished 7th often has none on the flat side) */
-    int lo = level == 1 ? -1 : level == 2 ? -4 : -7, hi = level == 1 ? 5 : level == 2 ? 6 : 7;
-    int tries;
-    note_t r = 0;
-    for (tries = 0; tries < 32; tries++) {
-        r = (note_t)(lo + (int)rnd(rng, (uint32_t)(hi - lo + 1)));
-        if (!s || shape_max_acc(s, r) < 2)
-            return r;
+    /* build 1 to 10: the same, with 24 items a topic. The items have kept their numbers */
+    struct old { uint32_t version; uint8_t box[T_N][24], miss[T_N][24]; uint16_t seen[T_N], hit[T_N], streak, best; };
+    typedef char old_size[sizeof(struct old) == PROGRESS_OLD ? 1 : -1];
+    const uint8_t *from = saved;
+    uint8_t *to = (uint8_t *)p;
+    int i, t;
+    (void)sizeof(old_size);
+    if (bytes == (int)sizeof *p) {
+        for (i = 0; i < bytes; i++)
+            to[i] = from[i];
+    } else if (bytes == PROGRESS_OLD) {
+        struct old o;
+        for (i = 0; i < bytes; i++)
+            ((uint8_t *)&o)[i] = from[i];
+        progress_reset(p);
+        for (t = 0; t < T_N; t++) {
+            for (i = 0; i < 24; i++) {
+                p->box[t][i] = o.box[t][i];
+                p->miss[t][i] = o.miss[t][i];
+            }
+            p->seen[t] = o.seen[t];
+            p->hit[t] = o.hit[t];
+        }
+        p->streak = o.streak;
+        p->best = o.best;
+        p->version = o.version == 1u ? QUIZ_VERSION : 0;
+    } else {
+        p->version = 0;
     }
-    return 2;                                    /* D: every shape here stays within single accidentals on it */
+    if (progress_valid(p))
+        return 1;
+    progress_reset(p);
+    return 0;
+}
+
+/* ---- making a question ---- */
+#define V_ROOTS 18                               /* roots Cb (-7) .. A# (10): variant = root + 7, and V_ROOTS more when named */
+static int acc_ok(note_t n) { int a = note_acc(n); return a >= -1 && a <= 1; }
+variants_t quiz_variants(const ask_t *a, int t, int item)
+{
+    variants_t v = 0;
+    int r, lo, hi, minor, f;
+    mkey_t k;
+    if (a->item >= 0 && item != a->item)
+        return 0;
+    if (a->ear && t > T_SCALE)
+        return 0;
+    if (t == T_KEYSIG || t == T_CIRCLE) {        /* these are about all the keys, whichever one is set */
+        if (item_level(t, item) > a->level)
+            return 0;
+        f = item % 15 - 7;
+        if (t == T_KEYSIG)
+            return f ? 3u : 2u;                  /* its sharps or flats, played; its name */
+        return item >= 15 ? 4u : (f < 7 ? 1u : 0) | (f > -7 ? 2u : 0) | 4u;     /* a 5th up, down; its relative */
+    }
+    if (t == T_DIATONIC) {
+        minor = item >= 7;
+        hi = a->level == 1 ? 2 : a->level == 2 ? 4 : 6;
+        for (f = -7; f <= 7; f++) {
+            k = key_make(f, minor);
+            note_t root;                         /* (V in D# minor needs a double sharp: only if that is the player's key) */
+            const shape_t *s = &CHORDS[key_chord(k, diatonic(item), a->level == 3, &root)];
+            if (a->in_key ? k.tonic == a->key.tonic && minor == a->key.minor
+                          : item_level(t, item) <= a->level && f >= -hi && f <= hi && shape_max_acc(s, root) < 2)
+                v |= (variants_t)1 << (k.tonic + 7 + (a->level == 3 ? V_ROOTS : 0));
+        }
+        return v;
+    }
+    if (a->item < 0 && item_level(t, item) > a->level)
+        return 0;
+    /* level 1: white-key roots; 2: up to four flats or sharps; 3: all fifteen. Never a double accidental */
+    lo = a->level == 1 ? -1 : a->level == 2 ? -4 : -7;
+    hi = a->level == 1 ? 5 : a->level == 2 ? 6 : 7;
+    for (r = -7; r <= 10; r++) {
+        if (a->in_key) {                         /* a scale from the tonic; chords and intervals from the key's notes */
+            f = r - key_sig(a->key);
+            if (t == T_SCALE ? r != a->key.tonic : f < -1 || f > 5)
+                continue;
+        } else if (r < lo || r > hi) {
+            continue;
+        }
+        if (t == T_INTERVAL ? !acc_ok((note_t)(r + INTERVALS[IV_ITEMS[item]].fifths))
+                            : shape_max_acc(t == T_CHORD ? &CHORDS[item] : &SCALES[item], (note_t)r) > 1)
+            continue;
+        v |= (variants_t)(a->ear ? 0u : 1u) << (r + 7) | (variants_t)1 << (r + 7 + V_ROOTS);
+    }
+    return v;
 }
 
 static void sound_shape(question_t *q, const shape_t *s)
@@ -127,18 +203,19 @@ static void note_list(char *d, const char *end, const shape_t *s, note_t root)
 }
 
 /* four choices, the right one among them, no two reading the same */
-static void add_choices(question_t *q, void (*name)(int, char *, const char *), int right, int n, int level, uint32_t *rng)
+static void add_choices(question_t *q, void (*name)(int, char *, const char *), int right, int first, int n, int level,
+                        uint32_t *rng)          /* from n items, `first` on */
 {
     int i, j, tries;
     q->answer = A_CHOICE;
-    q->right = (uint8_t)rnd(rng, 4);
+    q->right = (uint8_t)quiz_rnd(rng, 4);
     q->choice[q->right][0] = 0;
     name(right, q->choice[q->right], q->choice[q->right] + sizeof q->choice[0] - 1);
     for (i = 0; i < 4; i++) {
         if (i == q->right)
             continue;
         for (tries = 0;; tries++) {
-            int c = (int)rnd(rng, (uint32_t)n), dup = 0;
+            int c = first + (int)quiz_rnd(rng, (uint32_t)n), dup = 0;
             /* first from what the level knows; if that has too few, from everything */
             if (tries < 40 && item_level(q->topic, c) > level)
                 continue;
@@ -164,65 +241,133 @@ static void nm_heard(int i, char *d, const char *e)     /* by ear it could as we
 }
 static void nm_chord(int i, char *d, const char *e) { cat(d, e, CHORDS[i].name); }
 static void nm_scale(int i, char *d, const char *e) { cat(d, e, SCALES[i].name); }
-static void nm_key(int i, char *d, const char *e)
+static void nm_key(int i, char *d, const char *e)    /* by signature: major, then minor */
 {
-    char t[8];
-    note_name((note_t)(i - 7), t);
+    char t[16];
+    key_name(key_make(i % 15 - 7, i >= 15), t);
     cat(d, e, t);
-    cat(d, e, " MAJOR");
-}
-static void nm_minor(int i, char *d, const char *e)
-{
-    char t[8];
-    note_name(key_relative_minor(i - 7), t);
-    cat(d, e, t);
-    cat(d, e, " MINOR");
 }
 
-static int pick_item(int t, const progress_t *p, int level, uint32_t *rng)
+/* ---- which question ---- */
+static int bits(variants_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
+static int waiting(const asked_t *k, int t, int item, int variant)     /* its place among the missed, -1 */
 {
-    /* each item's weight halves with its box: 16 for a missed or new one, 1 for a known one */
-    uint32_t total = 0, r;
-    int n = topic_items(t, level), k;
-    for (k = 0; k < n; k++)
-        total += 16u >> p->box[t][topic_item(t, level, k)];
-    r = rnd(rng, total);
-    for (k = 0; k < n; k++) {
-        int i = topic_item(t, level, k);
-        uint32_t w = 16u >> p->box[t][i];
-        if (r < w)
+    int i;
+    for (i = 0; i < (int)k->again_n; i++)
+        if (k->again[i].topic == t && k->again[i].item == item && k->again[i].variant == variant)
             return i;
-        r -= w;
+    return -1;
+}
+int quiz_left(const ask_t *a, const asked_t *k, uint32_t topics, int *all)
+{
+    int t, i, left = 0, n = 0;
+    for (t = 0; t < T_N; t++)
+        for (i = 0; i < item_n(t) && (topics >> t & 1u); i++) {
+            variants_t v = quiz_variants(a, t, i);
+            n += bits(v);
+            left += bits(v & ~k->done[t][i]);
+        }
+    if (all)
+        *all = n;
+    return left;
+}
+void quiz_done(asked_t *k, const question_t *q, int ok)
+{
+    int i = waiting(k, q->topic, q->item, q->variant);
+    if (i >= 0)                                      /* it leaves the queue; missed again, it goes to the end */
+        for (k->again_n--; i < (int)k->again_n; i++)
+            k->again[i] = k->again[i + 1];
+    if (ok) {
+        k->done[q->topic][q->item] |= (variants_t)1 << q->variant;
+    } else if (k->again_n < AGAIN_N) {               /* (with more than that missed, it comes back by chance) */
+        i = (int)k->again_n++;
+        k->again[i].topic = q->topic;
+        k->again[i].item = q->item;
+        k->again[i].variant = q->variant;
+        k->again[i].due = k->turn + AGAIN_AFTER;
     }
-    return topic_item(t, level, 0);
+}
+int quiz_next(question_t *q, const progress_t *p, const ask_t *a, asked_t *k, uint32_t *rng)
+{
+    uint32_t r, total;
+    int t, i, n, pass, topics_n = 0, v;
+    uint8_t open[T_N] = {0};
+    k->turn++;
+    /* a missed one whose turn has come; or, when nothing else is left, the next of them */
+    for (pass = 0; pass < 2; pass++) {
+        for (i = 0; i < (int)k->again_n; i++) {
+            t = k->again[i].topic;
+            if ((pass || k->turn >= k->again[i].due) && (a->topics >> t & 1u)
+                && (quiz_variants(a, t, k->again[i].item) >> k->again[i].variant & 1u)) {
+                k->again[i].due = k->turn + AGAIN_AFTER;     /* (skipped, it waits again) */
+                return quiz_make(q, a, t, k->again[i].item, k->again[i].variant, rng);
+            }
+        }
+        if (pass)
+            break;
+        /* the rest: neither done nor missed */
+        for (t = 0; t < T_N; t++)
+            for (i = 0; i < item_n(t) && (a->topics >> t & 1u) && !open[t]; i++) {
+                variants_t w = quiz_variants(a, t, i) & ~k->done[t][i];
+                for (n = 0; n < (int)k->again_n; n++)
+                    if (k->again[n].topic == t && k->again[n].item == i)
+                        w &= ~((variants_t)1 << k->again[n].variant);
+                open[t] = w != 0;
+            }
+        for (t = topics_n = 0; t < T_N; t++)
+            topics_n += open[t];
+        if (topics_n)
+            break;
+    }
+    if (!topics_n)
+        return 0;
+    n = (int)quiz_rnd(rng, (uint32_t)topics_n);
+    for (t = 0; !open[t] || n--; t++)
+        ;
+    /* an item's weight halves with its box: 16 for a missed or new one, 1 for a known one */
+    for (pass = 0, total = r = 0;; pass++) {
+        for (i = 0; i < item_n(t); i++) {
+            variants_t w = quiz_variants(a, t, i) & ~k->done[t][i];
+            uint32_t weight;
+            for (n = 0; n < (int)k->again_n; n++)
+                if (k->again[n].topic == t && k->again[n].item == i)
+                    w &= ~((variants_t)1 << k->again[n].variant);
+            if (!w)
+                continue;
+            weight = 16u >> p->box[t][i];
+            if (!pass) {
+                total += weight;
+            } else if (r < weight) {
+                for (n = (int)quiz_rnd(rng, (uint32_t)bits(w)), v = 0; !(w >> v & 1u) || n--; v++)
+                    ;
+                return quiz_make(q, a, t, i, v, rng);
+            } else {
+                r -= weight;
+            }
+        }
+        if (!pass)
+            r = quiz_rnd(rng, total);
+    }
 }
 
-int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, int ear, uint32_t *rng)
+int quiz_make(question_t *q, const ask_t *a, int t, int item, int variant, uint32_t *rng)
 {
-    int t, k, n = 0, f, i;
-    char nm[8];
+    int f, i, level = a->level, ear = a->ear;
+    char nm[16];
     note_t x;
+    mkey_t k;
+    const shape_t *s2 = 0;
     uint8_t *b = (uint8_t *)q;
-    if (ear)
-        topics &= 1u << T_INTERVAL | 1u << T_CHORD | 1u << T_SCALE;
-    for (t = 0; t < T_N; t++)
-        n += topics >> t & 1u;
-    if (!n)
-        return 0;
     for (i = 0; i < (int)sizeof *q; i++)
         b[i] = 0;
-    k = (int)rnd(rng, (uint32_t)n);
-    for (t = 0; !(topics >> t & 1u) || k--; t++)
-        ;
     q->topic = (uint8_t)t;
-    q->item = (uint8_t)pick_item(t, p, level, rng);
-    q->form = ear ? Q_EAR : rnd(rng, 2) ? Q_BUILD : Q_NAME;
+    q->item = (uint8_t)item;
+    q->variant = (uint8_t)variant;
+    q->form = ear ? Q_EAR : variant >= V_ROOTS ? Q_NAME : Q_BUILD;
+    q->root = (note_t)(variant % V_ROOTS - 7);
 
     if (t == T_INTERVAL) {
         const interval_t *iv = &INTERVALS[IV_ITEMS[q->item]];
-        do
-            q->root = pick_root(0, level, rng);
-        while (note_acc((note_t)(q->root + iv->fifths)) > 1 || note_acc((note_t)(q->root + iv->fifths)) < -1);
         q->midi_n = 2;
         q->midi[0] = (uint8_t)root_midi(q->root);
         q->midi[1] = (uint8_t)(q->midi[0] + iv->semi);
@@ -240,11 +385,10 @@ int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, in
                 note_name((note_t)(q->root + iv->fifths), nm);
                 PUT(q->prompt[1], nm);
             }
-            add_choices(q, ear ? nm_heard : nm_interval, q->item, IV_ITEM_N, level, rng);
+            add_choices(q, ear ? nm_heard : nm_interval, q->item, 0, IV_ITEM_N, level, rng);
         }
     } else if (t == T_CHORD || t == T_SCALE) {
         const shape_t *s = t == T_CHORD ? &CHORDS[q->item] : &SCALES[q->item];
-        q->root = pick_root(s, level, rng);
         sound_shape(q, s);
         note_name(q->root, nm);
         if (q->form == Q_BUILD) {
@@ -264,23 +408,23 @@ int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, in
             PUT(q->prompt[0], t == T_CHORD ? "WHICH CHORD?" : "WHICH SCALE?");
             if (!ear)
                 note_list(q->prompt[1], q->prompt[1] + sizeof q->prompt[1] - 1, s, q->root);
-            add_choices(q, t == T_CHORD ? nm_chord : nm_scale, q->item, item_n(t), level, rng);
+            add_choices(q, t == T_CHORD ? nm_chord : nm_scale, q->item, 0, item_n(t), level, rng);
         }
         if (t == T_SCALE)                        /* it sounds with its octave */
             q->midi[q->midi_n++] = (uint8_t)(q->midi[0] + 12);
     } else if (t == T_KEYSIG) {
-        f = q->item - 7;
-        q->root = (note_t)f;
-        sound_shape(q, &CHORDS[0]);
-        if (q->form == Q_BUILD && f) {
-            note_name(q->root, nm);
+        f = item % 15 - 7;
+        k = key_make(f, item >= 15);
+        q->root = k.tonic;
+        q->form = variant ? Q_NAME : Q_BUILD;
+        sound_shape(q, &CHORDS[k.minor]);
+        if (q->form == Q_BUILD) {
+            key_name(k, nm);
             PUT(q->prompt[0], nm);
-            PUT(q->prompt[0], " MAJOR");
             PUT(q->prompt[1], f > 0 ? "PLAY ITS SHARPS" : "PLAY ITS FLATS");
             for (i = 0; key_sig_note(f, i, &x); i++)
                 q->mask |= (uint16_t)(1u << note_pc(x));
         } else {
-            q->form = Q_NAME;
             if (f) {
                 char d[2] = {(char)('0' + (f < 0 ? -f : f)), 0};
                 PUT(q->prompt[0], d);
@@ -289,60 +433,53 @@ int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, in
             } else {
                 PUT(q->prompt[0], "NO SHARPS OR FLATS");
             }
-            PUT(q->prompt[1], "WHICH MAJOR KEY?");
-            add_choices(q, nm_key, q->item, 15, level, rng);
+            PUT(q->prompt[1], k.minor ? "WHICH MINOR KEY?" : "WHICH MAJOR KEY?");
+            add_choices(q, nm_key, item, k.minor ? 15 : 0, 15, level, rng);
         }
     } else if (t == T_CIRCLE) {
-        f = q->item - 7;
-        q->root = (note_t)f;
-        sound_shape(q, &CHORDS[0]);
-        note_name(q->root, nm);
+        k = key_make(item % 15 - 7, item >= 15);
+        f = k.tonic;
+        q->root = k.tonic;
+        sound_shape(q, &CHORDS[k.minor]);
+        q->form = variant < 2 ? Q_BUILD : Q_NAME;
         if (q->form == Q_BUILD) {                /* a fifth up or down the circle, on the keys */
-            int up = f == 7 ? 0 : f == -7 ? 1 : (int)rnd(rng, 2);
-            PUT(q->prompt[0], up ? "A 5TH ABOVE " : "A 5TH BELOW ");
+            note_name(q->root, nm);
+            PUT(q->prompt[0], variant ? "A 5TH BELOW " : "A 5TH ABOVE ");
             PUT(q->prompt[0], nm);
             PUT(q->prompt[1], "PLAY THE NEXT KEY'S ROOT");
-            q->mask = (uint16_t)(1u << note_pc((note_t)(f + (up ? 1 : -1))));
+            q->mask = (uint16_t)(1u << note_pc((note_t)(f + (variant ? -1 : 1))));
         } else {
+            key_name(k, nm);
             PUT(q->prompt[0], nm);
-            PUT(q->prompt[0], " MAJOR");
-            PUT(q->prompt[1], "ITS RELATIVE MINOR?");
-            add_choices(q, nm_minor, q->item, 15, level, rng);
+            PUT(q->prompt[1], k.minor ? "ITS RELATIVE MAJOR?" : "ITS RELATIVE MINOR?");
+            add_choices(q, nm_key, (item + 15) % 30, k.minor ? 0 : 15, 15, level, rng);
         }
-    } else {                                     /* T_DIATONIC: the chord on a degree of a key */
-        int c, tonic = (level == 1 ? -2 : level == 2 ? -4 : -6);
-        tonic += (int)rnd(rng, (uint32_t)(1 - 2 * tonic));
+    } else {                                     /* T_DIATONIC: a chord of a key, by its numeral */
+        int seventh = variant >= V_ROOTS;
+        k.tonic = q->root;
+        k.minor = item >= 7;
         q->form = Q_BUILD;
-        q->sub = (uint8_t)(tonic + 7);
-        c = level < 3 ? key_triad(tonic, q->item, &q->root) : key_seventh(tonic, q->item, &q->root);
-        sound_shape(q, &CHORDS[c]);
-        note_name((note_t)tonic, nm);
-        PUT(q->prompt[0], ROMAN[q->item]);
-        PUT(q->prompt[0], roman_dim(q->item, level == 3));
-        if (level == 3 && q->item != 6)
-            PUT(q->prompt[0], "7");
-        PUT(q->prompt[0], " IN ");
+        s2 = &CHORDS[key_chord(k, diatonic(item), seventh, &q->root)];
+        sound_shape(q, s2);
+        key_roman(k, diatonic(item), seventh, nm);
         PUT(q->prompt[0], nm);
-        PUT(q->prompt[0], " MAJOR");
+        PUT(q->prompt[0], " IN ");
+        key_name(k, nm);
+        PUT(q->prompt[0], nm);
         PUT(q->prompt[1], "PLAY THE CHORD");
-        q->mask = shape_mask(&CHORDS[c], q->root);
+        q->mask = shape_mask(s2, q->root);
     }
     if (q->form == Q_BUILD) {                    /* the notes wanted, spelled, for the screen */
         const shape_t *s = t == T_SCALE ? &SCALES[q->item] : &CHORDS[t == T_CHORD ? q->item : 0];
         if (t == T_INTERVAL) {
             q->want[q->want_n++] = (note_t)(q->root + INTERVALS[IV_ITEMS[q->item]].fifths);
         } else if (t == T_KEYSIG) {
-            while (key_sig_note(q->item - 7, q->want_n, &x))
+            while (key_sig_note(item % 15 - 7, q->want_n, &x))
                 q->want[q->want_n++] = x;
         } else if (t == T_CIRCLE) {
-            f = q->item - 7;
-            q->want[q->want_n++] = (note_t)(f + (q->mask == 1u << note_pc((note_t)(f + 1)) ? 1 : -1));
+            q->want[q->want_n++] = (note_t)(q->root + (variant ? -1 : 1));
         } else {
-            if (t == T_DIATONIC) {
-                note_t r;
-                int c = level < 3 ? key_triad(q->sub - 7, q->item, &r) : key_seventh(q->sub - 7, q->item, &r);
-                s = &CHORDS[c];
-            }
+            s = t == T_DIATONIC ? s2 : s;
             for (i = 0; i < s->n; i++)
                 q->want[q->want_n++] = shape_note(s, q->root, i);
             if (t == T_SCALE)
@@ -375,7 +512,7 @@ void item_name(int t, int i, char *o)
     if (t == T_INTERVAL) nm_interval(i, o, e);
     else if (t == T_CHORD) nm_chord(i, o, e);
     else if (t == T_SCALE) nm_scale(i, o, e);
-    else if (t == T_DIATONIC) { cat(o, e, ROMAN[i]); cat(o, e, roman_dim(i, 0)); cat(o, e, " CHORD"); }
+    else if (t == T_DIATONIC) { char r[12]; key_roman(key_make(0, i >= 7), diatonic(i), 0, r); cat(o, e, r); cat(o, e, i < 7 ? " IN MAJOR" : " IN MINOR"); }
     else { nm_key(i, o, e); cat(o, e, t == T_KEYSIG ? " SIG" : " CIRCLE"); }
 }
 

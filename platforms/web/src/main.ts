@@ -1,50 +1,61 @@
 // SPDX-License-Identifier: MPL-2.0
-// The page: the menu, the modes, the piano, and what is saved. The music and the quiz are in the C core.
+// The page: the menu, the modes, the key, the volume, the piano, and what is saved. The music, the quiz, and every list
+// and colour are in the C core.
 import { Core, Quiz, Study } from "./core.js";
 import { connectMidi, hasMidi, midiAllowed } from "./midi.js";
 import { $, calm, make, type Page, type Panel, text } from "./page.js";
 import { quizPanel } from "./quiz.js";
 import { Sound } from "./sound.js";
-import { circlePanel, explorePanel, identifyPanel, progressPanel } from "./study.js";
+import { circlePanel, explorePanel, identifyPanel, learnPanel, progressPanel, settingsPanel } from "./study.js";
 
 const STORE = "wolf-fifths-app";
-/* in the order of the FM-1's help pages */
-const MODES: [string, string, string][] = [
-  ["explore", "Explore", "Chords and scales"], ["circle", "Circle", "Keys and their chords"],
-  ["quiz", "Quiz", "Play it, or choose"], ["ear", "Ear", "Name what you hear"],
-  ["identify", "Identify", "Name what you play"], ["progress", "Progress", "What to review"]];
 
-/* ---- saved in this browser ---- */
-interface Saved { progress?: string; level?: number; topic?: number; sound?: number }
+/* ---- saved in this browser: the core's own bytes, and what only a page has ---- */
+interface Saved {
+  progress?: string; settings?: string; topic?: number; volume?: number; muted?: boolean;
+  level?: number; sound?: number;                                 // before there were settings
+}
 function load(): Saved {
   try { return (JSON.parse(localStorage.getItem(STORE) ?? "{}") ?? {}) as Saved; } catch { return {}; }
 }
-function restore(quiz: Quiz, saved: Saved) {
-  try {
-    if (saved.progress) quiz.restore(Uint8Array.from(atob(saved.progress), (c) => c.charCodeAt(0)));
-  } catch { /* not ours: start fresh */ }
-  quiz.set(Number(saved.topic ?? -1), Number(saved.level ?? 1));
+const packed = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+const unpacked = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+function restore(core: Core, quiz: Quiz, saved: Saved) {
+  try { if (saved.progress) core.restoreProgress(unpacked(saved.progress)); } catch { /* not ours: start fresh */ }
+  try { if (saved.settings) core.restoreSettings(unpacked(saved.settings)); } catch { /* the same */ }
+  if (!saved.settings && saved.level) core.level(Number(saved.level));
+  if (!saved.settings && saved.sound !== undefined) core.sound(Number(saved.sound));
+  quiz.drill(Number(saved.topic ?? -1));
 }
 
 function run(wasm: ArrayBuffer) {
-  const core = new Core(new WebAssembly.Module(wasm));
-  const quiz = new Quiz(core, crypto.getRandomValues(new Uint32Array(1))[0]!), study = new Study(core);
+  const core = new Core(new WebAssembly.Module(wasm), crypto.getRandomValues(new Uint32Array(1))[0]!);
+  const { info } = core, quiz = new Quiz(core), study = new Study(core);
   const saved = load();
-  restore(quiz, saved);
-  const names = core.sounds();
-  let voice = Number(saved.sound) in names ? Number(saved.sound) : 0;
+  restore(core, quiz, saved);
+  for (const [name, color] of Object.entries(info.colors)) document.documentElement.style.setProperty(`--${name}`, color);
+  let volume = Math.min(100, Math.max(0, Number(saved.volume ?? 80) || 0)), muted = saved.muted === true;
 
   const page: Page = {
     sound: new Sound(wasm),
     keys: drawKeys,
     save() {
-      const { level, drill } = quiz.view();
-      const data: Saved = { progress: btoa(String.fromCharCode(...quiz.progress)), level, topic: drill, sound: voice };
-      try { localStorage.setItem(STORE, JSON.stringify(data)); } catch { /* private window: this visit only */ }
+      const data: Saved = { progress: packed(core.savedProgress), settings: packed(core.savedSettings), topic: quiz.view().drill, volume, muted };
+      try { localStorage.setItem(STORE, JSON.stringify(data)); } catch { /* a private window */ }
+    },
+    changed() {
+      drawKey();
+      panel?.changed?.();
+      drawKeys();
+      page.save();
+    },
+    view(name) {
+      document.body.dataset["view"] = name;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-in]")) el.hidden = !el.dataset["in"]!.split(" ").includes(name);
     },
   };
   const sound = page.sound;
-  sound.choose(voice);
+  sound.choose(core.settings.sound);
   const held = new Map<number | string, number>();                // a pointer, a computer key or a MIDI note: its note
   let panel: Panel | undefined;                                   // none yet: the menu
 
@@ -61,11 +72,21 @@ function run(wasm: ArrayBuffer) {
     keys.set(note, key);
     $("piano").append(key);
   }
+  /* the example that is playing lights the piano too: its own key, or where the note is on this piano */
+  const playing = new Map<number, number>();
+  const shown = (note: number) => { while (note < 60) note += 12; while (note > 60 && !keys.get(note)?.getClientRects().length) note -= 12; return note; };
+  sound.onplay = (note, on) => {
+    if (note < 0) playing.clear();
+    else if (on) playing.set(note, shown(note));
+    else playing.delete(note);
+    drawKeys();
+  };
   function drawKeys() {
-    const down = new Set(held.values());
+    const down = new Set(held.values()), lit = new Set(panel?.secret?.() ? [] : playing.values());
     for (const [note, key] of keys) {
       key.dataset["look"] = panel?.look(note) ?? "";
       key.classList.toggle("down", down.has(note));
+      key.classList.toggle("playing", lit.has(note));
     }
   }
   const isMidi = (id: number | string) => typeof id === "string" && id.startsWith("midi");
@@ -106,54 +127,108 @@ function run(wasm: ArrayBuffer) {
   $("midi").addEventListener("click", midi);
   void midiAllowed().then((yes) => { if (yes && hasMidi()) midi(); });
 
+  /* ---- the key: one for every mode ---- */
+  const key = $<HTMLSelectElement>("key");
+  for (const minor of [0, 1]) {
+    const group = document.createElement("optgroup");
+    group.label = minor ? "Minor" : "Major";
+    for (const k of info.keys) if (k.minor === minor) group.append(new Option(calm(k.name), `${k.signature} ${minor}`));
+    key.append(group);
+  }
+  function drawKey() {
+    const s = core.settings, sound = $<HTMLSelectElement>("sound");
+    key.value = `${s.signature} ${s.minor}`;
+    key.title = s.about;
+    key.classList.toggle("unused", !s.inKey && panel === quizzes);  // a quiz in random keys
+    sound.value = String(s.sound);
+    page.sound.choose(s.sound);
+  }
+  key.addEventListener("change", () => {
+    const [signature, minor] = key.value.split(" ").map(Number);
+    core.key(signature!, minor === 1);
+    page.changed();
+  });
+
+  /* ---- the volume ---- */
+  const slider = $<HTMLInputElement>("volume"), mute = $("mute");
+  function drawVolume() {
+    const off = muted || !volume;
+    slider.value = String(muted ? 0 : volume);
+    mute.setAttribute("aria-pressed", String(off));
+    mute.setAttribute("aria-label", off ? "Sound off" : "Sound on");
+    sound.volume(muted ? 0 : volume / 100);
+  }
+  slider.addEventListener("input", () => { volume = Number(slider.value); muted = false; drawVolume(); });
+  slider.addEventListener("change", page.save);
+  mute.addEventListener("click", () => {
+    if (!volume) volume = 80, muted = false;                      // all the way down: up again
+    else muted = !muted;
+    drawVolume();
+    page.save();
+  });
+
   /* ---- the modes ---- */
   const quizzes = quizPanel(quiz, page);
-  const panels: Record<string, Panel> = {
-    explore: explorePanel(study, page), circle: circlePanel(study, page), quiz: quizzes, ear: quizzes,
-    identify: identifyPanel(study, page), progress: progressPanel(quiz, page) };
-  const modes = $<HTMLSelectElement>("mode");
-  function go(mode: string) {
-    const first = !panel;
+  const panels = [explorePanel(core, study, page), learnPanel(core, study, page, quizzes), circlePanel(core, study, page), quizzes, quizzes,
+    identifyPanel(core, study, page), progressPanel(quiz, page), settingsPanel(core, page)];     // in the order of src/core/common.h
+  const tabs: HTMLElement[] = [];
+  function go(i: number) {
+    const first = !panel, mode = info.modes[i]!, id = mode.name.toLowerCase();
     for (const id of [...held.keys()]) release(id);
     panel?.leave?.();
     sound.stop();
-    panel = panels[mode]!;
-    modes.value = document.body.dataset["mode"] = mode;
+    panel = panels[i]!;
+    document.body.dataset["mode"] = id;
+    document.body.style.setProperty("--mode", mode.color);
     $("menu").hidden = true;
     $("app").hidden = false;
-    for (const el of document.querySelectorAll<HTMLElement>("[data-in]")) el.hidden = !el.dataset["in"]!.split(" ").includes(mode);
-    panel.show(mode);
+    if (first) $("extra").prepend($("midi"));
+    tabs.forEach((tab, k) => { if (k === i) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current"); });
+    const row = $("tabs"), tab = tabs[i]!;
+    row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: first ? "auto" : "smooth" });
+    page.view(id);
+    drawKey();
+    panel.show(id);
     drawKeys();
     if (first)                                                    // sound may start only now, in a tap
-      sound.start().then(() => { if (mode === "ear" && panel === quizzes) quizzes.hear(); })
-        .catch(() => text($("score"), "No sound here"));
+      sound.start().then(() => { if (id === "ear" && panel === quizzes) quizzes.hear(); })
+        .catch(() => text($("trouble-sound"), "No sound here"));
   }
-  for (const [mode, name, about] of MODES) {
-    const b = make("button", `to ${mode}`, name);
-    b.dataset["mode"] = mode;
+  info.modes.forEach(({ name, about, color }, i) => {
+    const id = name.toLowerCase(), b = make("button", `to ${id}`, calm(name)), tab = make("button", `tab ${id}`, calm(name));
+    b.style.setProperty("--mode", color);
     b.append(make("small", "", about));
-    b.addEventListener("click", () => go(mode));
+    b.addEventListener("click", () => go(i));
     $("modes").append(b);
-    modes.append(new Option(name, mode));
-  }
-  modes.addEventListener("change", () => go(modes.value));
+    tab.addEventListener("click", () => go(i));
+    $("tabs").append(tab);
+    tabs.push(tab);
+  });
+  $("tabs").addEventListener("keydown", (e) => {                  // along the row, as well as with Tab
+    const at = tabs.indexOf(e.target as HTMLElement), to = e.key === "ArrowRight" ? at + 1 : e.key === "ArrowLeft" ? at - 1 : -1;
+    if (at < 0 || !e.key.startsWith("Arrow")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    tabs[to]?.focus();
+  });
   $("hear").addEventListener("click", () => panel?.hear());
   $("main").addEventListener("click", () => panel?.main?.());
   $("back").addEventListener("click", () => panel?.step(-1));
   $("forward").addEventListener("click", () => panel?.step(1));
 
   const sounds = $<HTMLSelectElement>("sound");
-  names.forEach((n, i) => sounds.append(new Option(calm(n), String(i))));
-  sounds.value = String(voice);
-  sounds.addEventListener("change", () => { voice = Number(sounds.value); sound.choose(voice); page.save(); });
+  for (const { name, id } of info.sounds) sounds.append(new Option(calm(name), String(id)));
+  sounds.addEventListener("change", () => { core.sound(Number(sounds.value)); page.changed(); });
+  drawVolume();
 
   /* a computer's keyboard: 1 to 4, Enter, the arrows, Space, and two rows as a piano */
   const PIANO = "awsedftgyhujk";
   window.addEventListener("keydown", (e) => {
     if (!panel || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLSelectElement) return;
     const note = PIANO.indexOf(e.key.toLowerCase());
+    if (e.target instanceof HTMLInputElement && note < 0) return;     // the volume has the arrows
     const button = e.target instanceof HTMLButtonElement && !e.target.classList.contains("answer");
-    if (e.key >= "1" && e.key <= "4") { if (panel === quizzes) $("answers").querySelectorAll("button")[Number(e.key) - 1]?.click(); }
+    if (e.key >= "1" && e.key <= "4") { if ($("answers").getClientRects().length) $("answers").querySelectorAll("button")[Number(e.key) - 1]?.click(); }
     else if (e.key === "Enter" && !button && !$("main").hidden) { e.preventDefault(); panel.main?.(); }
     else if (e.key === "ArrowLeft") panel.step(-1);
     else if (e.key === "ArrowRight") panel.step(1);

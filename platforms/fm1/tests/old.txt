@@ -1,0 +1,32 @@
+# what build 10 saved: its settings and progress are still there
+wait 1500
+old_save
+reboot
+wait 1500
+expect level 2
+expect sound 5
+expect topics 3
+expect best 9
+expect seen 12
+expect minor 0
+expect learned 0
+# and are kept in the new form
+go SETTINGS
+turn K1 1
+wait 50
+expect level 3
+tap SAVE
+wait 100
+expect dirty 0
+go QUIZ
+wait 50
+answer right
+wait 50
+tap SAVE
+wait 100
+reboot
+wait 1500
+expect level 3
+expect sound 5
+expect best 9
+expect seen 13

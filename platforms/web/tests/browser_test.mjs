@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 // The web app in Chrome, as a phone: real taps, and the sound that comes out. A site from tools/build_site.sh:
-//   node platforms/web/tests/browser_test.mjs SITE [PICTURES]       (CHROME: the browser, when it isn't found)
+//   node platforms/web/tests/browser_test.mjs SITE [PICTURES] [quiz|modes|shapes]
+// quiz, modes: what a player does, in two halves. shapes: whether everything fits, on every shape of screen. Without a
+// word: one after the other. CHROME: the browser, when it isn't found.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 
-const [site, pictures] = process.argv.slice(2);
+const [site, pictures, part] = process.argv.slice(2);
 if (pictures) mkdirSync(pictures, { recursive: true });
 const chrome = process.env.CHROME ?? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome",
   "/usr/bin/chromium"].find(existsSync);
@@ -80,15 +82,76 @@ const get = (sel) => run(`document.querySelector(${JSON.stringify(sel)}).textCon
 const seen = (sel) => run(`document.querySelector(${JSON.stringify(sel)})?.getClientRects().length > 0`);
 const until = async (expression, ms = 5000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(40)) if (await run(expression)) return true; return false; };
 const choose = (sel, v) => run(`(() => { const s = document.querySelector("${sel}"); s.value = "${v}"; s.dispatchEvent(new Event("change")); })()`);
+const mode = (m) => run(`document.querySelector(".tab.${m}").click()`);
+const view = () => run(`(() => { const b = new Uint8Array(core.memory.buffer), at = core.quiz_view(); return JSON.parse(new TextDecoder().decode(b.subarray(at, b.indexOf(0, at)))); })()`);
+const right = async () => {                                       // answer what is asked, by finger
+  let v = await view();
+  if (v.choices.length) await finger(`.answer:nth-child(${v.right + 1})`);
+  else for (; v.state === 0; v = await view()) await finger(`[data-note="${60 + Math.log2((v.wanted & ~v.got) & -(v.wanted & ~v.got))}"]`, 15);
+  await until(`!document.querySelector("#verdict.good, .answer.good") || !!document.querySelector("#won").getClientRects().length`, 2500);
+};
+const kept = (sel) => run(`(() => { const s = document.querySelector("${sel}"); return s.selectedOptions[0].textContent; })()`);
 const loud = async (ms) => { let m = 0; for (const t = Date.now(); Date.now() - t < ms; await sleep(30)) m = Math.max(m, await run("window.peak()")); return m; };
 const fits = async (what) => {
-  const r = await run(`(() => { const s = document.querySelector("#score"), had = s.textContent; s.textContent = "118/120   Streak 118"; const w = innerWidth, h = innerHeight, bad = [];
-    for (const e of document.querySelectorAll("main:not([hidden]) *")) { if (!e.getClientRects().length || e.closest(".sr") || e.tagName === "OPTION") continue;
+  const r = await run(`(() => { const s = document.querySelector("#score"), had = s.textContent; s.textContent = "118/120   Streak\u00a0118"; const w = innerWidth, h = innerHeight, bad = [];
+    for (const e of document.querySelectorAll("main:not([hidden]) *")) { if (!e.getClientRects().length || e.closest(".sr") || e.closest("#tabs") || e.tagName === "OPTION" || e.tagName === "OPTGROUP") continue;
       const b = e.getBoundingClientRect(); if (b.left < -1 || b.right > w + 1) bad.push(e.id || e.className);
       if (/^(BUTTON|SPAN|SMALL|H1)$/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth) bad.push("text of " + (e.id || e.className) + ": " + e.textContent); }
+    const c = document.querySelector("#controls").getBoundingClientRect();                      // nothing runs under the buttons
+    for (const e of c.height ? document.querySelectorAll("#chords button, .card *, #won *, #answers button, #build *") : []) { const b = e.getBoundingClientRect();
+      if (b.height && b.bottom > c.top + 1 && b.top < c.bottom && b.right > c.left && b.left < c.right) bad.push("under the buttons: " + (e.id || e.className)); }
     const t = document.documentElement.scrollHeight; s.textContent = had; return { bad, tall: t - h }; })()`);
   check(!r.bad.length && r.tall <= 1, `${what}: everything fits${r.bad.length ? ": " + r.bad : ""}${r.tall > 1 ? `, ${r.tall} px too tall` : ""}`);
 };
+
+/* the widest there is in each mode, on each shape of screen */
+async function shapes() {
+  /* the widest words there are, on a small phone and other shapes */
+  await choose("#topic", 2);
+  await choose("#level", 3);
+  await mode("ear");
+  for (const [name, w, h] of [["small phone", 320, 568], ["phone in Safari", 375, 553], ["on its side", 760, 390], ["on its side in Safari", 844, 340], ["tablet", 820, 1100], ["computer", 1280, 800]]) {
+    await size(w, h);
+    let widest = "";
+    for (let i = 0; i < 12; i++) { await choose("#topic", 2); const t = await get("#answers"); widest = t.length > widest.length ? t : widest; }
+    await fits(name + ", ear");
+    await shot(`a-${w}-ear`);
+    await mode("quiz");
+    for (let i = 0; i < 60 && !(await seen("#build")); i++) await choose("#topic", 2);
+    await fits(name + ", a scale to play");
+    await shot(`a-${w}-scale`);
+    await mode("ear");
+  }
+  /* their widest, in each shape */
+  for (const [name, w, h] of [["phone", 390, 760], ["small phone", 320, 568], ["phone in Safari", 375, 553], ["on its side", 760, 390], ["on its side in Safari", 844, 340], ["tablet", 820, 1100], ["computer", 1280, 800]]) {
+    await size(w, h);
+    await mode("explore");
+    const widest = await run(`(() => { const k = document.querySelector("#kind"), r = document.querySelector("#key"); let most = 0, at = [0, 0];
+      for (let i = 0; i < r.options.length; i++) for (let j = 0; j < k.options.length; j++) { r.selectedIndex = i; k.selectedIndex = j; r.dispatchEvent(new Event("change"));
+        const n = document.querySelector("#degrees").textContent.length * 100 + document.querySelector("#name").textContent.length + document.querySelector("#title").textContent.length; if (n > most) { most = n; at = [i, j]; } }
+      r.selectedIndex = at[0]; k.selectedIndex = at[1]; r.dispatchEvent(new Event("change")); return document.querySelector("#title").textContent; })()`);
+    await fits(`${name}, Explore ${widest}`);
+    await shot(`c-${w}-explore`);
+    await mode("circle");
+    await run(`document.querySelectorAll("#ring g")[18].dispatchEvent(new Event("click"))`);
+    await fits(`${name}, Circle`);
+    await shot(`c-${w}-circle`);
+    await mode("identify");
+    await finger("#main").catch(() => {});
+    for (const n of [61, 65, 68, 70]) await finger(`[data-note="${n}"]`);
+    await fits(`${name}, Identify ${await get("#title")}`);
+    await shot(`c-${w}-identify`);
+    await mode("progress");
+    await fits(`${name}, Progress`);
+    await shot(`c-${w}-progress`);
+    await mode("settings");
+    await fits(`${name}, Settings`);
+    await shot(`c-${w}-settings`);
+    await mode("learn");
+    for (const i of [0, 3, 13]) { await choose("#lesson", i); for (let page = 0; page < 5; page++) { await fits(`${name}, Learn ${i} page ${page}`); if (i === 3) await shot(`c-${w}-learn${page}`); await run(`document.querySelector("#forward").click()`); } }
+  }
+  await size(390, 760);
+}
 
 try {
   await send("Page.enable");
@@ -98,6 +161,8 @@ try {
   await size(390, 760);
   /* hear what goes to the speaker */
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `{
+    const Instance = WebAssembly.Instance;                        // the page's core, to know what is right
+    WebAssembly.Instance = function (...a) { const i = new Instance(...a); window.core = i.exports; return i; };
     const connect = AudioNode.prototype.connect; let a;
     AudioNode.prototype.connect = function (to, ...r) {
       if (to instanceof AudioDestinationNode) { a = this.context.createAnalyser(); a.fftSize = 8192; connect.call(this, a); }
@@ -108,12 +173,27 @@ try {
     window.midi = (...bytes) => keyboard.onmidimessage({ data: new Uint8Array(bytes) }); }` });
   await send("Page.navigate", { url });
   check(await until(`!!document.querySelector("#modes .quiz")`), "it loads");
-  for (const [w, h] of [[320, 568], [375, 553], [760, 390], [844, 340], [1280, 800], [390, 760]]) { await size(w, h); await fits(`the menu, ${w} x ${h}`); await shot(`1-menu-${w}`); }
+  if ((!part || part === "shapes")) for (const [w, h] of [[320, 568], [375, 553], [760, 390], [844, 340], [1280, 800], [390, 760]]) { await size(w, h); await fits(`the menu, ${w} x ${h}`); await shot(`1-menu-${w}`); }
+
+  if (part === "front") {                                          // the front page's pictures (tools/make_pictures.sh)
+    await finger("#modes .learn");
+    await choose("#lesson", 6);
+    await finger("#forward"); await finger("#forward"); await sleep(400);
+    await shot("learn");
+    await choose("#key", "0 1");
+    await mode("circle");
+    await sleep(600);
+    await shot("circle");
+  } else player: {
+  if ((!part || part === "shapes")) { await finger("#modes .quiz"); await shapes(); }
+  if (part === "shapes") break player;
+  if ((!part || part === "shapes")) { await send("Page.navigate", { url }); await sleep(300); await run("localStorage.clear()"); await send("Page.reload"); await until(`!!document.querySelector("#modes .quiz")`); }
 
   /* a MIDI keyboard */
   await finger("#midi");
   check(await until(`document.querySelector("#midi").textContent === "MIDI keyboard connected"`), "a MIDI keyboard connects");
 
+  if (part !== "modes") {
   /* by ear */
   await finger("#modes .ear");
   check(await seen("#answers") && (await get("#detail")) === "LISTEN", "the ear quiz asks");
@@ -125,19 +205,34 @@ try {
   check((await get("#detail")) !== "LISTEN", "and says what it was: " + await get("#detail"));
   await shot("3-ear-answered");
 
+  /* the row of modes: in order, the one that is on in its colour and in sight, big enough for a finger, and by keyboard */
+  check((await run(`[...document.querySelectorAll(".tab")].map((e) => e.textContent).join(" ")`)) === "Explore Learn Circle Quiz Ear Identify Progress Settings", "the modes in a row");
+  for (const m of ["settings", "explore", "progress", "learn"]) {
+    await mode(m);
+    await sleep(500);
+    check(await run(`(() => { const t = document.querySelector(".tab.${m}"), b = t.getBoundingClientRect(), c = getComputedStyle(t); return t.getAttribute("aria-current") === "page" && document.querySelectorAll(".tab[aria-current]").length === 1
+      && b.left >= 0 && b.right <= innerWidth && b.height >= 44 && c.color === "rgb(0, 0, 0)" && c.backgroundColor !== "rgba(0, 0, 0, 0)"; })()`), `${m}: lit, and in sight`);
+  }
+  await finger(".tab.circle");
+  check(await run(`document.body.dataset.mode === "circle"`), "a tap on one goes there");
+  await run(`document.querySelector(".tab.circle").focus()`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight" });
+  check(await run(`document.activeElement.classList.contains("quiz") && document.body.dataset.mode === "circle"`), "the arrows move along it");
+
   /* the quiz, until each kind of question and each verdict has been seen */
-  await choose("#mode", "quiz");
+  await mode("quiz");
   check((await get("#score")).startsWith("0/0"), "the quiz counts from nothing");
   const saw = {};
   for (let i = 0; i < 80 && !(saw.right && saw.wrong && saw.played && saw.shown); i++) {
     if (await seen("#answers")) {
       if (saw.right && saw.wrong) { await choose("#topic", 5); continue; }
-      await finger(`.answer:nth-child(${1 + i % 4})`);
+      await finger(`.answer:nth-child(${1 + ((await view()).right + (saw.right ? 1 : 0)) % 4})`);
       const kind = await run(`document.querySelector(".answer.good") ? "right" : "wrong"`);
       if (!saw[kind]) { saw[kind] = 1; await shot(`4-choice-${kind}`); await fits(`choice, ${kind}`); }
       if (kind === "right") { check(await until(`!document.querySelector(".answer.good")`, 2500), "after a right answer it goes on by itself"); }
       else await finger("#main");
     } else {
+      if (saw.played && saw.shown) { await choose("#topic", -1); continue; }
       if (!saw.asked) { saw.asked = 1; await shot("5-play-asked"); await fits("played on the keys"); }
       const want = !saw.played;
       for (let n = 60; n <= 72 && (await run(`!document.querySelector("#verdict").matches(".good, .warn")`)); n++) {
@@ -164,12 +259,34 @@ try {
 
   /* a key sounds while it is held, and then stops */
   await choose("#sound", 1);
-  await run(`document.querySelector("#hear")`);
   check(await until("window.peak() < .001", 6000), "silence");
   const held = finger(`[data-note="64"]`, 700);
   check(await loud(500) > 0.02, "a key is heard");
   await held;
   check(await until("window.peak() < .001", 6000), "and stops when let go");
+
+  /* the volume: in every mode, down to nothing, off and on again */
+  const slide = (v) => run(`(() => { const s = document.querySelector("#volume"); s.value = ${v}; s.dispatchEvent(new Event("input")); s.dispatchEvent(new Event("change")); })()`).then(() => sleep(150));   // it slides there
+  const note = async () => { const h = finger(`[data-note="64"]`, 500), x = await loud(400); await h; await until("window.peak() < .001", 6000); return x; };
+  const before80 = await note();
+  await slide(40);
+  const at40 = await note();
+  check(Math.abs(at40 / before80 - .25) < .06, `quieter: ${before80.toFixed(3)}, ${at40.toFixed(3)}`);
+  await finger("#mute");
+  await sleep(150);
+  check(await note() < .001 && (await run(`document.querySelector("#mute").getAttribute("aria-label")`)) === "Sound off", "off");
+  await finger("#mute");
+  await sleep(150);
+  check(Math.abs(await note() / at40 - 1) < .2 && (await run(`document.querySelector("#volume").value`)) === "40", "on again, as it was");
+  await run(`document.querySelector("#volume").focus()`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  check(await run(`document.querySelector("#volume").value === "45"`), "by keyboard");
+  const spot = await run(`(() => { const b = document.querySelector("#volume").getBoundingClientRect(); return { x: b.right - 6, y: b.y + b.height / 2 }; })()`);
+  await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [spot] }); await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await sleep(100);
+  check(Number(await run(`document.querySelector("#volume").value`)) > 90, "by finger: " + await run(`document.querySelector("#volume").value`));
+  await slide(70);
+  for (const m of ["explore", "learn", "circle", "ear", "identify", "progress", "settings", "quiz"]) { await mode(m); check(await seen("#volume") && await seen("#mute") && await seen("#key"), `${m}: the volume and the key are there`); }
 
   /* the same key twice, quickly: two notes, and no zoom (Chrome wouldn't zoom here: so see that the page refuses it) */
   await run(`window.touches = []; for (const t of ["touchstart", "touchend"]) window.addEventListener(t, (e) => touches.push(e.defaultPrevented));
@@ -177,7 +294,7 @@ try {
       .observe(document.querySelector('[data-note="64"]'), { attributeFilter: ["class"], attributeOldValue: true })`);
   await finger(`[data-note="64"]`); await finger(`[data-note="64"]`);
   check(await run("downs === 2 && touches.length === 4 && touches.every(Boolean) && visualViewport.scale === 1"), "a key tapped twice plays twice, without a zoom");
-  check(await run(`[...document.querySelectorAll("#app *")].every((e) => ["none", "manipulation"].includes(getComputedStyle(e).touchAction))`), "nor anywhere else");
+  check(await run(`[...document.querySelectorAll("#app *")].every((e) => ["none", "manipulation", "pan-x"].includes(getComputedStyle(e).touchAction))`), "nor anywhere else");
   check(await until("window.peak() < .001", 6000), "silence again");
 
   await run("midi(0x90, 67, 100)");
@@ -186,6 +303,7 @@ try {
   check(await until("window.peak() < .001", 6000), "and stops");
 
   /* the history */
+  for (let i = 0; i < 2; i++) { await choose("#topic", 0); await right(); }
   await finger("#back");
   check((await get("#score")).startsWith("History "), "back: " + await get("#score"));
   await shot("9-history");
@@ -193,29 +311,19 @@ try {
   await finger("#main");
   check(!(await get("#score")).startsWith("History "), "and back to the quiz");
 
-  /* the widest words there are, on a small phone and other shapes */
-  await choose("#topic", 2);
-  await choose("#level", 3);
-  await choose("#mode", "ear");
-  for (const [name, w, h] of [["small phone", 320, 568], ["phone in Safari", 375, 553], ["on its side", 760, 390], ["on its side in Safari", 844, 340], ["tablet", 820, 1100], ["computer", 1280, 800]]) {
-    await size(w, h);
-    let widest = "";
-    for (let i = 0; i < 12; i++) { await choose("#topic", 2); const t = await get("#answers"); widest = t.length > widest.length ? t : widest; }
-    await fits(name + ", ear");
-    await shot(`a-${w}-ear`);
-    await choose("#mode", "quiz");
-    for (let i = 0; i < 60 && !(await seen("#build")); i++) await choose("#topic", 2);
-    await fits(name + ", a scale to play");
-    await shot(`a-${w}-scale`);
-    await choose("#mode", "ear");
+  } else {                                                         // where the first half leaves off
+    await finger("#modes .ear");
+    await run(`(() => { const s = document.querySelector("#volume"); s.value = 70; s.dispatchEvent(new Event("input")); s.dispatchEvent(new Event("change")); })()`);
+    for (const t of [0, 1]) { await choose("#topic", t); await right(); }
+    await choose("#sound", 1);
   }
-  await size(390, 760);
+  if (part === "quiz") break player;
 
   /* Explore */
   const look = (l) => run(`[...document.querySelectorAll('.key[data-look="${l}"]')].filter((k) => k.getClientRects().length).map((k) => k.dataset.note).join(" ")`);
   const all = (sel) => run(`[...document.querySelectorAll(${JSON.stringify(sel)})].map((e) => e.textContent).join(" ")`);
-  await choose("#mode", "explore");
-  check((await get("#title")) === "C" && (await look("root")) === "60 72" && (await look("tone")) === "64 67", "Explore: C major, on the piano too");
+  await mode("explore");
+  check((await get("#title")) === "C" && (await look("root")) === "60 72" && (await look("tone")) === "64 67" && (await kept("#key")) === "C major", "Explore: C major, on the piano too");
   await finger("#main");
   check((await get("#title")) === "C/E" && (await get("#line")) === "1ST INVERSION", "Explore: inverted");
   check(await loud(600) > 0.02, "Explore: heard");
@@ -224,26 +332,84 @@ try {
   await finger("#back"); await finger("#back");
   check((await run(`document.querySelector("#kind").value[0]`)) === "1" && !(await seen("#main")), "Explore: and round to the last scale");
 
+  await choose("#key", "-3 1");
+  check((await get("#title")).startsWith("C") && (await kept("#key")) === "C minor", "Explore: in C minor");
+  await choose("#key", "0 0");
+
+  /* Learn: the pages, a tune that lights the piano, the questions, learned */
+  await mode("learn");
+  check((await get("#title")) === "C MAJOR (IONIAN)" && (await all("#lines")).length > 40, "Learn: the first lesson");
+  await shot("d-learn-what");
+  await finger("#main");
+  check((await get("#name")) === "THE SCALE" && (await run(`document.querySelectorAll("#degrees .note").length`)) === 7, "Learn: the scale");
+  await finger("#forward");
+  await finger("#hear");
+  check(await until(`document.querySelectorAll(".key.playing").length > 0`, 2000) && await loud(300) > .02, "Learn: the tune lights the piano");
+  await fits("Learn, a tune");
+  await shot("d-learn-tune");
+  await finger("#main"); await finger("#main");
+  check((await get("#main")) === "Start", "Learn: the last page");
+  await finger("#main");
+  for (let i = 0; i < 5 && !(await seen("#won")); i++) await right();
+  check(await seen("#won") && (await get("#won-score")) === "LEARNED", "Learn: learned, " + await get("#pun"));
+  await fits("Learn, learned");
+  await shot("d-learn-won");
+  await finger("#main");
+  check((await run(`document.querySelector("#lesson").selectedIndex`)) === 1 && (await run(`document.querySelector("#lesson").options[0].textContent[0]`)) === "✓", "Learn: ticked, and on to the next");
+
+  await choose("#sound", 1);
+  /* a set to its end: the celebration stays, and starts over when it is asked to */
+  await mode("quiz");
+  await choose("#level", 1);
+  await choose("#topic", 3);
+  for (let i = 0; i < 30 && !(await seen("#won")); i++) await right();
+  check(await seen("#won") && /^KEY SIGNATURES, LEVEL 1$/.test(await get("#won-what")) && (await get("#main")) === "Start over", `celebrated: ${await get("#pun")} ${await get("#won-score")}`);
+  check((await get("#said")).includes("DONE"), "and said: " + await get("#said"));
+  await fits("a celebration");
+  await shot("e-won");
+  for (const [w, h] of [[320, 568], [844, 340], [1280, 800]]) { await size(w, h); await fits(`a celebration, ${w} x ${h}`); await shot(`e-won-${w}`); }
+  await size(390, 760);
+  await sleep(2000);
+  check(await seen("#won"), "it waits");
+  await finger("#harder");
+  check(!(await seen("#won")) && (await run(`document.querySelector("#level").value`)) === "2", "on to level 2");
+
+  /* Settings: the same rows as on the FM-1 */
+  await mode("settings");
+  check((await run(`document.querySelectorAll(".setting").length`)) === 10 && (await get(".setting .value")) === "2", "Settings: the rows");
+  await finger(".setting:nth-child(3) .value");
+  check((await get(".setting:nth-child(3) .value")) === "My key", "Settings: the quiz in my key");
+  await finger(".setting:nth-child(3) .value");
+  await choose("#topic", -1);
+
   /* Circle */
-  await choose("#mode", "circle");
-  check((await get("#key")) === "C MAJOR" && (await all("#chords span")) === "C Dm Em F G Am Bdim", "Circle: C major and its chords");
+  await mode("circle");
+  check((await kept("#key")) === "C major" && (await all("#chords span")) === "C Dm Em F G Am Bdim", "Circle: C major and its chords");
   await finger("#ring g:nth-of-type(3)");
-  check((await get("#key")) === "D MAJOR" && (await get("#ring .sign")) === "2#", "Circle: a tap on D");
+  check((await kept("#key")) === "D major" && (await get("#ring .sign")) === "2#", "Circle: a tap on D");
   check(await loud(600) > 0.02, "Circle: heard");
   await finger("#chords button:nth-child(5)");
   check((await look("root")) === "69" && (await look("tone")) === "61 64", "Circle: its V, on the piano");
   await finger("#back"); await finger("#back"); await finger("#back");
-  check((await get("#key")) === "F MAJOR", "Circle: three 5ths down");
+  check((await kept("#key")) === "F major", "Circle: three 5ths down");
+  await finger("#relative");
+  check((await kept("#key")) === "D minor" && (await all("#chords span")) === "Dm Edim F Gm Am A Bb C C#dim", "Circle: its relative minor: " + await all("#chords span"));
+  await finger("#ring g:nth-of-type(13)");
+  check((await kept("#key")) === "A minor", "Circle: a tap on Am");
+  await finger("#parallel");
+  check((await kept("#key")) === "A major", "Circle: parallel");
+  await finger("#ring g:nth-of-type(1)");
 
   /* Identify */
-  await choose("#mode", "identify");
+  await mode("identify");
   check(!(await seen("#main")) && (await run(`document.querySelector("#hear").disabled`)), "Identify: nothing yet");
+  await shot("f-ident-empty");
   for (const n of [60, 64, 67, 69]) await finger(`[data-note="${n}"]`);
   check((await get("#title")) === "C6" && (await get("#line")) === "ALSO Am7", "Identify: C6, or Am7");
   await finger(`[data-note="69"]`);
   check((await get("#title")) === "C", "Identify: a second tap takes a note away");
   await finger("#main");
-  check((await get("#title")) === "PLAY SOME NOTES", "Identify: cleared");
+  check((await get("#title")) === "HOLD SOME NOTES", "Identify: cleared");
   for (const n of [62, 65, 69]) await run(`midi(0x90, ${n}, 100)`);
   for (const n of [62, 65, 69]) await run(`midi(0x80, ${n}, 0)`);
   check((await get("#title")) === "Dm", "Identify: from a MIDI keyboard, and it stays: " + await get("#title"));
@@ -251,42 +417,29 @@ try {
   check((await get("#title")) === "C" && (await get("#name")) === "ONE NOTE", "Identify: then a new one");
 
   /* Progress */
-  await choose("#mode", "progress");
+  await mode("progress");
   check((await run(`document.querySelectorAll(".total").length`)) === 6 && (await run(`document.querySelectorAll(".total:not(.none)").length`)) > 1 && !(await seen("#piano")), "Progress: six topics, some begun");
 
-  /* their widest, in each shape */
-  for (const [name, w, h] of [["phone", 390, 760], ["small phone", 320, 568], ["phone in Safari", 375, 553], ["on its side", 760, 390], ["on its side in Safari", 844, 340], ["tablet", 820, 1100], ["computer", 1280, 800]]) {
-    await size(w, h);
-    await choose("#mode", "explore");
-    const widest = await run(`(() => { const k = document.querySelector("#kind"), r = document.querySelector("#root"); let most = 0, at = [0, 0];
-      for (let i = 0; i < r.options.length; i++) for (let j = 0; j < k.options.length; j++) { r.selectedIndex = i; k.selectedIndex = j; r.dispatchEvent(new Event("change"));
-        const n = document.querySelector("#degrees").textContent.length * 100 + document.querySelector("#name").textContent.length + document.querySelector("#title").textContent.length; if (n > most) { most = n; at = [i, j]; } }
-      r.selectedIndex = at[0]; k.selectedIndex = at[1]; r.dispatchEvent(new Event("change")); return document.querySelector("#title").textContent; })()`);
-    await fits(`${name}, Explore ${widest}`);
-    await shot(`c-${w}-explore`);
-    await choose("#mode", "circle");
-    await run(`document.querySelectorAll("#ring g")[6].dispatchEvent(new Event("click"))`);
-    await fits(`${name}, Circle`);
-    await shot(`c-${w}-circle`);
-    await choose("#mode", "identify");
-    await finger("#main").catch(() => {});
-    for (const n of [61, 65, 68, 70]) await finger(`[data-note="${n}"]`);
-    await fits(`${name}, Identify ${await get("#title")}`);
-    await shot(`c-${w}-identify`);
-    await choose("#mode", "progress");
-    await fits(`${name}, Progress`);
-    await shot(`c-${w}-progress`);
-  }
   await size(390, 760);
-  await choose("#mode", "quiz");
+  await mode("quiz");
 
   /* what was done is still there next time */
   const before = await run(`localStorage.getItem("wolf-fifths-app")`);
   await send("Page.reload");
   await until(`!!document.querySelector("#modes .quiz")`);
   await finger("#modes .quiz");
-  check(await run(`document.querySelector("#level").value === "3" && document.querySelector("#sound").value === "1"`), "level and sound are kept");
+  check(await run(`document.querySelector("#level").value === "2" && document.querySelector("#sound").value === "1" && document.querySelector("#volume").value === "70"`), "level, sound and volume are kept");
   check(JSON.parse(before).progress === await run(`JSON.parse(localStorage.getItem("wolf-fifths-app")).progress`), "progress is kept");
+  /* what the page saved up to build 10 */
+  await run(`localStorage.setItem("wolf-fifths-app", JSON.stringify({ progress: btoa(String.fromCharCode(1, 0, 0, 0, ...new Array(${4 + 288 - 4}).fill(0), 9, ...new Array(27).fill(0))), level: 3, topic: 1, sound: 4 }))`);
+  await send("Page.reload");
+  await until(`!!document.querySelector("#modes .progress")`);
+  await finger("#modes .quiz");
+  check(await run(`document.querySelector("#level").value === "3" && document.querySelector("#sound").value === "4" && document.querySelector("#topic").value === "1"`), "an older version's settings are kept");
+  await mode("progress");
+  check((await run(`document.querySelectorAll(".total:not(.none)").length`)) === 1, "and its progress");
+  await mode("quiz");
+  await finger(".tab.ear"); await finger(".answer"); await mode("quiz");
   /* installed, and without a network */
   const manifest = await send("Page.getAppManifest");
   const cannot = (await send("Page.getInstallabilityErrors")).installabilityErrors.map((e) => e.errorId).filter((e) => e !== "in-incognito");
@@ -312,9 +465,10 @@ try {
   await send("Page.reload");
   check(await until(`document.querySelector("#menu > p:last-child")?.textContent === "A new version" && !!document.querySelector("#modes .quiz")`), "then it is the new one");
   await finger("#modes .quiz");
+  await mode("ear"); await choose("#topic", 0); await finger(".answer"); await choose("#topic", 1); await finger(".answer");
 
   /* starting over, asked first */
-  await choose("#mode", "progress");
+  await mode("progress");
   await run("window.confirm = () => false");
   await finger("#forget");
   check((await run(`document.querySelectorAll(".total:not(.none)").length`)) > 1, "Start over asks, and No keeps it all");
@@ -333,7 +487,15 @@ try {
     await finger(title);
     check(await until(`location.pathname === "/" && document.readyState === "complete"`), page + " title goes to the first page");
   }
-  await shot("b-site");
+  for (const [w, h] of [[390, 760], [1280, 800], [320, 568]]) {
+    await size(w, h);
+    await run(`(async () => { for (const i of document.images) i.loading = "eager"; await Promise.all([...document.images].map((i) => i.decode())); })()`);
+    check(await run(`document.documentElement.scrollWidth <= innerWidth && [...document.images].every((i) => i.naturalWidth && i.hasAttribute("alt"))`), `the first page, ${w} wide: its pictures are there, and it fits`);
+    await shot(`b-site-${w}`);
+  }
+  const shared = await run(`document.querySelector('meta[property="og:image"]').content`);
+  check(existsSync(join(site, shared.split("/wolf-fifths/")[1])), "and the picture for where it is shared");
+  }
   check(!errors.length, "no errors in the page" + (errors.length ? ": " + errors.join("\n") : ""));
   check(!missing.length, "no missing files" + (missing.length ? ": " + missing : ""));
 } catch (e) { fails++; console.log("  FAIL", e.message); }

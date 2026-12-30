@@ -6,6 +6,8 @@
 
 #define APP_NAME "WOLF FIFTHS"
 #define APP_SPLASH_RGB RGB(255, 176, 64)
+#define APP_SPLASH                       /* the paw, instead of the name alone */
+#define APP_OVERLOAD                     /* let a note go rather than stutter */
 #define APP_BLOCK 256u
 #define APP_TOUCH                        /* velocity from the keys */
 
@@ -17,6 +19,8 @@ void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
 void app_panic(void);
 void app_ui_init(void);
+void app_splash(void);
+void app_overload(void);
 void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);

@@ -34,8 +34,61 @@ static void play_right(void)
     else for (i = 0; i < 12; i++) if (f.q.mask >> i & 1u) flow_note(&f, 60 + i, now);
 }
 
+static void answer(int ok)
+{
+    if (f.q.answer == A_CHOICE) flow_pick(&f, (f.q.right + !ok) % 4, now);
+    else if (ok) play_right();
+    else { flow_note(&f, wrong_note(), now); flow_reveal(&f, now); }
+    flow_enter(&f, now += 7);
+}
+/* a whole set: nothing answered right comes back, everything missed does, and the end is the end */
+static void whole_set(int ear, int level, int drill, int in_key, int lesson)
+{
+    static uint8_t right[T_N][ITEMS_MAX][64];
+    static struct { int t, i, v; unsigned at; } miss[4000];
+    unsigned asked = 0, missed = 0, j, all = 0;
+    char what[80];
+    snprintf(what, sizeof what, "ear %d level %d topic %d key %d lesson %d", ear, level, drill, in_key, lesson);
+    progress_reset(&prog); flow_init(&f, &prog);
+    memset(right, 0, sizeof right);
+    f.level = (uint8_t)level; f.topics = 63; f.rng = (uint32_t)(level * 77 + drill + 5); f.drill = (int8_t)drill;
+    f.in_key = (uint8_t)in_key; f.key = key_make(-3, 1); f.lesson = (int8_t)lesson; f.goal = lesson >= 0 ? 4 : 0;
+    now = 1000;
+    flow_start(&f, ear, now);
+    while (asked < 9000) {
+        uint8_t *r = &right[f.q.topic][f.q.item][f.q.variant];
+        int ok = asked % 5 != 2;
+        if (f.won == WON_TOPIC) { CHECK(drill < 0 && lesson < 0 && f.won_topic >= 0, "%s: a topic", what); flow_enter(&f, now += 7); continue; }
+        if (f.won) break;
+        CHECK(f.live && !*r, "%s: asked again after a right answer: %s", what, f.q.prompt[0]);
+        for (j = 0; j < missed; j++) if (miss[j].t == f.q.topic && miss[j].i == f.q.item && miss[j].v == f.q.variant && miss[j].at) {
+            CHECK(asked - miss[j].at >= AGAIN_AFTER || quiz_left(&(ask_t){(uint8_t)(drill < 0 ? 63 : 1 << drill), f.level, f.ear, f.in_key, f.key, f.lesson}, &f.asked, drill < 0 ? 63u : 1u << drill, 0) <= (int)AGAIN_AFTER,
+                  "%s: a miss came back at once", what);
+            miss[j].at = 0; }
+        if (ok) *r = 1, all++;
+        else { miss[missed].t = f.q.topic; miss[missed].i = f.q.item; miss[missed].v = f.q.variant; miss[missed++].at = asked + (asked == 0); }
+        answer(ok);
+        asked++;
+    }
+    CHECK(f.won == WON_ALL && !f.live && f.pun < 8, "%s: finished after %u", what, asked);
+    CHECK(all == (unsigned)f.won_n && f.done == asked && f.right == all, "%s: %u right of %d", what, all, f.won_n);
+    if (lesson < 0) for (j = 0; j < missed; j++) CHECK(!miss[j].at, "%s: a miss never came back", what);
+    took();
+    flow_tick(&f, now += 600000, 0);
+    CHECK(f.won == WON_ALL && !took(), "%s: it doesn't start over by itself", what);
+    flow_history(&f, -1, now); CHECK(!f.won && f.state != QS_ASK, "%s: the history is still there", what);
+    flow_history(&f, 1, now); CHECK(f.won == WON_ALL, "%s: and back", what);
+    flow_enter(&f, now += 7);
+    CHECK(f.live && !f.won && !f.done && f.hist_n == 1 && took() & FLOW_ASK, "%s: over again", what);
+}
+
 int main(void)
 {
+    for (int lv = 1; lv <= 3; lv++) for (int d = -1; d < T_N; d++) for (int k = 0; k < 2; k++) {
+        whole_set(0, lv, d, k, -1);
+        if (d <= T_SCALE) whole_set(1, lv, d, k, -1);
+    }
+    whole_set(0, 1, -1, 0, 4);
     question_t was;
     unsigned o, i;
 
@@ -124,6 +177,7 @@ int main(void)
     flow_note(&f, wrong_note(), now);
     flow_new(&f, now += 7);
     CHECK(f.hist_n == i + 1 && flow_answered(&f) == i, "left after a slip: kept");
+    f.level = 3;
 
     /* the history holds 31 answered ones and the one being asked */
     for (i = 0; i < 100; i++) {

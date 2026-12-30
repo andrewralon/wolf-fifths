@@ -330,7 +330,7 @@ wait 60
 expect done 60
 expect right 48
 expect best 4
-tap ARP
+go EAR
 wait 60
 answer right
 wait 60
@@ -535,7 +535,7 @@ wait 60
 expect done 40
 expect right 30
 expect seen 100
-tap HOME
+go EXPLORE
 wait 3000
 expect voices 0
 # progress saves itself on leaving
@@ -586,7 +586,7 @@ key 18 down
 wait 7
 key 19 down
 wait 7
-tap HOME
+go EXPLORE
 key 0 up
 key 1 up
 key 2 up

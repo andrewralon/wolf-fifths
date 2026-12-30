@@ -11,11 +11,23 @@ extern const char *const INVERSION[5];
 int root_midi(note_t r);                            /* in F3..E4, so a chord fits above it on the FM-1's keys */
 int voicing(const shape_t *s, note_t root, int inv, uint8_t m[TH_MAX]);        /* MIDI notes; returns how many */
 int example(const shape_t *s, note_t root, int inv, int scale, uint8_t m[TH_MAX + 1]);   /* upwards; a scale to its octave */
+/* notes to play, with their times in milliseconds: the same on everything */
+#define PLAY_MAX 48
+typedef struct { uint8_t note; uint16_t at, len; } sound_t;
+int play_line(const uint8_t *m, int n, int step, int together, sound_t out[PLAY_MAX]);   /* one by one, and then together */
+int play_shape(const shape_t *s, note_t root, int inv, int scale, sound_t out[PLAY_MAX]);
+#define PLAY_HELD 190                               /* the step for held notes */
 void scale_steps(const shape_t *s, char out[40]);   /* "W W H W W W H" */
 void chord_label(const shape_t *s, note_t root, int inv, char out[24]);        /* "Dmaj7/F#" */
 
 note_t circle_key(int key, int place);              /* what is at a place (C 0, G 1 .. 11), beside the key as it spells it */
 int circle_wrap(int key);                           /* past C# or Cb the circle closes: G# is Ab, Fb is E */
+mkey_t key_fifth(mkey_t k, int e);                  /* e 5ths on, around the circle */
+mkey_t key_up(mkey_t k, int e);                     /* e on by pitch, through the keys there are */
+void key_about(mkey_t k, char out[24]);             /* "3 FLATS" */
+
+typedef struct { int8_t chord, inversion; note_t root; char title[40], name[32], line[40]; } heard_t;     /* chord: -1 none */
+void notes_name(const uint8_t *m, int n, heard_t *h);   /* what up to 8 notes are, from the lowest, in words */
 
 note_t plain_note(int midi);                        /* a note with nothing around it to spell it by */
 const char *interval_between(int semitones);
