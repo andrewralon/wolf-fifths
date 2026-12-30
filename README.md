@@ -9,7 +9,7 @@ FM-1, or the web app, which has the same modes laid out for a phone or a compute
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
-**Status: test build 10.** Builds 1 and 5 to 9 have been run on an FM-1. Builds 2, 3, 4 and 10 have only been checked in
+**Status: test build 10.** Builds 1 and 5 to 10 have been run on an FM-1. Builds 2, 3 and 4 have only been checked in
 the simulator.
 
 ## Modes
