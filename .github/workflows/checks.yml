@@ -21,6 +21,7 @@ jobs:
           submodules: recursive
       - name: Python and Pillow, pinned by fm1-base
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libfribidi0    # for the fonts
           base/tools/setup_toolchain.sh --only uv
           base/tools/setup_toolchain.sh --only python
           echo "$PWD/base/.venv/bin" >> "$GITHUB_PATH"
@@ -47,6 +48,7 @@ jobs:
           submodules: recursive
       - name: The tools, pinned by fm1-base
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libfribidi0    # for the fonts
           base/tools/setup_toolchain.sh --only uv
           base/tools/setup_toolchain.sh --only python,zig,fm1-reader
           echo "$PWD/base/.venv/bin" >> "$GITHUB_PATH"
