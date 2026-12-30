@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """For tools/make_pictures.sh: make_social.py FROM TO. Packs the pictures small, and draws social.png, 1280 x 640: what is
-shown where the link is shared, and on GitHub (Settings, Social preview: that one is uploaded by hand)."""
+shown where the link is shared, and on GitHub (Settings, Social preview: that one is uploaded by hand, from its copy, art/github-social.png)."""
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -35,3 +36,4 @@ chrome = os.environ.get("CHROME") or next(p for p in ("/Applications/Google Chro
 subprocess.run([chrome, "--headless=new", "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=1280,640", f"--screenshot={source / 'social-raw.png'}", page.as_uri()],
                check=True, stderr=subprocess.DEVNULL)
 pack(Image.open(source / "social-raw.png").crop((0, 0, 1280, 640)), "social.png")
+shutil.copyfile(to / "social.png", ROOT / "art/github-social.png")
