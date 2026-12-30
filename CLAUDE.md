@@ -21,7 +21,10 @@ The web app (`base/tools/setup_toolchain.sh` has its Zig and Node):
     tools/build_web.sh                            # platforms/web/build/app/
     base/.toolchain/node/bin/node platforms/web/tests/core_test.mjs
     tools/build_site.sh SITE                      # the whole website; needs the firmware's browser version too
-    base/.toolchain/node/bin/node platforms/web/tests/browser_test.mjs SITE PICTURES     # in Chrome, as a phone
+    base/.toolchain/node/bin/node platforms/web/tests/browser_test.mjs SITE PICTURES     # in Chrome, as a phone; a third
+                                                  # word quiz, modes or shapes runs one part, and the parts can run at once
+    tools/make_pictures.sh SITE                   # the front page's and README.md's pictures; after a change to the screens
+    base/.venv/bin/python tools/make_art.py       # the logo, icons and platforms/fm1/paw.h, after a change to the drawing
 
 `.github/workflows/checks.yml` runs all of this on every push, and publishes the website from `main`. If the website
 serves something new, add its licence to `platforms/fm1/site/index.html`.
@@ -29,28 +32,41 @@ serves something new, add its licence to `platforms/fm1/site/index.html`.
 The three builds write to `platforms/fm1/build/` (`wolf-fifths.fwsc`, `emu/`, `host/`) and share its `gen/`: never run two at
 once in one folder.
 
+## One source for every version
+
+A change must reach every version of the app, on whatever it runs. So what it says, asks, plays and offers is written
+once, in `src/`: words, lists, their order, colours, lessons, timings, settings, what a button's action means. A
+platform draws that and passes on the player's input, and has no copy of it. `tests/one_source.py` looks for copies.
+Before you write a text or a rule in `platforms/`, ask whether the other platform needs it too.
+
 ## Code
 
-- `src/core/` (theory, quiz, flow) is portable C without platform code. `src/synth/` has the sounds. `platforms/fm1/` is the
+- `src/core/` is portable C without platform code: `theory` (notes, chords, scales, keys), `study` (what the study modes
+  show and play), `quiz` (questions), `flow` (the course of a quiz), `common` (modes, colours, words), `learn` (lessons),
+  `settings` (after the synth, whose sounds it lists). `src/synth/` has the sounds. `platforms/fm1/` is the
   FM-1 app, `platforms/web/` the web app.
 - `platforms/web/core.c` is the web app's C: the page and the audio worklet each run a copy. The page draws from
   `quiz_view()`'s JSON, the type `View` in `src/core.ts`: change both together. No npm packages, no framework.
-- In `platforms/web/src/`, `main.ts` has the menu, the piano and the saved data. Each mode is a `Panel` (`page.ts`):
-  Quiz and Ear in `quiz.ts`, the rest in `study.ts`. What the study modes say comes from `src/core/study.c`.
+- In `platforms/web/src/`, `main.ts` has the menu, the tabs, the key, the volume, the piano and the saved data. Each mode
+  is a `Panel` (`page.ts`): Quiz and Ear in `quiz.ts`, the rest in `study.ts`. `app_info()`'s JSON has every list and colour.
 - The web app opens offline: `src/sw.ts` keeps its files, listed and versioned by `tools/build_web.sh`.
-- `platforms/fm1/app.c` includes `theory.c`, `quiz.c`, `flow.c` and `synth.c`: one compilation unit, so order matters
-  and names are shared.
+- `platforms/fm1/app.c` includes the core and `synth.c`: one compilation unit with the platform, so order matters and names
+  are shared, also with the simulator's own (`base/host/`).
 - `flow.c` is the course of a quiz: score, history, when to move on. It gets the time and the player's actions, and
-  leaves what to do in `out`. After every call to it, the app calls `q_do()`. After changing the level or the topics,
-  call `quiz_settings()`.
+  leaves what to do in `out`. After every call to it, the app calls `q_do()`. After changing a setting or the key,
+  call `set_changed()`.
 - Notes are positions on the line of fifths (C = 0, G = 1, F = -1). Spelling is addition: never go through MIDI
   numbers to name a note.
 - `synth_render` runs in the audio interrupt. No allocation, no waiting, no 64-bit division. The main loop talks to it
   only through the event queue (`synth_on`, `synth_off`).
 - Buttons are handled in `pressed()`, knobs in `turned()`, drawing in `draw()` and one function per mode. The help
   pages are the `HELP` table: change it whenever a control changes.
-- New sounds go at the end of `SOUND_NAME`, its enum and the `SOUND` table. Saved settings store the index.
+- New sounds go at the end of `SOUND_NAME`, its enum and the `SOUND` table, and anywhere in `SOUND_ORDER`, the order they
+  are shown in. Saved settings store the index.
+- A key is a tonic and major or minor (`mkey_t`). The chord on a minor key's 5th is asked for as V, major.
 - Saved data: `OBJ_SETTINGS`, `OBJ_PANEL` (the platform's), `OBJ_PROGRESS`. Never renumber them or move their offsets.
+  When their size changes, convert the old one in `settings_load()` or `progress_load()`: nobody loses progress. The web
+  app saves the same bytes.
 
 ## Rules
 
@@ -61,6 +77,9 @@ once in one folder.
 - Look at the screenshots after a drawing change. Text that runs off the screen fails no test.
 - Four-choice answers use colour and a checkmark, not words such as CORRECT. That was tried and removed.
 - Keep on-screen text short.
+- EDIT, GLO, HOME, SAVE, ARP and SEQ on the FM-1 do the same in every mode. Menus and documentation follow the order of
+  `MODES` and of the panel.
+- A tune in a lesson must be free to use: traditional and checked against a score, or our own.
 
 ## Making a build
 

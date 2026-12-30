@@ -2,6 +2,32 @@
 
 Each build is tagged, and its commit is the source it was built from.
 
+## Test build 11 (`build-11`)
+
+For the FM-1 and the web app alike. Saved settings and progress from earlier builds carry over.
+
+- **Minor keys.** Circle shows them and their chords. The quiz asks for minor key signatures and chords in minor keys
+  from level 2 on.
+- **One key for every mode**, always shown at the top right, and saved. Quiz questions can stay in it.
+- **Learn**, a new mode: a lesson for each of the 14 scales, with a tune and a few questions.
+- **A quiz set ends.** What was answered right isn't asked again, what was missed comes back, and a finished set is celebrated.
+- **New sounds.** All of them are better, the piano most of all. It comes first and is the default. A sound you had chosen stays.
+- **A logo**: a wolf's paw whose toes are piano keys.
+- Settings save themselves.
+
+On the FM-1:
+
+- **The buttons are new.** HOME opens a menu of all modes. EDIT (enter), GLO (key), HOME (menu and back), SAVE, ARP (help) and
+  SEQ (quiz) do the same everywhere.
+- The bottom row names the main action first, and always the way out and the help.
+
+In the web app:
+
+- The modes are a row of tabs, and there is a Settings page with the same settings as the FM-1.
+- Volume and mute. The keys light up as an example plays.
+
+The website has a new front page, with pictures.
+
 ## Test build 10 (`build-10`)
 
 The theory was checked against [Open Music Theory](https://viva.pressbooks.pub/openmusictheory/). The chords, scales,

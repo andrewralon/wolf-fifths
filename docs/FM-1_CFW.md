@@ -117,7 +117,7 @@ from one release to the next, or people lose their settings. The most an object 
 ### Memory
 
 `tools/build.py` prints the use of each region. Without Bluetooth, an app has 98,304 bytes of ordinary RAM and a
-344,064-byte pool for big buffers (mark those `PLAT_POOL`). Wolf Fifths uses 36,084 and 102,152.
+344,064-byte pool for big buffers (mark those `PLAT_POOL`). Wolf Fifths uses 39,892 and 214,256.
 
 ## Test without the FM-1
 

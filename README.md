@@ -4,47 +4,72 @@ Wolf Fifths is custom firmware that turns the [M-VAVE FM-1](https://www.m-vave.c
 It teaches and quizzes chords and the notes in them, scales and modes, intervals, key signatures, chords in keys and
 the circle of fifths, on the screen, on the keys and by ear.
 
-[Try it in the browser](https://andrewralon.github.io/wolf-fifths/), without an FM-1: the firmware in a simulated
-FM-1, or the web app, which has the same modes laid out for a phone or a computer.
+**[Open it in the browser](https://andrewralon.github.io/wolf-fifths/)**, without an FM-1: the web app, laid out for a phone
+or a computer, or the firmware in a simulated FM-1. Both have the same modes, questions and sounds.
+
+<p>
+<img src="platforms/fm1/site/pictures/fm1-learn.png" width="240" height="240" alt="Learn: the notes of C Dorian">
+<img src="platforms/fm1/site/pictures/fm1-circle.png" width="240" height="240" alt="Circle: A minor and its chords">
+<img src="platforms/fm1/site/pictures/fm1-won.png" width="240" height="240" alt="Quiz: a finished set">
+</p>
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
-**Status: test build 10.** Builds 1 and 5 to 10 have been run on an FM-1. Builds 2, 3 and 4 have only been checked in
-the simulator.
+**Status: test build 11.** It has only been checked in the simulator. Builds 1 and 5 to 10 have been run on an FM-1.
 
 ## Modes
 
-In the order of the help pages on the FM-1:
+HOME opens the menu: turn SELECT, and EDIT opens the mode. HOME again goes back to where you were.
 
-| Button | Mode | What it does |
-| --- | --- | --- |
-| HOME | Explore | K1 root, K2 (or SEL) chord or scale, K3 (or SELECT) shape, K4 inversion, PLAY to hear it |
-| GLO | Circle | K1 (or SELECT) turns the circle of fifths, K2 (or SEL) picks a chord of the key, PLAY to hear it |
-| SEQ, ARP | Quiz & Ear | SEQ: play the answer on the keys, or choose one of four. ARP: choose one of four by ear |
-| FX | Identify | Hold notes, or send them over MIDI, and it names them. PLAY to hear them, REC to clear |
-| ENV | Progress | Accuracy by topic, streak, what to review. Hold REC two seconds to start over |
-| EDIT | Settings | SELECT a row, K1 (or SEL) changes it, SAVE keeps it |
+| Mode | What it does |
+| --- | --- |
+| Explore | Any chord or scale, its notes on the keys, and how it sounds |
+| Learn | A lesson for each scale: what it is, its notes, a tune, how to remember it, and four questions |
+| Circle | The circle of fifths, major and minor, with the chords of each key |
+| Quiz | Play the answer on the keys, or choose one of four |
+| Ear | Name the interval, chord or scale you hear |
+| Identify | Hold notes, or send them over MIDI, and it names them |
+| Progress | Accuracy by topic, streak, what to review |
+| Settings | Level, sound, quiz keys, hints, topics |
 
-LFO opens the help page of the mode you are in. A knob turns to the other pages, and any button closes it.
+**The key** is the same in every mode, major or minor, and is shown at the top right. Quiz questions are in random keys, or
+stay in yours: Settings, QUIZ KEYS. In a minor key the chord on the 5th note is asked for as V, major. Circle also shows
+the minor v.
 
-In Quiz & Ear the buttons change, and HOME comes first to reach the other modes:
+**A quiz set ends.** What you answer right isn't asked again until you leave. What you miss comes back after a few
+others. When a topic is done, it says so, and EDIT starts over.
+
+Settings and progress save themselves.
+
+## Controls
+
+In the order of the panel. These are the same everywhere:
 
 | Control | What it does |
 | --- | --- |
-| FX, SEL, ENV, LFO | Answer 1, 2, 3, 4 |
-| K1 or SELECT | Choose an answer without sending it |
-| K2 | History: the last questions answered, with their answers |
-| K3 or ALGORITHM | Topic |
-| K4 | Level 1-3 |
-| EDIT | Enter; then the next question |
-| PLAY | Hear it again |
-| HOME | Explore, and from there the other modes |
-| REC | Show the answer: only on questions played on the keys, after a wrong note |
-| GLO | Help |
+| PRESETS | Sound: piano, electric piano, vibraphone, pluck, organ, strings, music box, flute, clarinet, brass, pad |
+| MASTER | Volume |
+| EDIT | Enter: open, answer, next |
+| GLO | The key: K1 turns it, FX relative, SEL parallel, K3 random or your key in the quiz |
+| HOME | The menu, and back |
+| SAVE | Save now |
+| ARP | Help for the mode you are in; a knob turns the pages, any button closes it |
+| SEQ | Quiz |
+| OCT-, OCT+ | Move the keys |
 
-Everywhere: PRESET changes the sound (electric piano, organ, pad, pluck, strings, brass, flute, piano, music box,
-vibraphone, clarinet), OCT- and OCT+ move the keys, MASTER is the volume. Scales are played upwards and home to the
-octave. MELODIC MINOR is its rising form, and BLUES is the minor blues scale. Questions you miss come back sooner. Quiz progress saves itself.
+The rest depends on the mode. The bottom row of the screen says what matters most.
+
+| Mode | Knobs | Buttons |
+| --- | --- | --- |
+| Explore | K1 root, which is the key; K2 chord or scale; K3 or SELECT shape; K4 inversion | FX chords, SEL scales, PLAY hear it |
+| Learn | K1 key, K3 lesson, SELECT page | EDIT next page, PLAY hear it |
+| Circle | K1 or SELECT the key, by fifths; K2 chord in the key | FX relative key, SEL parallel key, PLAY hear it |
+| Quiz & Ear | K1 or SELECT choose an answer, K2 history, K3 topic, K4 level 1-3 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
+| Identify | | PLAY hear them, REC clear |
+| Progress | | Hold REC two seconds to start over |
+| Settings | SELECT row, K1 change | EDIT change |
+
+Scales are played upwards and home to the octave. MELODIC MINOR is its rising form, and BLUES is the minor blues scale.
 
 ## Build
 
@@ -77,7 +102,7 @@ Custom firmware is at your own risk. This project isn't made or supported by M-V
 
     tests/run.sh
 
-It checks the theory engine (spelling, chords, scales, thousands of generated questions), the tuning and level of
+It checks that no platform has its own copy of what they share, the theory engine (spelling, chords, scales, thousands of generated questions), the tuning and level of
 every sound, and then runs the whole firmware in the simulator with the scripts in `platforms/fm1/tests/`. It needs a C
 compiler.
 
@@ -88,16 +113,22 @@ compiler.
 | `src/core/theory.c` | Notes, chords, scales, keys, naming a chord from its notes |
 | `src/core/quiz.c` | Making questions, checking answers, what to review |
 | `src/core/flow.c` | The course of a quiz: score, history, when to move on |
+| `src/core/common.c` | What every version shares: the modes, their order and colours, words, puns |
+| `src/core/settings.c` | The settings, and converting old ones |
+| `src/core/learn.c` | The lessons and their tunes |
+| `src/core/study.c` | What the study modes show and play |
 | `src/synth/synth.c` | The sounds |
 | `platforms/web/` | The web app: `core.c` around the same C, and its page in TypeScript |
 | `platforms/fm1/app.c` | Modes, controls, screen, saving |
 | `platforms/fm1/fm1.toml` | Build settings |
 | `platforms/fm1/tests/` | Scripts for the simulator |
+| `platforms/fm1/site/` | The website's front page and its pictures |
 | `tests/` | Tests of the theory, the quizzes and the sounds |
 | `tools/build_site.sh` | Puts the website together |
+| `tools/make_art.py`, `tools/make_pictures.sh` | The logo, and the pictures of the screens |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
-[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-9`.
+[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-11`.
 [docs/FM-1_CFW.md](docs/FM-1_CFW.md) explains how to make your own FM-1 firmware.
 
 At the tags up to `build-7`, `base` isn't a submodule yet: the tag only names fm1-base's commit, in `BASE_COMMIT`. To
