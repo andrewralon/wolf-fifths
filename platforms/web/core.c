@@ -244,7 +244,10 @@ const char *EXPORT(study_circle)(int key, int degree)
         c = key_triad(key, i, &r);
         chord_label(&CHORDS[c], r, 0, t);
         put(i ? ",{\"degree\":" : "{\"degree\":");
-        str(ROMAN[i]);
+        char d[12] = "";
+        PUT(d, ROMAN[i]);
+        PUT(d, roman_dim(i, 0));
+        str(d);
         put(",\"name\":");
         str(t);
         put("}");
@@ -276,8 +279,11 @@ const char *EXPORT(study_identify)(int n)
         head(b, CHORDS[r[0].chord].name, t);
         shape(&CHORDS[r[0].chord], r[0].root);
     } else {
+        note_t two[2];
         for (i = 0; i < n; i++) {
-            note_name(plain_note(held[i]), b);
+            if (n == 2)
+                interval_spell(held[0], held[1], two);
+            note_name(n == 2 ? two[i] : plain_note(held[i]), b);
             PUT(t, i ? " " : "");
             PUT(t, b);
         }

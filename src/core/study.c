@@ -74,9 +74,27 @@ note_t plain_note(int midi)
     static const int8_t PLAIN[12] = {0, 7, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5};
     return PLAIN[midi % 12];
 }
-const char *interval_between(int d)
+static int between(int d)
 {
     static const uint8_t BY[13] = {IV_P8, IV_m2, IV_M2, IV_m3, IV_M3, IV_P4, IV_d5, IV_P5, IV_m6, IV_M6, IV_m7, IV_M7, IV_P8};
-    int k = BY[d <= 12 ? d : d % 12];
+    return BY[d <= 12 ? d : d % 12];
+}
+const char *interval_between(int d)
+{
+    int k = between(d);
     return k == IV_d5 ? "TRITONE" : INTERVALS[k].name;
+}
+void interval_spell(int low, int high, note_t out[2])
+{
+    int k = between(high - low), tritone = k == IV_d5, f, best = 999;
+    for (k = tritone ? IV_A4 : k;; k = IV_d5) {     /* a tritone is either */
+        for (f = -7; f <= 10; f++) {                /* the fewest flats and sharps */
+            note_t a = (note_t)f, b = (note_t)(f + INTERVALS[k].fifths);
+            int x = note_acc(a), y = note_acc(b), cost = ((x < 0 ? -x : x) + (y < 0 ? -y : y)) * 16 + (f < 0 ? -f : f);
+            if (note_pc(a) == low % 12 && cost < best)
+                best = cost, out[0] = a, out[1] = b;
+        }
+        if (!tritone || k == IV_d5)
+            return;
+    }
 }

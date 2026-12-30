@@ -69,6 +69,56 @@ int main(void)
     S("A", "MINOR PENTATONIC", "A C D E G"); S("A", "BLUES", "A C D Eb E G"); S("C", "WHOLE TONE", "C D E F# G# Bb");
     S("C", "DIMINISHED (W-H)", "C D Eb F Gb Ab A B");
 
+    { /* the steps, as Open Music Theory gives them (viva.pressbooks.pub/openmusictheory: Major Scales, Minor Scales,
+       * Introduction to Diatonic Modes, Collections; its 3Hs is W+H here) */
+        static const char *const STEPS[][2] = {
+            {"MAJOR (IONIAN)", "W W H W W W H"}, {"MINOR (AEOLIAN)", "W H W W H W W"}, {"HARMONIC MINOR", "W H W W H W+H H"},
+            {"MELODIC MINOR", "W H W W W W H"}, {"DORIAN", "W H W W W H W"}, {"PHRYGIAN", "H W W W H W W"},
+            {"LYDIAN", "W W W H W W H"}, {"MIXOLYDIAN", "W W H W W H W"}, {"MAJOR PENTATONIC", "W W W+H W W+H"},
+            {"WHOLE TONE", "W W W W W W"}, {"DIMINISHED (W-H)", "W H W H W H W H"}};
+        for (i = 0; i < (int)(sizeof STEPS / sizeof STEPS[0]); i++) {
+            char o[40];
+            scale_steps(&SCALES[scale_find(STEPS[i][0])], o);
+            CHECK(!strcmp(o, STEPS[i][1]), "%s: %s", STEPS[i][0], o);
+        }
+    }
+    { /* two notes are spelled as the interval they are called */
+        static const struct { int low, high; const char *want, *is; } TWO[] = {
+            {60, 61, "C Db", "MINOR 2ND"}, {61, 65, "Db F", "MAJOR 3RD"}, {66, 69, "F# A", "MINOR 3RD"}, {60, 66, "C F#", "TRITONE"},
+            {65, 71, "F B", "TRITONE"}, {59, 65, "B F", "TRITONE"}, {64, 72, "E C", "MINOR 6TH"}, {63, 70, "Eb Bb", "PERFECT 5TH"}};
+        note_t w[2];
+        char o[16], b[8];
+        for (i = 0; i < (int)(sizeof TWO / sizeof TWO[0]); i++) {
+            interval_spell(TWO[i].low, TWO[i].high, w);
+            note_name(w[0], o); note_name(w[1], b); strcat(o, " "); strcat(o, b);
+            CHECK(!strcmp(o, TWO[i].want) && !strcmp(interval_between(TWO[i].high - TWO[i].low), TWO[i].is), "%s is %s", TWO[i].want, o);
+        }
+        for (i = 48; i < 72; i++) for (j = i + 1; j < 90; j++) {
+            static const int LETTERS[13] = {0, 1, 1, 2, 2, 3, 0, 4, 5, 5, 6, 6, 0};     /* a 3rd is two letters up, and so on */
+            int d = (j - i) % 12, up;
+            interval_spell(i, j, w);
+            up = (note_letter(w[1]) - note_letter(w[0]) + 7) % 7;
+            CHECK(note_pc(w[0]) == i % 12 && note_pc(w[1]) == j % 12 && (d == 6 ? up == 3 || up == 4 : up == LETTERS[d]), "%d %d", i, j);
+        }
+    }
+    { /* the 7th degree is diminished, and its 7th chord half diminished; a tritone by ear is neither a 4th nor a 5th */
+        progress_t p; question_t q; uint32_t rng = 9; char o[20]; int triad = 0, seventh = 0, heard = 0, seen_it = 0;
+        progress_reset(&p);
+        for (i = 0; i < 4000; i++) for (lv = 2; lv <= 3; lv++) {
+            quiz_next(&q, &p, 1u << T_DIATONIC, lv, 0, &rng);
+            if (q.item == 6) { int ok = !strncmp(q.prompt[0], lv == 3 ? "vii7b5 IN " : "vii dim IN ", lv == 3 ? 10 : 11); CHECK(ok, "%s", q.prompt[0]); lv == 3 ? seventh++ : triad++; }
+            else CHECK(!strstr(q.prompt[0], "dim") && !strstr(q.prompt[0], "b5") && !strstr(q.prompt[0], "77"), "%s", q.prompt[0]);
+            for (t = 0; t < 2; t++) {
+                quiz_next(&q, &p, 1u << T_INTERVAL, lv, t, &rng);
+                if (q.answer == A_PLAY || q.item != 7) continue;
+                CHECK(!strcmp(q.choice[q.right], t ? "TRITONE" : "DIMINISHED 5TH"), "%s", q.choice[q.right]); t ? heard++ : seen_it++;
+            }
+        }
+        CHECK(triad && seventh && heard && seen_it, "each was asked");
+        item_name(T_DIATONIC, 6, o); CHECK(!strcmp(o, "vii dim CHORD"), "%s", o);
+        item_name(T_DIATONIC, 4, o); CHECK(!strcmp(o, "V CHORD"), "%s", o);
+    }
+
     { /* keys */
         static const char *const SIG[15] = {"Bb Eb Ab Db Gb Cb Fb","Bb Eb Ab Db Gb Cb","Bb Eb Ab Db Gb","Bb Eb Ab Db","Bb Eb Ab","Bb Eb","Bb","","F#","F# C#","F# C# G#","F# C# G# D#","F# C# G# D# A#","F# C# G# D# A# E#","F# C# G# D# A# E# B#"};
         static const char *const MAJ[15] = {"Cb","Gb","Db","Ab","Eb","Bb","F","C","G","D","A","E","B","F#","C#"};

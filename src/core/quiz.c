@@ -158,6 +158,10 @@ static void add_choices(question_t *q, void (*name)(int, char *, const char *), 
     }
 }
 static void nm_interval(int i, char *d, const char *e) { cat(d, e, INTERVALS[IV_ITEMS[i]].name); }
+static void nm_heard(int i, char *d, const char *e)     /* by ear it could as well be an augmented 4th */
+{
+    cat(d, e, IV_ITEMS[i] == IV_d5 ? "TRITONE" : INTERVALS[IV_ITEMS[i]].name);
+}
 static void nm_chord(int i, char *d, const char *e) { cat(d, e, CHORDS[i].name); }
 static void nm_scale(int i, char *d, const char *e) { cat(d, e, SCALES[i].name); }
 static void nm_key(int i, char *d, const char *e)
@@ -236,7 +240,7 @@ int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, in
                 note_name((note_t)(q->root + iv->fifths), nm);
                 PUT(q->prompt[1], nm);
             }
-            add_choices(q, nm_interval, q->item, IV_ITEM_N, level, rng);
+            add_choices(q, ear ? nm_heard : nm_interval, q->item, IV_ITEM_N, level, rng);
         }
     } else if (t == T_CHORD || t == T_SCALE) {
         const shape_t *s = t == T_CHORD ? &CHORDS[q->item] : &SCALES[q->item];
@@ -247,7 +251,7 @@ int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, in
             PUT(q->prompt[0], nm);
             PUT(q->prompt[0], t == T_CHORD ? "" : " ");
             PUT(q->prompt[0], t == T_CHORD ? s->symbol : s->name);
-            PUT(q->prompt[1], t == T_CHORD ? s->name : "PLAY IT UPWARDS");
+            PUT(q->prompt[1], t == T_CHORD ? s->name : "PLAY IT IN ORDER");
             q->mask = shape_mask(s, q->root);
             if (t == T_SCALE) {                  /* in order, and home to the octave */
                 q->ordered = 1;
@@ -314,7 +318,8 @@ int quiz_next(question_t *q, const progress_t *p, uint32_t topics, int level, in
         sound_shape(q, &CHORDS[c]);
         note_name((note_t)tonic, nm);
         PUT(q->prompt[0], ROMAN[q->item]);
-        if (level == 3)
+        PUT(q->prompt[0], roman_dim(q->item, level == 3));
+        if (level == 3 && q->item != 6)
             PUT(q->prompt[0], "7");
         PUT(q->prompt[0], " IN ");
         PUT(q->prompt[0], nm);
@@ -370,7 +375,7 @@ void item_name(int t, int i, char *o)
     if (t == T_INTERVAL) nm_interval(i, o, e);
     else if (t == T_CHORD) nm_chord(i, o, e);
     else if (t == T_SCALE) nm_scale(i, o, e);
-    else if (t == T_DIATONIC) { cat(o, e, ROMAN[i]); cat(o, e, " CHORD"); }
+    else if (t == T_DIATONIC) { cat(o, e, ROMAN[i]); cat(o, e, roman_dim(i, 0)); cat(o, e, " CHORD"); }
     else { nm_key(i, o, e); cat(o, e, t == T_KEYSIG ? " SIG" : " CIRCLE"); }
 }
 

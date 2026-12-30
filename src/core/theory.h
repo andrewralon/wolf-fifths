@@ -41,6 +41,7 @@ note_t key_degree(int fifths, int deg);             /* 0..6 of the major key */
 int key_triad(int fifths, int deg, note_t *root);   /* the diatonic triad on it: a CHORDS index */
 int key_seventh(int fifths, int deg, note_t *root);
 extern const char *const ROMAN[7];                  /* I ii iii IV V vi vii */
+const char *roman_dim(int deg, int seventh);        /* what the numeral of a diminished chord needs: " dim", "7b5" or "" */
 
 /* Name held notes (MIDI numbers, any order). Returns how many readings, the best first; bass decides the inversion */
 typedef struct { note_t root; uint8_t chord, inversion; } reading_t;

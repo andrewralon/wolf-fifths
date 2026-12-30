@@ -79,12 +79,13 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
     check(c.signature === key && c.keys.length === 12 && c.chords.length === 7 && c.midi.length === 3, `key ${key} degree ${d}`);
     check(study.keyAt(key, (key + 12) % 12) === key && c.title === c.keys[(key + 12) % 12].major + " MAJOR", `key ${key} is in its place`);
   }
+  check(study.circle(0, 0).chords.map((c) => c.degree).join(" ") === "I ii iii IV V vi vii°", "the numerals");
   check(study.keyAt(7, 8) === -4 && study.keyAt(0, 11) === -1, "around the circle");
   const names = (...n) => { const s = study.identify(n); return [s.title, s.name, s.line].join("|"); };
   check(names(67, 60, 64) === "C|MAJOR|", "C E G, in any order");
   check(names(64, 67, 72) === "C/E|MAJOR|", "an inversion");
   check(names(60, 64, 67, 69) === "C6|MAJOR 6|ALSO Am7", "two names");
-  check(names(60, 67) === "C G|PERFECT 5TH|" && names(60) === "C|ONE NOTE|" && names() === "||", "less than a chord");
+  check(names(60, 67) === "C G|PERFECT 5TH|" && names(60, 61) === "C Db|MINOR 2ND|" && names(60) === "C|ONE NOTE|" && names() === "||", "less than a chord");
   check(study.identify([60, 61, 62, 63, 64, 65, 66, 67, 68, 69]).midi.length === 8, "ten fingers");
 }
 

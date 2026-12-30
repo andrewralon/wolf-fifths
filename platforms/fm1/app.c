@@ -851,6 +851,8 @@ static void draw_circle(void)
         if (i == ui.deg)
             cv_rect(148, y, 92, 16, RGB(24, 60, 88));
         cv_text(152, y + 1, &FONT_XS, ROMAN[i], i == ui.deg ? C_WHITE : C_GRAY);
+        if (*roman_dim((int)i, 0))                  /* the fonts have no degree sign */
+            cv_text(153 + text_w(&FONT_XS, ROMAN[i]), y - 2, &FONT_XS, "o", i == ui.deg ? C_WHITE : C_GRAY);
         note_name(r, t);
         text_cat(t, CHORDS[c].symbol);
         cv_text(182, y, &FONT_B, t, i == ui.deg ? C_WHITE : K_TONE);
@@ -962,8 +964,11 @@ static void draw_ident(void)
     }
     t[0] = 0;
     for (i = 0; i < ui.id_n; i++) {
+        note_t two[2];
         char b[8];
-        note_name(plain_note(ui.id_note[i]), b);
+        if (ui.id_n == 2)
+            interval_spell(ui.id_note[0], ui.id_note[1], two);
+        note_name(ui.id_n == 2 ? two[i] : plain_note(ui.id_note[i]), b);
         text_cat(t, i ? " " : "");
         text_cat(t, b);
     }
@@ -1077,7 +1082,7 @@ static void draw(void)
             text_cat(t, "   STREAK ");
             text_num(t, prog.streak);
         } else {
-            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 9" : SOUND_NAME[set.sound]);
+            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 10" : SOUND_NAME[set.sound]);
         }
         cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, C_GRAY);
     }

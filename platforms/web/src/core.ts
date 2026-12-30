@@ -63,7 +63,9 @@ export class Core {
   }
   json<T>(at: number): T {
     const bytes = new Uint8Array(this.c.memory.buffer);
-    return JSON.parse(new TextDecoder().decode(bytes.subarray(at, bytes.indexOf(0, at)))) as T;
+    const said = new TextDecoder().decode(bytes.subarray(at, bytes.indexOf(0, at)));
+    /* the C keeps to the letters of the FM-1's fonts */
+    return JSON.parse(said.replace(/\bvii dim\b/g, "vii°").replace(/\bvii7b5\b/g, "viiø7")) as T;
   }
   sounds(): string[] { return this.json(this.c.synth_names()); }
 }

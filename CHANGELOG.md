@@ -2,6 +2,16 @@
 
 Each build is tagged, and its commit is the source it was built from.
 
+## Test build 10 (`build-10`)
+
+The theory was checked against [Open Music Theory](https://viva.pressbooks.pub/openmusictheory/). The chords, scales,
+intervals and key signatures were right. Corrected around them:
+
+- The chord on a major key's 7th note is written as diminished: `vii dim`, and `vii7b5` for its seventh chord.
+- By ear, six half steps are called a TRITONE. The ear can't tell a diminished 5th from an augmented 4th.
+- Identify spells two notes as the interval it names: C and Db for a minor 2nd, not C and C#.
+- A scale to play says PLAY IT IN ORDER, not UPWARDS: any octave is accepted.
+
 ## Test build 9 (`build-9`)
 
 - Quiz and Ear share one help page, QUIZ & EAR: their controls are the same.

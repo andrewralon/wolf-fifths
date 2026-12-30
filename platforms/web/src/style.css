@@ -87,7 +87,7 @@ header { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; bord
 #ring .sign { fill: #fff; font-size: 24px; }
 #ring g:focus-visible path { stroke: var(--tone); stroke-width: 3; }
 #chords { display: grid; grid-auto-rows: 1fr; gap: 4px; min-height: 0; }
-.chord { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 0 8px; font-size: 1.15rem; line-height: 1; color: var(--tone); background: none; border-color: transparent; }
+.chord { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 26px; padding: 0 5px; font-size: 1.15rem; line-height: 1; color: var(--tone); background: none; border-color: transparent; }
 .chord small { width: 1.7em; text-align: left; color: var(--gray); font-size: .9rem; }
 .chord[aria-pressed="true"], .chord[aria-pressed="true"] small { background: #183c58; color: #fff; }
 

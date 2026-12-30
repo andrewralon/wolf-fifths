@@ -19,3 +19,4 @@ int circle_wrap(int key);                           /* past C# or Cb the circle 
 
 note_t plain_note(int midi);                        /* a note with nothing around it to spell it by */
 const char *interval_between(int semitones);
+void interval_spell(int low, int high, note_t out[2]);  /* two MIDI notes, spelled as the interval they are called */

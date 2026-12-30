@@ -119,6 +119,7 @@ int shape_max_acc(const shape_t *s, note_t root)
 
 /* ---- keys ---- */
 const char *const ROMAN[7] = {"I", "ii", "iii", "IV", "V", "vi", "vii"};
+const char *roman_dim(int deg, int seventh) { return mod(deg, 7) != 6 ? "" : seventh ? "7b5" : " dim"; }
 static const int8_t MAJOR_FIFTHS[7] = {0, 2, 4, -1, 1, 3, 5};
 
 note_t key_relative_minor(int f) { return (note_t)(f + 3); }
