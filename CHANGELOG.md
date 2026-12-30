@@ -2,6 +2,10 @@
 
 Each build is tagged, and its commit is the source it was built from.
 
+## Test build 9 (`build-9`)
+
+- Quiz and Ear share one help page, QUIZ & EAR: their controls are the same.
+
 ## Test build 8 (`build-8`)
 
 - FIFTHS is now called Wolf Fifths. The controls, the sounds and the questions are the same.

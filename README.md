@@ -6,33 +6,36 @@ the circle of fifths, on the screen, on the keys and by ear.
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
-**Status: test build 8.** Builds 1, 5, 6, 7 and 8 have been run on an FM-1. Builds 2, 3 and 4 have only been checked
-in the simulator.
+**Status: test build 9.** Builds 1, 5, 6, 7 and 8 have been run on an FM-1. Builds 2, 3, 4 and 9 have only been
+checked in the simulator.
 
 ## Modes
+
+In the order of the help pages on the FM-1:
 
 | Button | Mode | What it does |
 | --- | --- | --- |
 | HOME | Explore | K1 root, K2 (or SEL) chord or scale, K3 (or SELECT) shape, K4 inversion, PLAY to hear it |
 | GLO | Circle | K1 (or SELECT) turns the circle of fifths, K2 (or SEL) picks a chord of the key, PLAY to hear it |
-| SEQ | Quiz | Play the answer on the keys, or choose one of four |
-| ARP | Ear | Choose one of four by ear |
-| FX | Identify | Hold notes, or send them over MIDI, and it names them |
+| SEQ, ARP | Quiz & Ear | SEQ: play the answer on the keys, or choose one of four. ARP: choose one of four by ear |
+| FX | Identify | Hold notes, or send them over MIDI, and it names them. PLAY to hear them, REC to clear |
 | ENV | Progress | Accuracy by topic, streak, what to review. Hold REC two seconds to start over |
-| EDIT | Settings | SELECT a row, K1 changes it, SAVE keeps it |
-| LFO | Help | The controls of this mode. A knob turns to the other modes, any button closes it |
+| EDIT | Settings | SELECT a row, K1 (or SEL) changes it, SAVE keeps it |
 
-In Quiz and Ear the controls change, and HOME comes first to reach the other modes:
+LFO opens the help page of the mode you are in. A knob turns to the other pages, and any button closes it.
+
+In Quiz & Ear the buttons change, and HOME comes first to reach the other modes:
 
 | Control | What it does |
 | --- | --- |
 | FX, SEL, ENV, LFO | Answer 1, 2, 3, 4 |
 | K1 or SELECT | Choose an answer without sending it |
-| EDIT | Enter; then the next question |
 | K2 | History: the last questions answered, with their answers |
 | K3 or ALGORITHM | Topic |
 | K4 | Level 1-3 |
+| EDIT | Enter; then the next question |
 | PLAY | Hear it again |
+| HOME | Explore, and from there the other modes |
 | REC | Show the answer: only on questions played on the keys, after a wrong note |
 | GLO | Help |
 
@@ -88,7 +91,7 @@ compiler.
 | `tests/` | Tests of the theory, the quizzes and the sounds |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
-[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-8`.
+[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-9`.
 [docs/FM-1_CFW.md](docs/FM-1_CFW.md) explains how to make your own FM-1 firmware.
 
 At the tags up to `build-7`, `base` isn't a submodule yet: the tag only names fm1-base's commit, in `BASE_COMMIT`. To

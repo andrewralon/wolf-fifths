@@ -142,10 +142,16 @@ wait 50
 key 4 up
 wait 50
 expect done 40
+# QUIZ and EAR are one page: on to IDENTIFY, back past it to CIRCLE
 turn K1 1
 wait 50
-expect help 3
-shot b4-help-ear.png
+expect help 4
+turn K1 -1
+wait 50
+expect help 2
+turn K1 -1
+wait 50
+expect help 1
 tap FX
 wait 50
 expect help -1
@@ -169,8 +175,9 @@ shot b4-help-explore.png
 turn SELECT 1
 wait 50
 shot b4-help-circle.png
-turn SELECT 3
+turn SELECT 2
 wait 50
+expect help 4
 shot b4-help-ident.png
 turn SELECT 1
 wait 50
@@ -180,6 +187,20 @@ wait 50
 expect help 6
 shot b4-help-settings.png
 tap LFO
+wait 50
+expect mode 0
+# EAR opens the page it shares with QUIZ
+tap ARP
+wait 50
+tap GLO
+wait 50
+expect help 2
+shot b9-help-ear.png
+tap GLO
+wait 50
+expect help -1
+expect mode 3
+tap HOME
 wait 50
 expect mode 0
 tap GLO

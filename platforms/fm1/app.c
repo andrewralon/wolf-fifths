@@ -527,29 +527,30 @@ static void drill_step(int32_t e)
     app_say("TOPIC", qz.drill < 0 ? "ALL" : TOPIC_NAME[qz.drill]);
 }
 
-/* ---- the help: a page for each mode, a line for each control ---- */
+/* ---- the help: a page for each mode, but one for QUIZ and EAR; a line for each control ---- */
 #define HELP_ROWS 9
-#define HELP_QUIZ {"FX SEL ENV LFO", "PICK 1 2 3 4"}, {"K1 SELECT", "CHOOSE ANSWER"}, {"K2", "HISTORY"}, {"K3", "TOPIC"}, \
-                  {"K4", "LEVEL 1-3"}, {"EDIT", "ENTER / NEXT"}, {"PLAY", "HEAR IT AGAIN"}, {"HOME", "OTHER MODES"}
 static const char *const HELP[M_N][HELP_ROWS][2] = {
     {{"K1", "ROOT"}, {"K2 SEL", "CHORD OR SCALE"}, {"K3 SELECT", "SHAPE"}, {"K4", "INVERSION"}, {"PLAY", "HEAR IT"},
      {"SEQ / ARP", "QUIZ / EAR"}, {"GLO / FX", "CIRCLE / IDENTIFY"}, {"ENV / EDIT", "SCORES / SETTINGS"},
      {"PRESETS", "SOUND"}},
     {{"K1 SELECT", "KEY"}, {"K2 SEL", "CHORD IN THE KEY"}, {"PLAY", "HEAR IT"}, {"PRESETS", "SOUND"},
      {"HOME", "EXPLORE"}},
-    {HELP_QUIZ},
-    {HELP_QUIZ},
+    {{"FX SEL ENV LFO", "PICK 1 2 3 4"}, {"K1 SELECT", "CHOOSE ANSWER"}, {"K2", "HISTORY"}, {"K3", "TOPIC"},
+     {"K4", "LEVEL 1-3"}, {"EDIT", "ENTER / NEXT"}, {"PLAY", "HEAR IT AGAIN"}, {"HOME", "OTHER MODES"}},
+    {{0}},                                          /* EAR: on the page of QUIZ */
     {{"KEYS, MIDI", "HOLD NOTES"}, {"PLAY", "HEAR THEM"}, {"REC", "CLEAR"}, {"OCT- OCT+", "MOVE THE KEYS"},
      {"HOME", "EXPLORE"}},
     {{"HOLD REC", "START OVER"}, {"HOME", "EXPLORE"}},
     {{"SELECT", "ROW"}, {"K1 SEL", "CHANGE"}, {"SAVE", "KEEP"}, {"HOME", "EXPLORE"}},
 };
+static uint8_t help_of(uint32_t mode) { return (uint8_t)(mode == M_EAR ? M_QUIZ : mode); }
+static const char *help_name(void) { return ui.help_page == M_QUIZ ? "QUIZ & EAR" : MODE_NAME[ui.help_page]; }
 static void help_speak(void)
 {
     int i;
     if (!ann_on())
         return;
-    ann_say("HELP. ", MODE_NAME[ui.help_page], ANN_NOW);
+    ann_say("HELP. ", help_name(), ANN_NOW);
     for (i = 0; i < HELP_ROWS && HELP[ui.help_page][i][0]; i++) {
         char t[48] = "";
         text_cat(t, HELP[ui.help_page][i][0]);
@@ -563,7 +564,9 @@ static void turned(uint32_t enc, int32_t e)
     int main_knob = enc == EN_SELECT;
     ui.redraw = 1;
     if (ui.help) {                                  /* the help: any knob turns to the other modes' pages */
-        ui.help_page = wrap(ui.help_page + (e > 0 ? 1 : -1), M_N);
+        do
+            ui.help_page = wrap(ui.help_page + (e > 0 ? 1 : -1), M_N);
+        while (help_of(ui.help_page) != ui.help_page);
         help_speak();
         return;
     }
@@ -641,7 +644,7 @@ static void pressed(uint32_t b)
     ui.redraw = 1;
     if (b == (is_quiz() ? B_GLO : B_LFO) || ui.help) {   /* the help. Any button leaves it, and does nothing else */
         ui.help ^= 1u;
-        ui.help_page = ui.mode;
+        ui.help_page = help_of(ui.mode);
         ui.msg_until = 0;
         if (ui.help)
             help_speak();
@@ -1238,7 +1241,7 @@ static void draw(void)
         cv_text(x + 8, 4, &FONT_B, ui.msg[1], K_ROOT);
     } else if (ui.help) {
         int32_t x = cv_text(6, 4, &FONT_B, "HELP", C_WHITE);
-        cv_text(x + 8, 4, &FONT_B, MODE_NAME[ui.help_page], MODE_RGB[ui.help_page]);
+        cv_text(x + 8, 4, &FONT_B, help_name(), MODE_RGB[ui.help_page]);
     } else {
         cv_text(6, 4, &FONT_B, MODE_NAME[ui.mode], MODE_RGB[ui.mode]);
         if (is_quiz() && in_history()) {
@@ -1256,7 +1259,7 @@ static void draw(void)
             text_cat(t, "   STREAK ");
             text_num(t, prog.streak);
         } else {
-            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 8" : SOUND_NAME[set.sound]);
+            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 9" : SOUND_NAME[set.sound]);
         }
         cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, C_GRAY);
     }
