@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wolf Fifths</title>
+<meta name="description" content="A music theory trainer for the M-VAVE FM-1. Try it in the browser.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root { --ground: #faf4e8; --ink: #48392f; --accent: #b84a1e; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --ground: #1c1814; --ink: #f2e8d8; --accent: #f28a5a; color-scheme: dark; } }
+body { background: var(--ground); color: var(--ink); max-width: 40rem; margin: 0 auto; padding: 28px 16px 48px;
+       font: 400 16px/1.55 "Barlow", "Helvetica Neue", Arial, sans-serif; }
+h1, h2 { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; line-height: 1.1; }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<h1>Wolf Fifths</h1>
+<p>Firmware that turns the M-VAVE FM-1 pocket synth into a music theory trainer: chords, scales, intervals, keys and
+the circle of fifths.</p>
+<p><a href="play/">Try it in the browser</a>. It is the same firmware, in a simulated FM-1. Your progress stays in this
+browser.</p>
+<p><a href="https://github.com/andrewralon/wolf-fifths/releases">Download it for an FM-1</a>, or read
+<a href="https://github.com/andrewralon/wolf-fifths#modes">what the controls do</a>.</p>
+<p>This project isn't made or supported by M-VAVE.</p>
+<h2>Sources and licences</h2>
+<ul>
+<li>Wolf Fifths: <a href="licences/MPL-2.0.txt">MPL-2.0</a>.
+  <a href="https://github.com/andrewralon/wolf-fifths/tree/@COMMIT@">The source of this version</a>.</li>
+<li>fm1-base and felucca-bsp, the platform and the simulated FM-1: MPL-2.0.
+  <a href="https://github.com/tidelands/fm1-base/tree/@BASE@">The source used here</a>.</li>
+<li>eSpeak NG, the optional built-in voice, a separate program that the page loads:
+  <a href="play/reader/espeak/LICENSE">GPL-3.0-or-later</a>.
+  <a href="https://github.com/espeak-ng/espeak-ng/tree/@ESPEAK@">Its source</a>, and
+  <a href="https://github.com/charlesvestal/fm1-reader/tree/@READER@">the wrapper and the script that built it</a>.</li>
+<li>fm1-reader, the screen reader: <a href="licences/fm1-reader-MIT.txt">MIT</a>.</li>
+<li>Barlow, the typeface: <a href="fonts/OFL.txt">SIL Open Font License 1.1</a>.</li>
+<li>wasi-libc and musl, the C library: <a href="licences/wasi-libc.txt">MIT and others</a>,
+  <a href="licences/musl.txt">musl's notice</a>. Zig's runtime: <a href="licences/zig-MIT.txt">MIT</a>.</li>
+</ul>
+</body>
+</html>

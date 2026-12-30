@@ -5,3 +5,4 @@ __pycache__/
 .DS_Store
 # working plans: kept locally, never merged
 .claude/plans/
+/_site/
