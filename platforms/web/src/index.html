@@ -17,12 +17,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="module" src="main.js"></script>
 </head>
-<body data-mode="quiz">
-<main id="first">
+<body>
+<main id="menu">
   <h1><a href="../">Wolf Fifths</a></h1>
-  <p>Chords, scales, intervals and keys.</p>
-  <button id="start-quiz" type="button" disabled>Quiz<small>Play it, or choose from four</small></button>
-  <button id="start-ear" type="button" disabled>Ear<small>Name what you hear</small></button>
+  <div id="modes"></div>
   <button id="midi" type="button" hidden>Connect a MIDI keyboard</button>
   <p id="trouble" role="alert"></p>
   <p><a href="../">About, and the sources</a></p>
@@ -30,31 +28,50 @@
 <main id="app" hidden>
   <header>
     <a class="home" href="../">Wolf Fifths</a>
-    <div class="modes" role="group" aria-label="Mode">
-      <button id="quiz" type="button">QUIZ</button><button id="ear" type="button">EAR</button>
-    </div>
+    <select id="mode" aria-label="Mode"></select>
     <span id="score"></span>
   </header>
   <div class="tools">
-    <select id="topic" aria-label="Topic"></select>
-    <select id="level" aria-label="Level"><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option></select>
-    <select id="sound" aria-label="Sound"></select>
+    <select id="topic" data-in="quiz ear" aria-label="Topic"></select>
+    <select id="level" data-in="quiz ear" aria-label="Level"><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option></select>
+    <select id="root" data-in="explore" aria-label="Root"></select>
+    <select id="kind" data-in="explore" aria-label="Chord or scale"></select>
+    <p id="key" data-in="circle"></p>
+    <p data-in="identify">Tap keys to add notes</p>
+    <p data-in="progress"></p>
+    <select id="sound" data-in="explore circle quiz ear identify" aria-label="Sound"></select>
   </div>
-  <section class="question">
+  <section class="question" data-in="quiz ear">
     <h1 id="prompt"></h1>
     <p id="detail"></p>
   </section>
-  <section class="work">
+  <section class="work" data-in="quiz ear">
     <div id="answers" role="group" aria-label="Answers"></div>
-    <div id="build"><div id="notes"></div><p id="verdict"></p></div>
+    <div id="build"><div id="notes" class="notes"></div><p id="verdict"></p></div>
   </section>
-  <nav aria-label="Question">
-    <button id="back" type="button" aria-label="Earlier question">‹</button>
+  <section class="card" data-in="explore identify">
+    <h1 id="title"></h1>
+    <p id="name"></p>
+    <div id="degrees" class="notes"></div>
+    <p id="line"></p>
+  </section>
+  <section class="wheel" data-in="circle">
+    <svg id="ring" viewBox="0 0 200 200" role="group" aria-label="Circle of fifths"></svg>
+    <div id="chords" role="group" aria-label="The key's chords"></div>
+  </section>
+  <section class="record" data-in="progress">
+    <div id="totals"></div>
+    <p id="streaks"></p>
+    <p id="review"></p>
+    <button id="forget" type="button">Start over</button>
+  </section>
+  <nav data-in="explore circle quiz ear identify" aria-label="Controls">
+    <button id="back" type="button">‹</button>
     <button id="hear" type="button">Hear</button>
-    <button id="next" type="button">Next</button>
-    <button id="forward" type="button" aria-label="Later question">›</button>
+    <button id="main" type="button">Next</button>
+    <button id="forward" type="button">›</button>
   </nav>
-  <div id="piano" role="img" aria-label="Piano. On a computer, play it with the keys A to K and the row above"></div>
+  <div id="piano" data-in="explore circle quiz ear identify" role="img" aria-label="Piano. On a computer, play it with the keys A to K and the row above"></div>
   <p id="said" class="sr" aria-live="polite"></p>
 </main>
 </body>

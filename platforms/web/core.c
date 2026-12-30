@@ -16,7 +16,7 @@
 /* ---- the quiz ---- */
 static flow_t quiz;
 static progress_t prog;
-static char json[2048];
+static char json[4096];
 
 void EXPORT(quiz_init)(uint32_t seed)
 {
@@ -132,6 +132,192 @@ const char *EXPORT(quiz_view)(void)
     put("]}");
     return json;
 }
+
+/* ---- the study modes: what each shows, as JSON (the types Study and Circle in src/core.ts) ---- */
+static void list(const char *name, const char *(*item)(int), int n)
+{
+    int i;
+    put(name);
+    for (i = 0; i < n; i++) {
+        put(i ? "," : "[");
+        str(item(i));
+    }
+    put("]");
+}
+static const char *root_name(int i) { static char t[8]; note_name(ROOTS[i], t); return t; }
+static const char *chord_name(int i) { return CHORDS[i].name; }
+static const char *scale_name(int i) { return SCALES[i].name; }
+const char *EXPORT(study_lists)(void)
+{
+    json[0] = 0;
+    list("{\"roots\":", root_name, NROOTS);
+    list(",\"chords\":", chord_name, CHORD_N);
+    list(",\"scales\":", scale_name, SCALE_N);
+    put("}");
+    return json;
+}
+
+static void midi_list(const uint8_t *m, int n)
+{
+    int i;
+    put(",\"midi\":[");
+    for (i = 0; i < n; i++) {
+        put(i ? "," : "");
+        num(m[i]);
+    }
+    put("]");
+}
+static void head(const char *title, const char *name, const char *line)
+{
+    json[0] = 0;
+    put("{\"title\":");
+    str(title);
+    put(",\"name\":");
+    str(name);
+    put(",\"line\":");
+    str(line);
+}
+static void shape(const shape_t *s, note_t root)    /* its notes, each with its degree, and the keys to light */
+{
+    char t[8];
+    int i;
+    field("root", note_pc(root));
+    field("lit", shape_mask(s, root));
+    put(",\"notes\":[");
+    for (i = 0; i < s->n; i++) {
+        note_name(shape_note(s, root, i), t);
+        put(i ? ",{\"name\":" : "{\"name\":");
+        str(t);
+        put(",\"degree\":");
+        str(DEGREE[s->iv[i]]);
+        put("}");
+    }
+    put("]");
+}
+const char *EXPORT(study_shape)(int root, int scale, int i, int inv)
+{
+    const shape_t *s = scale ? &SCALES[i >= 0 && i < SCALE_N ? i : 0] : &CHORDS[i >= 0 && i < CHORD_N ? i : 0];
+    note_t r = ROOTS[root >= 0 && root < NROOTS ? root : 0];
+    uint8_t m[TH_MAX + 1];
+    char title[24], steps[40];
+    inv = scale || inv < 0 || inv >= s->n ? 0 : inv;
+    if (scale) {
+        note_name(r, title);
+        scale_steps(s, steps);
+    } else {
+        chord_label(s, r, inv, title);
+    }
+    head(title, s->name, scale ? steps : INVERSION[inv]);
+    shape(s, r);
+    midi_list(m, example(s, r, inv, scale, m));
+    put("}");
+    return json;
+}
+
+int EXPORT(study_circle_key)(int key, int place) { return circle_wrap(circle_key(key, place)); }
+const char *EXPORT(study_circle)(int key, int degree)
+{
+    char t[24];
+    uint8_t m[TH_MAX + 1];
+    note_t r;
+    int i, c;
+    key = key < -7 || key > 7 ? 0 : key;
+    degree = degree < 0 || degree > 6 ? 0 : degree;
+    note_name((note_t)key, t);
+    PUT(t, " MAJOR");
+    head(t, "", "");
+    field("signature", key);
+    put(",\"keys\":[");
+    for (i = 0; i < 12; i++) {
+        note_t k = circle_key(key, i);
+        note_name(k, t);
+        put(i ? ",{\"major\":" : "{\"major\":");
+        str(t);
+        note_name(key_relative_minor(k), t);
+        PUT(t, "m");
+        put(",\"minor\":");
+        str(t);
+        put("}");
+    }
+    put("],\"chords\":[");
+    for (i = 0; i < 7; i++) {
+        c = key_triad(key, i, &r);
+        chord_label(&CHORDS[c], r, 0, t);
+        put(i ? ",{\"degree\":" : "{\"degree\":");
+        str(ROMAN[i]);
+        put(",\"name\":");
+        str(t);
+        put("}");
+    }
+    put("]");
+    c = key_triad(key, degree, &r);
+    shape(&CHORDS[c], r);
+    midi_list(m, example(&CHORDS[c], r, 0, 0, m));
+    put("}");
+    return json;
+}
+
+static uint8_t held[8];
+uint8_t *EXPORT(study_held)(void) { return held; }  /* up to 8 MIDI notes, from the lowest */
+const char *EXPORT(study_identify)(int n)
+{
+    reading_t r[3];
+    char t[40] = "", b[24];
+    int i, got;
+    n = n < 0 ? 0 : n > 8 ? 8 : n;
+    got = identify(held, n, r, 3);
+    if (got) {
+        for (i = 1; i < got; i++) {                 /* the same notes under another name */
+            chord_label(&CHORDS[r[i].chord], r[i].root, 0, b);
+            PUT(t, i == 1 ? "ALSO " : ", ");
+            PUT(t, b);
+        }
+        chord_label(&CHORDS[r[0].chord], r[0].root, r[0].inversion, b);
+        head(b, CHORDS[r[0].chord].name, t);
+        shape(&CHORDS[r[0].chord], r[0].root);
+    } else {
+        for (i = 0; i < n; i++) {
+            note_name(plain_note(held[i]), b);
+            PUT(t, i ? " " : "");
+            PUT(t, b);
+        }
+        head(t, !n ? "" : n == 1 ? "ONE NOTE" : n == 2 ? interval_between(held[1] - held[0]) : "NO CHORD I KNOW",
+             n == 2 && held[1] - held[0] > 12 ? "PLUS AN OCTAVE OR MORE" : "");
+        field("root", -1);
+        field("lit", 0);
+        put(",\"notes\":[]");
+    }
+    midi_list(held, n);
+    put("}");
+    return json;
+}
+
+/* the progress, by topic, and what to review (the type Totals) */
+const char *EXPORT(quiz_totals)(void)
+{
+    char t[20];
+    int i, topic, item;
+    json[0] = 0;
+    put("{\"topics\":[");
+    for (i = 0; i < T_N; i++) {
+        put(i ? ",{\"seen\":" : "{\"seen\":");
+        num(prog.seen[i]);
+        field("percent", prog.seen[i] ? prog.hit[i] * 100 / prog.seen[i] : 0);
+        put("}");
+    }
+    put("]");
+    field("streak", prog.streak);
+    field("best", prog.best);
+    put(",\"review\":[");
+    for (i = 0; i < 4 && weakest(&prog, i, &topic, &item); i++) {
+        item_name(topic, item, t);
+        put(i ? "," : "");
+        str(t);
+    }
+    put("]}");
+    return json;
+}
+void EXPORT(quiz_forget)(void) { progress_reset(&prog); }
 
 /* ---- the synth ---- */
 static int32_t block[2 * APP_BLOCK];

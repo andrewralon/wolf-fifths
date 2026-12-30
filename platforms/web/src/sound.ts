@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Sound from the page's side. Browsers allow it only after a tap: call start() from one.
-import type { View } from "./core.js";
-
-const SCALE = 2, INTERVAL = 0;                                    // View.topic
 
 export class Sound {
   private context?: AudioContext;
@@ -34,12 +31,10 @@ export class Sound {
   off(note: number) { this.node?.port.postMessage({ type: "off", note }); }
   stop() { this.node?.port.postMessage({ type: "play", notes: [] }); }
 
-  /** The question's notes, one after another, then together unless it is a scale: the FM-1's timing. */
-  hear(v: View) {
-    const step = v.topic === SCALE ? 280 : v.topic === INTERVAL ? 520 : 200;
-    const notes = v.midi.map((note, i) => ({ note, at: i * step, length: step - 20 }));
-    if (v.topic !== SCALE)
-      notes.push(...v.midi.map((note) => ({ note, at: v.midi.length * step + 120, length: 1300 })));
+  /** Notes one after another, `step` milliseconds apart, and then together: the FM-1's timing. */
+  play(midi: number[], step: number, together: boolean) {
+    const notes = midi.map((note, i) => ({ note, at: i * step, length: step - 20 }));
+    if (together) notes.push(...midi.map((note) => ({ note, at: midi.length * step + 120, length: 1300 })));
     this.node?.port.postMessage({ type: "play", notes });
   }
 }

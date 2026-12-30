@@ -35,6 +35,8 @@ once in one folder.
   FM-1 app, `platforms/web/` the web app.
 - `platforms/web/core.c` is the web app's C: the page and the audio worklet each run a copy. The page draws from
   `quiz_view()`'s JSON, the type `View` in `src/core.ts`: change both together. No npm packages, no framework.
+- In `platforms/web/src/`, `main.ts` has the menu, the piano and the saved data. Each mode is a `Panel` (`page.ts`):
+  Quiz and Ear in `quiz.ts`, the rest in `study.ts`. What the study modes say comes from `src/core/study.c`.
 - The web app opens offline: `src/sw.ts` keeps its files, listed and versioned by `tools/build_web.sh`.
 - `platforms/fm1/app.c` includes `theory.c`, `quiz.c`, `flow.c` and `synth.c`: one compilation unit, so order matters
   and names are shared.

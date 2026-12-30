@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // The web app's C core as the page and the worklet use it, under Node: node platforms/web/tests/core_test.mjs
 import { readFileSync } from "node:fs";
-import { Quiz, ASK, RIGHT, WRONG, HEAR, NEW, SCORED } from "../build/app/core.js";
+import { Core, Quiz, Study, ASK, RIGHT, WRONG, HEAR, NEW, SCORED } from "../build/app/core.js";
 
 const wasm = readFileSync(new URL("../build/app/core.wasm", import.meta.url));
 let checks = 0, fails = 0;
@@ -12,7 +12,7 @@ check(!WebAssembly.Module.imports(module).length, "it asks nothing of the page")
 
 /* every topic, level and mode: the view is sound JSON, and what it calls right is right */
 for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (let topic = -1; topic < (ear ? 3 : 6); topic++) {
-  const quiz = new Quiz(module, 1 + level * 100 + topic);
+  const quiz = new Quiz(new Core(module), 1 + level * 100 + topic);
   quiz.start(ear);
   quiz.set(topic, level);
   for (let i = 0; i < 40; i++) {
@@ -35,7 +35,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
 
 /* a miss, showing the answer, the history */
 {
-  const quiz = new Quiz(module, 9);
+  const quiz = new Quiz(new Core(module), 9);
   quiz.start(false);
   while (!quiz.view().byKeys) quiz.set(-1, 1);
   quiz.out();
@@ -53,7 +53,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
 
 /* progress: out, in, and refused when it is damaged */
 {
-  const a = new Quiz(module, 3), b = new Quiz(module, 4);
+  const a = new Quiz(new Core(module), 3), b = new Quiz(new Core(module), 4);
   a.start(true);
   a.pick(a.view().right);
   const saved = a.progress;
@@ -61,6 +61,43 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   check(!b.restore(saved.slice(1)), "the wrong length is refused");
   saved.fill(255);
   check(!b.restore(saved) && b.view().streak === 0, "nonsense is refused, and it starts over");
+}
+
+/* the study modes: every shape on every root, every key, and names for what is held */
+{
+  const study = new Study(new Core(module)), { roots, chords, scales } = study.lists();
+  check(roots.length === 18 && chords.length > 10 && scales.length > 10, "lists");
+  for (let r = 0; r < roots.length; r++) for (const scale of [false, true]) (scale ? scales : chords).forEach((name, i) => {
+    const s = study.shape(r, scale, i, 1), bits = s.midi.reduce((m, n) => m | 1 << n % 12, 0);
+    check(s.name === name && s.title.startsWith(roots[r]) && s.lit === bits && s.lit >> s.root & 1, `${roots[r]} ${name}`);
+    check(s.midi.every((n, k) => !k || n > s.midi[k - 1]), `${roots[r]} ${name}: upwards`);
+    check(scale ? s.line.includes("W") : s.line === "1ST INVERSION" && s.title.includes("/"), `${roots[r]} ${name}: ${s.line}`);
+  });
+  check(study.shape(0, false, 0, 9).line === "ROOT POSITION", "an inversion there isn't");
+  for (let key = -7; key <= 7; key++) for (let d = 0; d < 7; d++) {
+    const c = study.circle(key, d);
+    check(c.signature === key && c.keys.length === 12 && c.chords.length === 7 && c.midi.length === 3, `key ${key} degree ${d}`);
+    check(study.keyAt(key, (key + 12) % 12) === key && c.title === c.keys[(key + 12) % 12].major + " MAJOR", `key ${key} is in its place`);
+  }
+  check(study.keyAt(7, 8) === -4 && study.keyAt(0, 11) === -1, "around the circle");
+  const names = (...n) => { const s = study.identify(n); return [s.title, s.name, s.line].join("|"); };
+  check(names(67, 60, 64) === "C|MAJOR|", "C E G, in any order");
+  check(names(64, 67, 72) === "C/E|MAJOR|", "an inversion");
+  check(names(60, 64, 67, 69) === "C6|MAJOR 6|ALSO Am7", "two names");
+  check(names(60, 67) === "C G|PERFECT 5TH|" && names(60) === "C|ONE NOTE|" && names() === "||", "less than a chord");
+  check(study.identify([60, 61, 62, 63, 64, 65, 66, 67, 68, 69]).midi.length === 8, "ten fingers");
+}
+
+/* the totals */
+{
+  const quiz = new Quiz(new Core(module), 5);
+  quiz.start(true);
+  quiz.pick((quiz.view().right + 1) % 4);
+  let t = quiz.totals();
+  check(t.topics.length === 6 && t.topics.reduce((n, x) => n + x.seen, 0) === 1 && t.review.length === 1, "a miss is there to review");
+  quiz.forget();
+  t = quiz.totals();
+  check(!t.review.length && t.topics.every((x) => !x.seen), "forgotten");
 }
 
 /* the synth: each sound is heard, in tune, and ends */
@@ -83,7 +120,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
     x.forEach((v, i) => { re += v * Math.cos(2 * Math.PI * hz * i / 44100); im += v * Math.sin(2 * Math.PI * hz * i / 44100); });
     return Math.hypot(re, im) / x.length;
   };
-  new Quiz(module, 1).sounds().forEach((name, i) => {
+  new Core(module).sounds().forEach((name, i) => {
     c.synth_choose(i);
     c.synth_note_on(69, 96);
     const x = render(100);

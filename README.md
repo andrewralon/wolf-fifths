@@ -5,7 +5,7 @@ It teaches and quizzes chords and the notes in them, scales and modes, intervals
 the circle of fifths, on the screen, on the keys and by ear.
 
 [Try it in the browser](https://andrewralon.github.io/wolf-fifths/), without an FM-1: the firmware in a simulated
-FM-1, or the web app, which has the quiz and ear training for a phone or a computer.
+FM-1, or the web app, which has the same modes laid out for a phone or a computer.
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
