@@ -15,7 +15,7 @@ or a computer, or the firmware in a simulated FM-1. Both have the same modes, qu
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
-**Status: test build 11.** It has only been checked in the simulator. Builds 1 and 5 to 10 have been run on an FM-1.
+**Status: test build 11.** Builds 1 and 5 to 11 have been run on an FM-1.
 
 ## Modes
 
