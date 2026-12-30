@@ -29,7 +29,7 @@ turn K3 10
 wait 1500
 shot explore-dim8.png
 # the circle: past C# it closes
-tap LFO
+tap GLO
 wait 50
 expect mode 1
 shot circle-c.png
@@ -68,6 +68,8 @@ expect right 1
 expect streak 0
 expect best 1
 tap EDIT
+wait 100
+answer wrong
 wait 100
 tap REC
 wait 200

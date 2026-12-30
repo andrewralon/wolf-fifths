@@ -1,18 +1,19 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* A small synth: ten voices, nine sounds. The main loop queues notes; everything else runs in the audio interrupt. */
+/* A small synth: ten voices, eleven sounds. The main loop queues notes; everything else runs in the audio interrupt. */
 #define NVOICE 10
 #define SINE_N 2048u
 static float sine[SINE_N] PLAT_POOL;
-static const char *const SOUND_NAME[] = {"E.PIANO", "ORGAN", "PAD", "PLUCK", "STRINGS", "BRASS", "FLUTE", "HARPSICHORD",
-                                         "MUSIC BOX"};
-enum { S_EPIANO, S_ORGAN, S_PAD, S_PLUCK, S_STRINGS, S_BRASS, S_FLUTE, S_HARPSI, S_BOX, NSOUND };
-/* one cycle each, eight harmonics: strings, harpsichord */
-static float wave_str[SINE_N] PLAT_POOL, wave_hrp[SINE_N] PLAT_POOL;
+static const char *const SOUND_NAME[] = {"E.PIANO", "ORGAN", "PAD", "PLUCK", "STRINGS", "BRASS", "FLUTE", "PIANO",
+                                         "MUSIC BOX", "VIBRAPHONE", "CLARINET"};
+enum { S_EPIANO, S_ORGAN, S_PAD, S_PLUCK, S_STRINGS, S_BRASS, S_FLUTE, S_PIANO, S_BOX, S_VIBES, S_CLARINET, NSOUND };
+/* one cycle each, eight harmonics: strings, piano, clarinet */
+static float wave_str[SINE_N] PLAT_POOL, wave_pno[SINE_N] PLAT_POOL, wave_cla[SINE_N] PLAT_POOL;
 /* per sample: the envelope's rise and fall, what is left of the modulation; per block: of the level (1: sustained) */
 static const struct { float rise, fall, mod, amp; } SOUND[NSOUND] = {
     {0.006f, 0.0006f, 0.99996f, 0.9965f}, {0.006f, 0.0006f, 1.0f, 1.0f},   {0.0003f, 0.0006f, 1.0f, 1.0f},
     {0.006f, 0.0006f, 0.99985f, 0.990f},  {0.0007f, 0.0004f, 1.0f, 1.0f},  {0.0012f, 0.0010f, 1.0f, 1.0f},
-    {0.0015f, 0.0010f, 1.0f, 1.0f},       {0.030f, 0.0020f, 0.99994f, 0.9945f}, {0.030f, 0.0004f, 0.99980f, 0.9950f},
+    {0.0015f, 0.0010f, 1.0f, 1.0f},       {0.020f, 0.0007f, 0.99990f, 0.9965f}, {0.030f, 0.0004f, 0.99980f, 0.9950f},
+    {0.012f, 0.0003f, 0.99975f, 0.9980f}, {0.0016f, 0.0012f, 1.0f, 1.0f},
 };
 
 typedef struct {
@@ -71,9 +72,13 @@ static void voice_on(int32_t note, uint32_t vel)     /* audio interrupt */
         v->inc -= v->inc / 700u;
     } else if (v->sound == S_FLUTE) {
         v->inc2 = 487000u;                           /* the vibrato: 5 Hz */
+    } else if (v->sound == S_VIBES) {
+        v->inc2 = 535000u;                           /* the tremolo: 5.5 Hz */
+    } else if (v->sound == S_PIANO) {                /* two strings, a slow beat apart */
+        v->inc2 = v->inc + 39000u;
     }
     v->amp = 0.10f + 0.10f * (float)vel / 127.0f;
-    v->mod = v->sound == S_PLUCK ? 0.30f : v->sound == S_HARPSI ? 1.0f : v->sound == S_BOX ? 0.6f : 0.18f * (0.4f + (float)vel / 180.0f);
+    v->mod = v->sound == S_PLUCK ? 0.30f : v->sound == S_PIANO ? 0.35f + (float)vel / 180.0f : v->sound == S_BOX ? 0.6f : v->sound == S_VIBES ? 0.3f : 0.18f * (0.4f + (float)vel / 180.0f);
 }
 static void voice_off(int32_t note)
 {
@@ -131,9 +136,15 @@ static void synth_render(int32_t *lr, uint32_t n, uint32_t master)
             } else if (v->sound == S_FLUTE) {
                 uint32_t p = v->ph + (uint32_t)(int32_t)(SIN(v->ph2) * 1.6e8f);
                 s = 0.78f * SIN(p) + 0.12f * SIN(p * 2u);
-            } else if (v->sound == S_HARPSI) {       /* the high ones go first */
+            } else if (v->sound == S_PIANO) {        /* the hammer's brightness goes first */
                 mod *= md;
-                s = 0.5f * SIN(v->ph) + (0.3f + 0.7f * mod) * wave_hrp[v->ph >> 21];
+                s = 0.50f * SIN(v->ph) + 0.18f * SIN(v->ph2)
+                    + (0.12f + 0.5f * mod) * (1.4f * wave_pno[v->ph >> 21] + 0.5f * wave_pno[v->ph2 >> 21]);
+            } else if (v->sound == S_VIBES) {
+                mod *= md;
+                s = (SIN(v->ph) + mod * SIN(v->ph * 4u)) * (0.85f + 0.2f * SIN(v->ph2));
+            } else if (v->sound == S_CLARINET) {
+                s = wave_cla[v->ph >> 21];
             } else if (v->sound == S_BOX) {
                 mod *= md;
                 s = SIN(v->ph) + mod * SIN(v->ph * 4u);
@@ -161,15 +172,17 @@ static void synth_render(int32_t *lr, uint32_t n, uint32_t master)
 
 static void synth_init(void)
 {
-    static const float HRP[8] = {0.10f, 0.42f, 0.34f, 0.30f, 0.20f, 0.18f, 0.12f, 0.08f};
+    static const float PNO[8] = {0.30f, 0.45f, 0.28f, 0.22f, 0.14f, 0.10f, 0.05f, 0.04f};
+    static const float CLA[8] = {0.75f, 0.02f, 0.34f, 0.03f, 0.17f, 0.04f, 0.09f, 0.03f};
     uint32_t i, h;
     for (i = 0; i < SINE_N; i++)
         sine[i] = fm_sinf(6.2831853f * (float)i / (float)SINE_N);
     for (i = 0; i < SINE_N; i++) {
-        wave_str[i] = wave_hrp[i] = 0.0f;
+        wave_str[i] = wave_pno[i] = wave_cla[i] = 0.0f;
         for (h = 1; h <= 8u; h++) {
             wave_str[i] += 0.62f / (float)h * sine[i * h % SINE_N];
-            wave_hrp[i] += HRP[h - 1u] * sine[i * h % SINE_N];
+            wave_pno[i] += PNO[h - 1u] * sine[i * h % SINE_N];
+            wave_cla[i] += CLA[h - 1u] * sine[i * h % SINE_N];
         }
     }
     for (i = 0; i < NVOICE; i++)

@@ -8,7 +8,7 @@
 
 enum { M_EXPLORE, M_CIRCLE, M_QUIZ, M_EAR, M_IDENT, M_PROGRESS, M_SETTINGS, M_N };
 static const char *const MODE_NAME[M_N] = {"EXPLORE", "CIRCLE", "QUIZ", "EAR", "IDENTIFY", "PROGRESS", "SETTINGS"};
-static const uint8_t MODE_BTN[M_N] = {B_HOME, B_LFO, B_SEQ, B_ARP, B_FX, B_ENV, B_EDIT};
+static const uint8_t MODE_BTN[M_N] = {B_HOME, B_GLO, B_SEQ, B_ARP, B_FX, B_ENV, B_EDIT};
 /* the four answers' buttons, side by side on the panel */
 static const uint8_t ANS_BTN[4] = {B_FX, B_SEL, B_ENV, B_LFO};
 static const char *const ANS_NAME[4] = {"FX", "SEL", "ENV", "LFO"};
@@ -408,8 +408,8 @@ static void q_history(int32_t e)
         card_show(hist_at - 1u);
     else if (e > 0 && in_history())
         card_show(hist_at + 1u);
-    else
-        app_say(e < 0 ? "NO EARLIER" : "NO LATER", "QUESTION");
+    else if (e > 0 && qz.state != QS_ASK)           /* past the newest answered one: back to the quiz, as EDIT does */
+        q_next();
 }
 static void q_score(int ok)
 {
@@ -430,12 +430,13 @@ static void q_finish(int ok)
     if (ann_on())
         ann_say(!qz.missed ? "CORRECT" : "THE ANSWER. ", qz.missed && qz.q.answer == A_CHOICE ? qz.q.choice[qz.q.right] : 0, ANN_NOW);
 }
+/* REC shows the answer only where it is played on the keys, and only after a miss */
+static int q_can_show(void) { return qz.live && qz.q.answer == A_PLAY && qz.state == QS_ASK && qz.missed; }
 static void q_reveal(void)
 {
-    if (!qz.live || qz.state != QS_ASK)
+    if (!q_can_show())
         return;
     qz.shown = 1;
-    qz.chosen = 4;                                  /* none of them */
     q_finish(0);
     q_hear();
 }
@@ -528,20 +529,20 @@ static void drill_step(int32_t e)
 
 /* ---- the help: a page for each mode, a line for each control ---- */
 #define HELP_ROWS 9
+#define HELP_QUIZ {"FX SEL ENV LFO", "PICK 1 2 3 4"}, {"K1 SELECT", "CHOOSE ANSWER"}, {"K2", "HISTORY"}, {"K3", "TOPIC"}, \
+                  {"K4", "LEVEL 1-3"}, {"EDIT", "ENTER / NEXT"}, {"PLAY", "HEAR IT AGAIN"}, {"HOME", "OTHER MODES"}
 static const char *const HELP[M_N][HELP_ROWS][2] = {
-    {{"K1", "ROOT"}, {"K2", "CHORD OR SCALE"}, {"K3", "SHAPE"}, {"K4", "INVERSION"}, {"PLAY", "HEAR IT"},
-     {"SEQ / ARP", "QUIZ / EAR"}, {"LFO / FX", "CIRCLE / IDENTIFY"}, {"ENV / EDIT", "SCORES / SETTINGS"},
+    {{"K1", "ROOT"}, {"K2 SEL", "CHORD OR SCALE"}, {"K3 SELECT", "SHAPE"}, {"K4", "INVERSION"}, {"PLAY", "HEAR IT"},
+     {"SEQ / ARP", "QUIZ / EAR"}, {"GLO / FX", "CIRCLE / IDENTIFY"}, {"ENV / EDIT", "SCORES / SETTINGS"},
      {"PRESETS", "SOUND"}},
-    {{"K1", "KEY"}, {"K2", "CHORD IN THE KEY"}, {"PLAY", "HEAR IT"}, {"PRESETS", "SOUND"}, {"HOME", "EXPLORE"}},
-    {{"KEYS", "PLAY THE ANSWER"}, {"FX SEL ENV LFO", "PICK 1 2 3 4"}, {"K1, EDIT", "CHOOSE, ENTER"},
-     {"PLAY", "HEAR IT"}, {"REC", "SHOW THE ANSWER"}, {"K2", "HISTORY"}, {"K3", "TOPIC"}, {"K4", "LEVEL 1-3"},
-     {"HOME", "OTHER MODES"}},
-    {{"FX SEL ENV LFO", "PICK 1 2 3 4"}, {"K1", "CHOOSE"}, {"EDIT", "ENTER / NEXT"}, {"PLAY", "HEAR IT AGAIN"},
-     {"REC", "SHOW THE ANSWER"}, {"K2", "HISTORY"}, {"K3", "TOPIC"}, {"K4", "LEVEL 1-3"}, {"HOME", "OTHER MODES"}},
+    {{"K1 SELECT", "KEY"}, {"K2 SEL", "CHORD IN THE KEY"}, {"PLAY", "HEAR IT"}, {"PRESETS", "SOUND"},
+     {"HOME", "EXPLORE"}},
+    {HELP_QUIZ},
+    {HELP_QUIZ},
     {{"KEYS, MIDI", "HOLD NOTES"}, {"PLAY", "HEAR THEM"}, {"REC", "CLEAR"}, {"OCT- OCT+", "MOVE THE KEYS"},
      {"HOME", "EXPLORE"}},
     {{"HOLD REC", "START OVER"}, {"HOME", "EXPLORE"}},
-    {{"SELECT", "ROW"}, {"K1", "CHANGE"}, {"SAVE", "KEEP"}, {"HOME", "EXPLORE"}},
+    {{"SELECT", "ROW"}, {"K1 SEL", "CHANGE"}, {"SAVE", "KEEP"}, {"HOME", "EXPLORE"}},
 };
 static void help_speak(void)
 {
@@ -638,7 +639,7 @@ static void pressed(uint32_t b)
 {
     uint32_t m;
     ui.redraw = 1;
-    if (b == B_GLO || ui.help) {                    /* GLO: the help. Any button leaves it, and does nothing else */
+    if (b == (is_quiz() ? B_GLO : B_LFO) || ui.help) {   /* the help. Any button leaves it, and does nothing else */
         ui.help ^= 1u;
         ui.help_page = ui.mode;
         ui.msg_until = 0;
@@ -907,9 +908,11 @@ static void lights(void)
             if (qz.state == QS_ASK || k == qz.q.right)
                 btn |= 1u << ANS_BTN[k];
     } else {
-        use |= 1u << B_SEL;
+        use |= 1u << B_SEL | 1u << B_LFO;
     }
-    use |= 1u << B_GLO | 1u << B_PLAY | 1u << B_REC | 1u << B_OCTDN | 1u << B_OCTUP | 1u << B_SAVE;
+    if (!is_quiz() || q_can_show())
+        use |= 1u << B_REC;
+    use |= 1u << B_GLO | 1u << B_PLAY | 1u << B_OCTDN | 1u << B_OCTUP | 1u << B_SAVE;
     if (set_dirty || prog_dirty)
         btn |= 1u << B_SAVE;
     plat_lights(btn | ui.btn, on, use, dim, 1);
@@ -1016,6 +1019,12 @@ static void draw_circle(void)
     }
 }
 
+static void check_mark(int32_t x, int32_t y)        /* 14 x 12 */
+{
+    int32_t i;
+    for (i = 0; i < 12; i++)                        /* down to the right, then up */
+        cv_rect(x + i, y + (i < 4 ? 5 + i : 12 - i), 2, 4, K_GOOD);
+}
 static void draw_quiz(void)
 {
     const question_t *q = &qz.q;
@@ -1045,6 +1054,8 @@ static void draw_quiz(void)
             uint16_t bg = K_PANEL, fg = C_WHITE;
             if (qz.state == QS_ASK)
                 bg = i == qz.pick ? RGB(24, 60, 88) : bg;
+            else if (i == q->right && qz.state == QS_WRONG)
+                ;                                   /* missed: a checkmark, below */
             else if (i == q->right)
                 bg = K_GOOD, fg = C_BLACK;
             else if (i == qz.chosen)
@@ -1057,6 +1068,8 @@ static void draw_quiz(void)
             if (qz.state == QS_ASK && i == qz.pick)
                 frame_box(44, y, 192, 21, K_TONE);
             text_mid(44, 192, y + 2, &FONT_B, q->choice[i], fg);
+            if (qz.state == QS_WRONG && i == q->right)
+                check_mark(50, y + 4);
         }
         return;
     }
@@ -1204,13 +1217,16 @@ static void draw_help(void)
     }
 }
 
+#ifdef PLAT_HOST
+static const char *foot_now = "";
+#endif
 static void draw(void)
 {
     static void (*const BODY[M_N])(void) = {draw_explore, draw_circle, draw_quiz, draw_quiz, draw_ident, draw_progress,
                                             draw_settings};
-    static const char *const FOOT[M_N] = {"K1 ROOT  K2 TYPE  K3 SHAPE  K4 INV  GLO HELP", "K1 KEY  K2 CHORD  PLAY HEAR  GLO HELP", 0, 0,
-                                          "PLAY HEAR  REC CLEAR  GLO HELP", "HOLD REC TO START OVER  GLO HELP",
-                                          "SELECT ROW  K1 CHANGE  SAVE  GLO HELP"};
+    static const char *const FOOT[M_N] = {"K1 ROOT  K2 TYPE  K3 SHAPE  K4 INV  LFO HELP", "K1 KEY  K2 CHORD  PLAY HEAR  LFO HELP", 0, 0,
+                                          "PLAY HEAR  REC CLEAR  LFO HELP", "HOLD REC TO START OVER  LFO HELP",
+                                          "SELECT ROW  K1 CHANGE  SAVE  LFO HELP"};
     const char *foot = FOOT[ui.mode];
     char t[40] = "";
     key_colours();
@@ -1240,7 +1256,7 @@ static void draw(void)
             text_cat(t, "   STREAK ");
             text_num(t, prog.streak);
         } else {
-            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 6" : SOUND_NAME[set.sound]);
+            text_cat(t, ui.mode == M_SETTINGS ? "TEST BUILD 7" : SOUND_NAME[set.sound]);
         }
         cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, C_GRAY);
     }
@@ -1253,15 +1269,19 @@ static void draw(void)
     cv_blit(0, 28);
     draw_keys();
     if (ui.help)
-        foot = "TURN A KNOB FOR OTHER MODES  GLO CLOSE";
+        foot = is_quiz() ? "TURN A KNOB FOR OTHER MODES  GLO CLOSE" : "TURN A KNOB FOR OTHER MODES  LFO CLOSE";
     else if (is_quiz() && in_history())
-        foot = "K2 HISTORY  PLAY HEAR  EDIT BACK TO THE QUIZ";
+        foot = "K2 HISTORY  PLAY HEAR  EDIT BACK TO QUIZ  GLO HELP";
     else if (is_quiz())
-        foot = qz.state != QS_ASK ? "EDIT NEXT  PLAY HEAR  K2 HISTORY"
-               : qz.live && qz.q.answer == A_CHOICE ? "PLAY HEAR  REC SHOW  K3 TOPIC  GLO HELP"
-                                                    : "PLAY THE KEYS  REC SHOW  K3 TOPIC  GLO HELP";
+        foot = qz.state != QS_ASK ? "EDIT NEXT  PLAY HEAR  K2 HISTORY  GLO HELP"
+               : qz.live && qz.q.answer == A_CHOICE ? "PLAY HEAR  K2 HISTORY  K3 TOPIC  GLO HELP"
+               : !q_can_show() ? "PLAY THE KEYS  K2 HISTORY  K3 TOPIC  GLO HELP"
+                               : "PLAY THE KEYS  REC SHOW  K3 TOPIC  GLO HELP";
     cv_begin(240, 20, C_BLACK);
     text_mid(0, 240, 4, &FONT_T, foot, C_GRAY);
+#ifdef PLAT_HOST
+    foot_now = foot;
+#endif
     cv_blit(0, 220);
 }
 
@@ -1321,6 +1341,14 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "topic")) *got = qz.q.topic;
     else if (!strcmp(what, "drill")) *got = qz.drill;
     else if (!strcmp(what, "help")) *got = ui.help ? ui.help_page : -1;
+    else if (!strcmp(what, "choice_w")) {           /* the widest answer there is: a checkmark must fit beside it */
+        int k, w;
+        for (*got = k = 0; k < CHORD_N; k++) w = text_w(&FONT_B, CHORDS[k].name), *got = w > *got ? w : *got;
+        for (k = 0; k < SCALE_N; k++) w = text_w(&FONT_B, SCALES[k].name), *got = w > *got ? w : *got;
+        for (k = 0; k < 4; k++) w = text_w(&FONT_B, qz.q.choice[k]), *got = w > *got ? w : *got;
+    }
+    else if (!strcmp(what, "foot_w")) *got = text_w(&FONT_T, foot_now);
+    else if (!strcmp(what, "msg")) *got = plat_ms() < ui.msg_until;
     else if (!strcmp(what, "asked")) *got = (int)hist_n;
     else if (!strcmp(what, "at")) *got = (int)hist_at;
     else if (!strcmp(what, "same")) {               /* 1: the question marked (command "mark") is the one shown */
@@ -1355,6 +1383,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             app_host_cmd("answer", "right", "", "", "");
             q_next();
         }
+        return 1;
+    }
+    if (!strcmp(cmd, "run_to_play")) {              /* on to a question played on the keys */
+        for (i = 0; i < 200 && qz.q.answer != A_PLAY; i++)
+            q_new();
         return 1;
     }
     if (!strcmp(cmd, "press_answer")) {             /* the right choice's own button */

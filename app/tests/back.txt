@@ -12,6 +12,12 @@ turn K2 1
 wait 50
 expect same 1
 expect asked 1
+expect msg 0
+# REC does nothing on a four-choice question
+tap REC
+wait 50
+expect state 0
+expect done 0
 # K1 and SELECT choose without answering
 turn K1 2
 turn SELECT 1
@@ -156,7 +162,7 @@ expect same 0
 expect state 0
 # every page
 tap HOME
-tap GLO
+tap LFO
 wait 50
 expect help 0
 shot b4-help-explore.png
@@ -173,9 +179,75 @@ turn SELECT 1
 wait 50
 expect help 6
 shot b4-help-settings.png
-tap GLO
-wait 50
-expect mode 0
 tap LFO
 wait 50
+expect mode 0
+tap GLO
+wait 50
 expect mode 1
+# K2 right after a miss, nothing asked yet: the next question, once; at the oldest: nothing changes on top
+tap ARP
+wait 100
+expect choice_w <151
+expect foot_w <237
+answer wrong
+wait 100
+expect state 2
+expect foot_w <237
+mark
+turn K2 1
+wait 50
+expect asked 2
+expect state 0
+turn K2 3
+wait 50
+expect asked 2
+turn K2 -5
+wait 50
+expect at 0
+expect same 1
+expect msg 0
+expect foot_w <237
+shot b7-history-miss.png
+turn K2 5
+wait 50
+expect at 1
+expect state 0
+expect asked 2
+# played on the keys: REC only after a wrong note
+tap HOME
+tap SEQ
+wait 50
+run_to_play
+wait 50
+expect state 0
+expect foot_w <237
+tap REC
+wait 50
+expect state 0
+expect done 0
+answer wrong
+wait 1000
+expect state 0
+expect foot_w <237
+shot b7-play-miss.png
+tap REC
+wait 50
+expect state 2
+shot b7-play-shown.png
+# in EXPLORE, LFO opens the help and GLO the circle
+tap HOME
+wait 50
+expect foot_w <237
+tap LFO
+wait 50
+expect help 0
+expect foot_w <237
+tap GLO
+wait 50
+expect help -1
+expect mode 0
+tap GLO
+wait 50
+expect mode 1
+expect foot_w <237
