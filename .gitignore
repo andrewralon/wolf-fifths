@@ -6,3 +6,4 @@ __pycache__/
 # working plans: kept locally, never merged
 .claude/plans/
 /_site/
+/.tools/

@@ -4,7 +4,8 @@ Wolf Fifths is custom firmware that turns the [M-VAVE FM-1](https://www.m-vave.c
 It teaches and quizzes chords and the notes in them, scales and modes, intervals, key signatures, chords in keys and
 the circle of fifths, on the screen, on the keys and by ear.
 
-[Try it in the browser](https://andrewralon.github.io/wolf-fifths/), without an FM-1.
+[Try it in the browser](https://andrewralon.github.io/wolf-fifths/), without an FM-1: the firmware in a simulated
+FM-1, or the web app, which has the quiz and ear training for a phone or a computer.
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
@@ -88,11 +89,12 @@ compiler.
 | `src/core/quiz.c` | Making questions, checking answers, what to review |
 | `src/core/flow.c` | The course of a quiz: score, history, when to move on |
 | `src/synth/synth.c` | The sounds |
+| `platforms/web/` | The web app: `core.c` around the same C, and its page in TypeScript |
 | `platforms/fm1/app.c` | Modes, controls, screen, saving |
 | `platforms/fm1/fm1.toml` | Build settings |
 | `platforms/fm1/tests/` | Scripts for the simulator |
 | `tests/` | Tests of the theory, the quizzes and the sounds |
-| `tools/build_site.sh` | Puts the website together, from the browser version |
+| `tools/build_site.sh` | Puts the website together |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
 [CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-9`.

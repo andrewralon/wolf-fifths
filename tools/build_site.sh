@@ -1,15 +1,17 @@
 #!/bin/sh
-# The website, from a browser build (base/tools/build.py platforms/fm1 --web): a first page, the browser version in
-# play/, and the licences and sources of everything it serves.
+# The website, from a browser build (base/tools/build.py platforms/fm1 --web) and the web app (tools/build_web.sh): a
+# first page, the web app in app/, the simulated FM-1 in play/, and the licences and sources of everything it serves.
 #   tools/build_site.sh OUTDIR        (a new folder)
 set -eu
 cd "$(dirname "$0")/.."
 [ $# -eq 1 ] || { echo "usage: tools/build_site.sh OUTDIR"; exit 2; }
-OUT=$1 EMU=platforms/fm1/build/emu TC=base/.toolchain
+OUT=$1 EMU=platforms/fm1/build/emu WEB=platforms/web/build/app TC=base/.toolchain
 [ -f $EMU/app.wasm ] || { echo "build_site: no browser build in $EMU"; exit 1; }
+[ -f $WEB/main.js ] || { echo "build_site: no web app in $WEB"; exit 1; }
 [ ! -e "$OUT" ] || { echo "build_site: $OUT is already there"; exit 1; }
 mkdir -p "$OUT/licences"
 cp -R $EMU "$OUT/play"
+cp -R $WEB "$OUT/app"
 cp -R base/web/fonts "$OUT/fonts"                   # (the page in play/ asks for ../fonts/)
 cp LICENSE "$OUT/licences/MPL-2.0.txt"
 cp $TC/fm1-reader/LICENSE "$OUT/licences/fm1-reader-MIT.txt"

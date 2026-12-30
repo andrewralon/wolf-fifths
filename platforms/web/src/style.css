@@ -1,0 +1,96 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* The firmware's colours (platforms/fm1/app.c). */
+:root { --root: #ffb040; --tone: #50beff; --good: #5adc78; --bad: #f05046; --panel: #1a1c24; --edge: #383c4a; --gray: #a0a0a8;
+        --quiz: #78dc82; --ear: #c88cff; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { --mode: var(--quiz); margin: 0; background: #000; color: #fff; font: 600 1rem/1.3 "Barlow", "Helvetica Neue", Arial, sans-serif;
+       -webkit-tap-highlight-color: transparent; }
+body[data-mode="ear"] { --mode: var(--ear); }
+h1, button, select, #notes, #score, #verdict, #detail { font-family: "Barlow Semi Condensed", "Barlow", sans-serif; }
+button, select { color: #fff; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; font-size: 1rem; font-weight: 600;
+                 min-height: 44px; touch-action: manipulation; }
+button { cursor: pointer; }
+button:disabled { color: #5a5c66; cursor: default; }
+:focus-visible { outline: 3px solid var(--tone); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+a { color: var(--gray); }
+main { max-width: 640px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+       padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+
+#first { justify-content: center; gap: 14px; text-align: center; }
+#first h1 { color: var(--root); font-size: 2.6rem; line-height: 1; margin: 0; }
+#first p { margin: 0; color: var(--gray); font-weight: 400; }
+#first button { font-size: 1.6rem; padding: 14px; color: #000; background: var(--quiz); border: 0; }
+#first button#start-ear { background: var(--ear); }
+#first button:disabled { opacity: .4; }
+#first small { display: block; font-size: 1rem; }
+#trouble:not(:empty) { color: var(--bad) !important; }
+
+#app { gap: 8px; }
+header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; border-bottom: 2px solid var(--mode); }
+.modes button { background: none; border: 0; color: var(--gray); font-size: 1.25rem; padding: 0 12px; }
+.modes button[aria-pressed="true"] { color: var(--mode); }
+#score { color: var(--gray); white-space: pre; }
+.tools { display: grid; grid-template-columns: 1.3fr 1.1fr 1.2fr; gap: 8px; }
+.tools select { width: 100%; padding: 0 4px; font-size: 1rem; font-weight: 600; }
+.question { text-align: center; min-height: 4.9rem; display: flex; flex-direction: column; justify-content: center; }
+#prompt { font-size: clamp(1.5rem, 7.4vw, 2.3rem); line-height: 1.1; margin: 0; }
+#detail { color: var(--root); font-size: 1.2rem; margin: 4px 0 0; }
+[data-mode="ear"] #detail { color: var(--ear); }
+
+.work { flex: 1 1 200px; display: flex; flex-direction: column; justify-content: center; min-height: 200px; max-height: 320px; }
+#answers { flex: 1; display: grid; grid-auto-rows: 1fr; gap: 8px; }
+.answer { position: relative; font-size: 1.25rem; }
+.answer.good { background: var(--good); border-color: var(--good); color: #000; }
+.answer.bad { background: var(--bad); border-color: var(--bad); color: #000; }
+.answer.dim { color: #6a6c78; }
+.answer.mark::before { content: ""; position: absolute; left: 20px; top: 50%; width: 9px; height: 18px; margin-top: -13px;
+                       border: solid var(--good); border-width: 0 5px 5px 0; transform: rotate(45deg); }
+[aria-disabled="true"] { cursor: default; }
+#build { text-align: center; }
+#notes { display: flex; justify-content: center; gap: 5px; min-height: 56px; }
+.note { flex: 0 1 56px; min-width: 0; height: 56px; display: grid; place-items: center; font-size: 1.35rem; background: var(--panel);
+        border: 2px solid var(--edge); border-radius: 6px; }
+.note.good { color: var(--good); border-color: var(--good); }
+.note.bad { color: var(--bad); border-color: var(--bad); }
+#verdict { font-size: 1.15rem; color: var(--gray); margin: 14px 0 0; }
+#verdict.good { color: var(--good); }
+#verdict.bad { color: var(--bad); }
+#verdict.warn { color: var(--root); }
+
+nav { display: grid; grid-template-columns: 52px 1fr 1.6fr 52px; gap: 8px; min-height: 48px; }
+nav #back { grid-column: 1; } nav #hear { grid-column: 2; } nav #next { grid-column: 3; } nav #forward { grid-column: 4; }
+nav #back, nav #forward { font-size: 1.6rem; line-height: 1; }
+#next { background: var(--mode); border-color: var(--mode); color: #000; }
+
+#piano { --whites: 8; position: relative; height: 24vh; height: 24dvh; min-height: 96px; max-height: 210px; touch-action: none; user-select: none; -webkit-user-select: none;
+         display: grid; grid-template-columns: repeat(var(--whites), 1fr); }
+.key { pointer-events: auto; cursor: pointer; }
+.white { grid-row: 1; height: 100%; margin-right: 2px; background: #d6d6dc; color: #55565e; border-radius: 0 0 6px 6px; display: flex; align-items: flex-end;
+         justify-content: center; padding-bottom: 6px; font-size: .85rem; }
+.black { position: absolute; top: 0; z-index: 1; width: calc(62% / var(--whites)); height: 60%; background: #2c2c34; border: 2px solid #000; border-top: 0;
+         border-radius: 0 0 5px 5px; }
+.wide { display: none; }
+.key.hint { background: var(--tone); }
+.key.good { background: var(--good); }
+.key.down:not(.good, .bad) { background: #ffeb78; }
+.key.bad { background: var(--bad); }
+@media (min-width: 600px) { #piano { --whites: 15; } .white.wide { display: flex; } .black.wide { display: block; } }
+@media (prefers-reduced-motion: no-preference) { .key, .answer { transition: background-color .08s; } }
+/* a short screen: the answers two by two */
+@media (max-height: 640px) {
+  #answers { grid-template-columns: 1fr 1fr; }
+  .answer { font-size: 1.1rem; line-height: 1.1; padding: 2px 6px; }
+  .answer.mark::before { left: 6px; top: 16px; width: 7px; height: 14px; border-width: 0 4px 4px 0; }
+  .work { flex-basis: 112px; min-height: 112px; }
+  .question { min-height: 4rem; }
+  header { padding-bottom: 0; }
+}
+/* a phone on its side: the question and the answers side by side */
+@media (max-height: 500px) and (orientation: landscape) {
+  #app { max-width: 960px; display: grid; grid-template: "head tools" auto "question work" 1fr "nav work" auto "piano piano" auto / 1fr 1fr; gap: 8px 12px; }
+  header { grid-area: head; } .tools { grid-area: tools; align-self: center; } .question { grid-area: question; }
+  .work { grid-area: work; max-height: none; } nav { grid-area: nav; } #piano { grid-area: piano; height: 30vh; height: 30dvh; }
+  #prompt { font-size: 1.6rem; }
+}

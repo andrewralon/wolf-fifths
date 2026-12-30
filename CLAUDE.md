@@ -15,9 +15,16 @@ submodule). README.md has the controls. docs/FM-1_CFW.md has the platform: read 
     platforms/fm1/build/host/wolf-fifths_host platforms/fm1/tests/back.txt OUTDIR   # one script; its "shot" pictures
                                                                                   # go to OUTDIR
 
-`.github/workflows/checks.yml` runs `tests/run.sh` on every push. From `main` it also publishes the browser version,
-put together by `tools/build_site.sh`. If the browser build serves something new, add its licence to
-`platforms/fm1/site/index.html`.
+The web app (`base/tools/setup_toolchain.sh` has its Zig and Node):
+
+    tools/setup_web.sh                            # once: the pinned TypeScript compiler, into .tools/
+    tools/build_web.sh                            # platforms/web/build/app/
+    base/.toolchain/node/bin/node platforms/web/tests/core_test.mjs
+    tools/build_site.sh SITE                      # the whole website; needs the firmware's browser version too
+    base/.toolchain/node/bin/node platforms/web/tests/browser_test.mjs SITE PICTURES     # in Chrome, as a phone
+
+`.github/workflows/checks.yml` runs all of this on every push, and publishes the website from `main`. If the website
+serves something new, add its licence to `platforms/fm1/site/index.html`.
 
 The three builds write to `platforms/fm1/build/` (`wolf-fifths.fwsc`, `emu/`, `host/`) and share its `gen/`: never run two at
 once in one folder.
@@ -25,7 +32,9 @@ once in one folder.
 ## Code
 
 - `src/core/` (theory, quiz, flow) is portable C without platform code. `src/synth/` has the sounds. `platforms/fm1/` is the
-  FM-1 app.
+  FM-1 app, `platforms/web/` the web app.
+- `platforms/web/core.c` is the web app's C: the page and the audio worklet each run a copy. The page draws from
+  `quiz_view()`'s JSON, the type `View` in `src/core.ts`: change both together. No npm packages, no framework.
 - `platforms/fm1/app.c` includes `theory.c`, `quiz.c`, `flow.c` and `synth.c`: one compilation unit, so order matters
   and names are shared.
 - `flow.c` is the course of a quiz: score, history, when to move on. It gets the time and the player's actions, and
