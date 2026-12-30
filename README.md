@@ -1,16 +1,29 @@
 # FIFTHS: a music theory trainer for the M-VAVE FM-1
 
-Test build 3. It replaces the synth firmware while it is installed.
+Test build 4. It replaces the synth firmware while it is installed.
 
 | Button | Mode | What it does |
 | --- | --- | --- |
 | HOME | Explore | K1 root, K2 chord or scale, K3 (or SELECT) shape, K4 inversion, PLAY to hear it |
-| GLO | Circle | K1 (or SELECT) turns the circle of fifths, K2 picks a chord of the key, PLAY to hear it |
-| SEQ | Quiz | Play the answer on the keys, or choose with SELECT and SEL. REC shows the answer. K1 back returns to earlier questions, K1 on goes forward and then to the next topic. ALGORITHM topic, K2 level |
-| ARP | Ear | The same by ear. PLAY to hear it again |
+| LFO | Circle | K1 (or SELECT) turns the circle of fifths, K2 picks a chord of the key, PLAY to hear it |
+| SEQ | Quiz | Play the answer on the keys, or choose one of four |
+| ARP | Ear | Choose one of four by ear |
 | FX | Identify | Hold notes, or send them over MIDI, and it names them |
 | ENV | Progress | Accuracy by topic, streak, what to review. Hold REC two seconds to start over |
 | EDIT | Settings | SELECT a row, K1 changes it, SAVE keeps it |
+| GLO | Help | What the controls do in this mode. A knob turns to the other modes, any button closes it |
+
+In Quiz and Ear the controls change, and HOME comes first to reach the other modes:
+
+| Control | What it does |
+| --- | --- |
+| FX, SEL, ENV, LFO | Answer 1, 2, 3, 4 |
+| K1 or SELECT | Choose an answer without sending it |
+| EDIT | Enter; then the next question |
+| K2 | History: the last questions answered, with their answers |
+| K3 or ALGORITHM | Topic |
+| K4 | Level 1-3 |
+| PLAY, REC | Hear it, show the answer |
 
 Everywhere: PRESET changes the sound, OCT- and OCT+ move the keys, MASTER is the volume.
 Scales are played upwards and home to the octave. Quiz progress saves itself.

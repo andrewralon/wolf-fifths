@@ -1,100 +1,181 @@
-# K1 back in EAR and QUIZ: the very question that was there, as it was left; and the verdict in words
+# QUIZ and EAR: the answer buttons, ENTER, the history on K2, the verdict in words, and the help
 wait 1500
 tap ARP
 wait 100
-mark
-expect at 0
-# nothing before the first
-turn K1 -1
-wait 50
-expect same 1
-expect at 0
-# on to a topic of its own, and back: the same question, its topic setting too, still to answer
-turn K1 1
-wait 100
-expect drill 0
-expect asked 2
-turn K1 -1
-wait 100
-expect same 1
 expect drill -1
-expect state 0
-expect voices >0
-expect done 0
-# forward again is the one that followed, not a new one
-turn K1 1
-wait 50
+# K2 with nothing answered yet: it says so, the question stays
 mark
-turn K1 -1
-turn K1 1
+turn K2 -1
 wait 50
 expect same 1
-expect drill 0
-expect asked 2
-# answered right: CORRECT in words; it moves on by itself; back shows it answered, and it is not counted twice
-answer right
+turn K2 1
+wait 50
+expect same 1
+expect asked 1
+# K1 and SELECT choose without answering
+turn K1 2
+turn SELECT 1
+wait 50
+expect state 0
+expect done 0
+shot b4-ask.png
+# one press answers; it moves on by itself
+press_answer
 wait 100
 expect state 1
+expect done 1
+expect right 1
 wait 1300
-shot back-correct.png
+shot b4-correct.png
 wait 1000
 expect state 0
-expect asked 3
-expect done 1
-turn K1 -1
-wait 1500
+expect asked 2
+wait 3000
+# K2 back: the answered one, its answer shown, not counted again; the buttons do nothing to it; K1 neither
+turn K2 -1
+wait 100
 expect same 1
 expect state 1
+expect voices 0
+wait 400
+expect voices >0
+tap FX
+tap SEL
+tap ENV
+tap LFO
+turn K1 1
+wait 1500
+expect same 1
 expect done 1
+expect mode 3
 wait 3000
 expect same 1
-shot back-again.png
-tap SEL
+shot b4-history.png
+# K2 on, or EDIT: back to the very question that waited
+turn K2 1
 wait 50
-expect at 2
-expect asked 3
+expect same 0
 expect state 0
+mark
+turn K2 -1
+tap EDIT
+wait 50
+expect same 1
+expect asked 2
+# K1 then ENTER, wrong: NOPE, and it waits for ENTER
 answer wrong
 wait 1400
 expect state 2
 expect done 2
 expect right 1
-shot back-notquite.png
-tap SEL
+shot b4-nope.png
+wait 3000
+expect state 2
+# another topic: only answered questions are history, so the one not answered goes
+tap EDIT
 wait 50
-tap REC
-wait 1400
-expect done 3
-shot back-shown.png
-# the last 16 are kept; further back it stops, and nothing breaks
+expect asked 3
+turn K3 1
+wait 50
+expect asked 3
+expect drill 0
+turn K3 -1
+turn ALGO 1
+turn ALGO -1
+wait 50
+expect asked 3
+expect drill -1
+turn K2 -1
+wait 50
+expect at 1
+expect state 2
+expect drill -1
+# a level from the history: a new question, the history kept
+turn K4 1
+wait 50
+expect level 2
+expect asked 3
+expect at 2
+expect state 0
+# its own mode's button by mistake: nothing lost. HOME leaves; EDIT is SETTINGS again
+tap ARP
+wait 50
+expect asked 3
+expect done 2
+tap HOME
+wait 50
+expect mode 0
+tap EDIT
+wait 50
+expect mode 6
+# many: the last 32 are kept, further back it stops
 tap SEQ
 wait 50
 expect asked 1
-# (the topic chosen in EAR is still on: intervals)
-expect drill 0
-turn ALGO 1
-expect drill 1
-turn ALGO -1
-expect drill 0
-turn K2 1
+run_answers 40
 wait 50
-turn K1 20
+expect asked 41
+expect done 40
+turn K2 -45
 wait 50
-expect asked 24
-turn K1 -30
-wait 50
-expect at 8
-mark
-answer right
-wait 100
-expect done 1
-wait 2500
 expect at 9
-turn K1 -1
-wait 50
-expect same 1
 expect state 1
-# leaving starts afresh
-tap ARP
+shot b4-history-far.png
+tap EDIT
 wait 50
-expect asked 1
+expect at 40
+expect state 0
+# the help: from a question and back to it, untouched; keys do not answer meanwhile; nothing moves on behind it
+mark
+tap GLO
+wait 50
+expect help 2
+shot b4-help-quiz.png
+key 4 down
+wait 50
+key 4 up
+wait 50
+expect done 40
+turn K1 1
+wait 50
+expect help 3
+shot b4-help-ear.png
+tap FX
+wait 50
+expect help -1
+expect mode 2
+expect same 1
+answer right
+wait 200
+tap GLO
+wait 4000
+expect same 1
+tap GLO
+wait 2000
+expect same 0
+expect state 0
+# every page
+tap HOME
+tap GLO
+wait 50
+expect help 0
+shot b4-help-explore.png
+turn SELECT 1
+wait 50
+shot b4-help-circle.png
+turn SELECT 3
+wait 50
+shot b4-help-ident.png
+turn SELECT 1
+wait 50
+shot b4-help-progress.png
+turn SELECT 1
+wait 50
+expect help 6
+shot b4-help-settings.png
+tap GLO
+wait 50
+expect mode 0
+tap LFO
+wait 50
+expect mode 1

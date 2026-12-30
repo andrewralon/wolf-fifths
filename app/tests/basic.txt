@@ -29,7 +29,7 @@ turn K3 10
 wait 1500
 shot explore-dim8.png
 # the circle: past C# it closes
-tap GLO
+tap LFO
 wait 50
 expect mode 1
 shot circle-c.png
@@ -67,23 +67,23 @@ expect done 2
 expect right 1
 expect streak 0
 expect best 1
-tap SEL
+tap EDIT
 wait 100
 tap REC
 wait 200
 expect state 2
 shot quiz-shown.png
-# one topic at a time with K1; the level with K2
-turn K1 1
+# one topic at a time with K3; the level with K4
+turn K3 1
 wait 100
 expect topic 0
 wait 1500
 shot quiz-interval.png
-turn K1 2
+turn K3 2
 wait 1500
 expect topic 2
 shot quiz-scale.png
-turn K2 2
+turn K4 2
 wait 1500
 expect level 3
 shot quiz-l3.png
@@ -98,6 +98,7 @@ wait 200
 expect state 2
 shot ear-wrong.png
 # what is that chord? on the keys (G B D F: first G7, then its third inversion) and over MIDI
+tap HOME
 tap FX
 wait 100
 expect mode 4
@@ -187,6 +188,7 @@ answer right
 wait 100
 expect state 1
 shot quiz-diatonic-right.png
+tap HOME
 # REC held in PROGRESS starts over
 tap ENV
 press REC

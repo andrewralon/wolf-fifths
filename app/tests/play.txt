@@ -1,331 +1,331 @@
 # 60 questions in QUIZ and 40 by EAR at level 3, then the count, a save and a reboot
 wait 1500
 tap SEQ
-turn K2 2
+turn K4 2
 wait 50
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 tap REC
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 expect done 60
 expect right 48
@@ -335,202 +335,202 @@ wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer right
 wait 60
 expect state 1
-tap SEL
+tap EDIT
 wait 60
 answer wrong
 wait 60
 expect state 2
-tap SEL
+tap EDIT
 wait 60
 expect done 40
 expect right 30
@@ -586,7 +586,7 @@ key 18 down
 wait 7
 key 19 down
 wait 7
-tap ENV
+tap HOME
 key 0 up
 key 1 up
 key 2 up
