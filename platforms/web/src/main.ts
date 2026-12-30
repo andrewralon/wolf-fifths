@@ -91,6 +91,9 @@ function run(wasm: ArrayBuffer) {
   });
   for (const type of ["pointerup", "pointercancel"] as const)
     window.addEventListener(type, (e) => release(e.pointerId));
+  /* Safari on an iPhone can zoom on two quick taps in spite of touch-action */
+  for (const type of ["touchstart", "touchend"] as const)
+    $("piano").addEventListener(type, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   $("piano").addEventListener("contextmenu", (e) => e.preventDefault());
 
   /* a MIDI keyboard: asked for once, by a tap; after that it connects by itself */

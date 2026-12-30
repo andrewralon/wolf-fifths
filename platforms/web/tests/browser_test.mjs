@@ -171,6 +171,15 @@ try {
   await held;
   check(await until("window.peak() < .001", 6000), "and stops when let go");
 
+  /* the same key twice, quickly: two notes, and no zoom (Chrome wouldn't zoom here: so see that the page refuses it) */
+  await run(`window.touches = []; for (const t of ["touchstart", "touchend"]) window.addEventListener(t, (e) => touches.push(e.defaultPrevented));
+    window.downs = 0; new MutationObserver((l) => { for (const m of l) if (m.target.classList.contains("down") && !m.oldValue.includes("down")) downs++; })
+      .observe(document.querySelector('[data-note="64"]'), { attributeFilter: ["class"], attributeOldValue: true })`);
+  await finger(`[data-note="64"]`); await finger(`[data-note="64"]`);
+  check(await run("downs === 2 && touches.length === 4 && touches.every(Boolean) && visualViewport.scale === 1"), "a key tapped twice plays twice, without a zoom");
+  check(await run(`[...document.querySelectorAll("#app *")].every((e) => ["none", "manipulation"].includes(getComputedStyle(e).touchAction))`), "nor anywhere else");
+  check(await until("window.peak() < .001", 6000), "silence again");
+
   await run("midi(0x90, 67, 100)");
   check(await loud(400) > 0.02 && await run(`document.querySelector('[data-note="67"]').classList.contains("down")`), "a MIDI note is heard and shown");
   await run("midi(0x90, 67, 0)");
