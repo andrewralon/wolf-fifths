@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // What the parts of the page share.
-import type { Range } from "./core.js";
+import type { Flag, Range } from "./core.js";
 import type { Sound } from "./sound.js";
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -27,6 +27,8 @@ export interface Panel {
   look(note: number): Look;
   /** The keys to have on the screen. */
   range?(): Range;
+  /** Its own key, where that isn't the player's. */
+  key?(): { inKey: Flag; signature: number; minor: Flag };
   /** An example sounds: a note begins, or ends; -1, it was cut short. */
   sounding?(note: number, on: boolean): void;
   /** A question is open: what sounds must not light up. */
@@ -48,6 +50,8 @@ export interface Panel {
 }
 export interface Page {
   sound: Sound;
+  /** Show the key again: a quiz has its own. */
+  key(): void;
   /** Draw the piano again. */
   keys(): void;
   save(): void;

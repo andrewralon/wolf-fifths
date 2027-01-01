@@ -15,7 +15,7 @@ lessons, questions and sounds, made from the same source.
 <img src="platforms/fm1/site/pictures/fm1-learn.png" width="240" height="240" alt="The FM-1, Learn: the notes of C Dorian">
 </p>
 
-**Version 1.1.0.** [What is new](CHANGELOG.md)
+**Version 1.2.0.** [What is new](CHANGELOG.md)
 
 ## Modes
 
@@ -27,7 +27,7 @@ lessons, questions and sounds, made from the same source.
 | Quiz | Play the answer on the keys, or choose one of four |
 | Ear | Name the interval, chord or scale you hear |
 | Identify | Play some notes, and it names them |
-| Progress | Accuracy by topic, streak, what to review |
+| Progress | How much is complete: each level in each key. Then accuracy by topic, streak, what to review |
 | Settings | Level, sound, touch, dim lights (FM-1), key, quiz keys, topics |
 
 **Steps.** W is a whole step, two keys up, and H a half step, the very next key. W W H W W W H is major from any note, and the
@@ -41,8 +41,20 @@ or a style to know it by.
 **The key** is the same in every mode, major or minor. Quiz questions are in random keys, or stay in yours: Settings, QUIZ
 KEYS. A quiz keeps its key: choose yours in another mode. In a minor key the chord on the 5th note is asked for as V, major. Circle also shows the minor v.
 
-**A quiz set ends.** What you answer right isn't asked again until you leave. What you miss comes back after a few
-others. When a topic is done, it says so, and you can start over.
+**Five levels**, from very easy to very hard. Each asks only what is new in it:
+
+| Level | New in it |
+| --- | --- |
+| 1 Basics | Intervals up to the 5th, and the octave; major and minor chords and scales |
+| 2 In the key | The other intervals, the diminished chord, pentatonic scales, key signatures, relative keys, a key's chords by number, the steps of major and minor |
+| 3 More chords | Augmented, suspended, dominant 7, major 7 and minor 7 chords; harmonic minor and blues; steps of the pentatonic scales |
+| 4 Modes | Dorian, Phrygian, Lydian, Mixolydian and Locrian; half diminished and diminished 7 chords; a key's 7th chords |
+| 5 Advanced | 6th and 9th chords, minor major 7; melodic minor, whole tone and diminished scales; augmented and diminished intervals |
+
+**A set is 20 questions**: one level in one key. What you answer right is kept, so you can stop at 12/20 and go on from there
+another day. What you miss comes back after a few others. Five levels in 24 keys are 120 sets, and all of them are 100 %. In
+random keys the next set is in a key you haven't finished, beginning with those that have the fewest sharps and flats. One
+topic alone counts too. Ear has sets of 20 as well, but they don't count toward the 100 %.
 
 **Touch.** Keys sound soft to loud, by how hard you play them, or all the same: Settings, TOUCH. In the web app this is for a
 MIDI keyboard.
@@ -124,9 +136,9 @@ they are dark. The key is at the top right: D is D major, Dm D minor.
 | Learn | Page | ALGORITHM relative key; K2 lesson; K3 key | EDIT next page, PLAY hear it |
 | Circle | Key, by fifths | ALGORITHM relative key; K2 chord in the key; K3 parallel key | PLAY hear it, ENV progressions |
 | Circle, progressions | Chord by chord | ALGORITHM relative key; K2 progression; K3 key | PLAY hear it, ENV the first page |
-| Quiz & Ear | Choose an answer | K2 history; K3 topic; K4 level 1-3 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
+| Quiz & Ear | Choose an answer | K2 history; K3 topic; K4 level 1-5 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
 | Identify | | | Hold notes, or send them over MIDI; PLAY hear them, REC clear |
-| Progress | | | Hold REC two seconds to start over |
+| Progress | Look at a key | | SAVE the topics, and back; hold REC two seconds to start over |
 | Settings | Row | K1 change | EDIT change; on KEY, major or minor |
 
 ### Install

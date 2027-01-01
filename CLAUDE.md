@@ -53,6 +53,9 @@ Before you write a text or a rule in `platforms/`, ask whether the other platfor
 - The web app opens offline: `src/sw.ts` keeps its files, listed and versioned by `tools/build_web.sh`.
 - `platforms/fm1/app.c` includes the core and `synth.c`: one compilation unit with the platform, so order matters and names
   are shared, also with the simulator's own (`base/host/`).
+- A set is one of `LEVEL_N` levels in one of `KEY_N` keys, and has `PLACES` places (`quiz_places()`), kept as bits in `progress_t.places`.
+  A level asks only what is new in it: `item_level()` in `quiz.c`, and `level` in the tables of `theory.c`. Nothing comes before what
+  it is made of. Changing what a level asks moves the places of sets that are begun.
 - `flow.c` is the course of a quiz: score, history, when to move on. It gets the time and the player's actions, and
   leaves what to do in `out`. After every call to it, the app calls `q_do()`. After changing a setting or the key,
   call `set_changed()`.

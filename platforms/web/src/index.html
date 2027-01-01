@@ -37,7 +37,7 @@
   <nav id="tabs" aria-label="Modes"></nav>
   <div class="tools" data-in="explore learn circle quiz ear try identify">
     <select id="topic" data-in="quiz ear" aria-label="Topic"></select>
-    <select id="level" data-in="quiz ear" aria-label="Level"><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option></select>
+    <select id="level" data-in="quiz ear" aria-label="Level"></select>
     <p id="score" data-in="quiz ear try"></p>
     <select id="lesson" data-in="learn" aria-label="Lesson"></select>
     <select id="kind" data-in="explore" aria-label="Chord or scale"></select>
@@ -76,11 +76,12 @@
     <div id="chords" role="group" aria-label="The key's chords"></div>
     <p id="heard"></p>
   </section>
-  <section class="record" data-in="progress">
+  <section class="record" id="progress" data-in="progress">
+    <div id="levels"></div>
     <div id="totals"></div>
     <p id="streaks"></p>
     <p id="review"></p>
-    <button id="forget" type="button">Start over</button>
+    <p class="buttons"><button id="page" type="button"></button> <button id="forget" type="button">Start over</button></p>
   </section>
   <section class="record" data-in="settings">
     <div id="rows"></div>

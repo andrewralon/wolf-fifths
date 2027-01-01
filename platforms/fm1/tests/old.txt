@@ -3,7 +3,8 @@ wait 1500
 old_save
 reboot
 wait 1500
-expect level 2
+# (there were three levels: 2 is 3 now)
+expect level 3
 expect sound 5
 # (with the topic that is new since)
 expect topics 67
@@ -15,7 +16,7 @@ expect learned 0
 go SETTINGS
 turn K1 1
 wait 50
-expect level 3
+expect level 4
 tap SAVE
 wait 100
 expect dirty 0
@@ -27,7 +28,7 @@ tap SAVE
 wait 100
 reboot
 wait 1500
-expect level 3
+expect level 4
 expect sound 5
 expect best 9
 expect seen 13

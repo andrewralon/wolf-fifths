@@ -9,7 +9,7 @@ typedef struct {                                    /* saved. New fields go at t
     uint32_t magic;
     uint8_t level, sound, touch, topics;            /* (touch: until 1.0.0 that byte was HINTS) */
     int8_t tonic;                                   /* the key: everywhere but in a quiz on random keys */
-    uint8_t minor, in_key, since;                   /* since: 0 up to 1.0.0, which had no SCALE STEPS; 1 */
+    uint8_t minor, in_key, since;                   /* since: 0 up to 1.0.0, which had no SCALE STEPS; 1 in 1.1.0, which had 3 levels; 2 */
     uint32_t learned;                               /* bit: a lesson finished */
     uint8_t lights, spare[3];                       /* how bright the dim lights are, 1 .. LIGHTS_N; new in 1.1.0 */
 } settings_t;

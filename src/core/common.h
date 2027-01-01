@@ -20,6 +20,9 @@ extern const char *const TOPIC_NAME[T_N];
 
 extern const char SAID_RIGHT[], SAID_SHOWN[], SAID_SLIP[], SAID_MISS[], SAID_PLAY[], SAID_UP[], SAID_AGAIN[], SAID_LISTEN[], SAID_NONE[];
 extern const char SAID_HOLD[], SAID_LEARNED[], SAID_REVIEW[], SAID_NO_REVIEW[], SAID_STREAK[], SAID_BEST[], SAID_ALL[];
+extern const char SAID_NEXT_LESSON[], SAID_NEXT_KEY[], SAID_OVER[], SAID_COMPLETE[];
+extern const char *const LEVEL_NAME[LEVEL_N];       /* what is new in each */
+uint32_t fill_rgb(uint32_t n, uint32_t all);        /* a set in the progress: brighter as it fills */
 uint32_t score_rgb(uint32_t percent);               /* good, fair, poor */
 
 #define PUN_N 8

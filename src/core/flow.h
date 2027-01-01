@@ -22,8 +22,8 @@ enum {
 /* a question answered, as it was left */
 typedef struct { question_t q; answer_t a; uint8_t live, state, pick, chosen, missed, shown, won; } card_t;
 #define HIST_N 32u
-/* all of a set answered right: one topic of several, and the others go on; or everything there was to ask */
-enum { WON_NOT, WON_TOPIC, WON_ALL };
+/* the end of a set: all of its places are filled */
+enum { WON_NOT, WON_ALL };
 
 typedef struct {
     question_t q;
@@ -31,16 +31,17 @@ typedef struct {
     uint8_t live, state, pick, chosen, missed, shown;   /* missed: scored wrong already; shown: the answer given up */
     uint8_t won, pun;                               /* WON_*, instead of a question (live 0): PUNS[pun] */
     int16_t won_n;                                  /* how many questions that was */
-    int8_t won_topic;                               /* the topic, -1 several */
     int8_t drill;                                   /* -1 every topic of `topics`, else one */
     uint16_t done, right;
     int16_t bad_key;                                /* the last wrong note, shown a moment; -1 none */
     uint32_t bad_until, next_at, hear_at;
     uint8_t ear, level, topics;                     /* the caller sets level and topics, */
     uint8_t in_key; mkey_t key;                     /* whether to stay in a key and which, */
-    int8_t lesson; uint8_t goal;                    /* and for a lesson its scale and how many to get right; -1 none */
+    int8_t lesson; uint8_t goal;                    /* and for a lesson its scale and how many to get right (by ear it is PLACES); -1 none */
     asked_t asked;                                  /* what isn't asked again, and what is */
-    uint8_t told;                                   /* the topics whose end was celebrated */
+    places_t set;                                   /* the set being asked: its places, which are filled, its level and key. None */
+    uint32_t filled;                                /* (n 0) by ear and in a lesson, which count `goal` right answers */
+    uint8_t set_level; mkey_t set_key;
     uint8_t out;                                    /* FLOW_* */
     uint32_t rng;                                   /* the caller may stir it */
     progress_t *prog;
@@ -56,8 +57,9 @@ void flow_new(flow_t *f, uint32_t now);             /* another question */
  * the question stays and the change is for the next one. 1: there is another question */
 enum { ASKS_NOT, ASKS_NEW, ASKS_NEXT };
 int flow_changed(flow_t *f, int asks, uint32_t now);
-void flow_restart(flow_t *f, uint32_t now);         /* the same set from the beginning, with a new count */
-void flow_drill(flow_t *f, int e, uint32_t now);    /* turn to another topic */
+void flow_restart(flow_t *f, uint32_t now);         /* a new count, and a set: the one in `key`, or else of a key not finished yet */
+void flow_drill(flow_t *f, int e, uint32_t now);    /* turn to another topic the level has questions about */
+void flow_topic(flow_t *f, int topic, uint32_t now); /* to this one; -1 all, and when the level has none about it */
 void flow_history(flow_t *f, int e, uint32_t now);  /* back (e < 0) or forward */
 void flow_enter(flow_t *f, uint32_t now);           /* send the choice; once answered, go on; at the end, start over */
 int flow_turn(flow_t *f, int e);                    /* move the choice; 0 when there is none to make */
@@ -75,6 +77,9 @@ uint32_t flow_answered(const flow_t *f);            /* how many questions the hi
 const char *flow_prompt(const flow_t *f);
 void flow_detail(const flow_t *f, char out[40]);    /* the line under it; by ear, once it is answered, what it was */
 const char *flow_said(const flow_t *f);             /* under a question played on the keys: how it goes */
+int flow_places(const flow_t *f, int *all);         /* how far the set is: places filled, of how many */
+int flow_in_a_key(const flow_t *f);                 /* whether to show the key: set_key */
+const char *flow_go_on(const flow_t *f);            /* after a celebration, what ENTER does: "NEXT KEY" */
 void flow_won_what(const flow_t *f, char out[48]);  /* a celebration: "SCALES, LEVEL 2" */
 void flow_won_score(const flow_t *f, char out[48]); /* "ALL 13 DONE.  SCORE 12/13" */
 /* the keys to have in reach, as MIDI notes: from the lowest note on, so that it can be played upwards. Where that would give

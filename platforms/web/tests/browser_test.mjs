@@ -108,8 +108,8 @@ const fits = async (what) => {
 /* the widest there is in each mode, on each shape of screen */
 async function shapes() {
   /* the widest words there are, on a small phone and other shapes */
+  await choose("#level", 5);
   await choose("#topic", 2);
-  await choose("#level", 3);
   await mode("ear");
   for (const [name, w, h] of [["small phone", 320, 568], ["phone in Safari", 375, 553], ["on its side", 760, 390], ["on its side in Safari", 844, 340], ["tablet", 820, 1100], ["computer", 1280, 800]]) {
     await size(w, h);
@@ -152,6 +152,9 @@ async function shapes() {
     await mode("progress");
     await fits(`${name}, Progress`);
     await shot(`c-${w}-progress`);
+    await finger("#page");
+    await fits(`${name}, Progress by topic`);
+    await shot(`c-${w}-progress-topics`);
     await mode("settings");
     await fits(`${name}, Settings`);
     await shot(`c-${w}-settings`);
@@ -230,7 +233,8 @@ try {
 
   /* the quiz, until each kind of question and each verdict has been seen */
   await mode("quiz");
-  check((await get("#score")).startsWith("0/0"), "the quiz counts from nothing");
+  check((await get("#score")).startsWith("0/20") && (await run(`document.querySelector("#key").value`)) === await view().then((v) => `${v.signature} ${v.minor}`), "the quiz begins a set, and shows its key");
+  await choose("#level", 2);
   const saw = {};
   for (let i = 0; i < 80 && !(saw.right && saw.wrong && saw.played && saw.shown); i++) {
     if (await seen("#answers")) {
@@ -429,9 +433,9 @@ try {
   /* a set to its end: the celebration stays, and starts over when it is asked to */
   await mode("quiz");
   await choose("#level", 1);
-  await choose("#topic", 3);
+  await choose("#topic", 1);
   for (let i = 0; i < 30 && !(await seen("#won")); i++) await right();
-  check(await seen("#won") && /^KEY SIGNATURES, LEVEL 1$/.test(await get("#won-what")) && (await get("#main")) === "Start over", `celebrated: ${await get("#pun")} ${await get("#won-score")}`);
+  check(await seen("#won") && /^CHORDS, LEVEL 1$/.test(await get("#won-what")) && (await get("#main")) === "Next key", `celebrated: ${await get("#pun")} ${await get("#won-score")}`);
   check((await get("#said")).includes("DONE"), "and said: " + await get("#said"));
   check((await get("#hear")) === "Hear", "the fanfare isn't stopped");
   await fits("a celebration");
@@ -520,7 +524,12 @@ try {
 
   /* Progress */
   await mode("progress");
-  check((await run(`document.querySelectorAll(".total").length`)) === 7 && (await run(`document.querySelectorAll(".total:not(.none)").length`)) > 1 && !(await seen("#piano")), "Progress: seven topics, some begun");
+  check((await run(`document.querySelectorAll("#totals .total").length`)) === 7 && (await run(`document.querySelectorAll("#totals .total:not(.none)").length`)) > 1 && !(await seen("#piano")), "Progress: seven topics, some begun");
+  check((await run(`document.querySelectorAll("#levels .set").length`)) === 120 && await seen("#levels") && !(await seen("#totals")) && (await get("#levels .percent")) !== "0%", "Progress: five levels in 24 keys, " + await get("#levels .percent"));
+  await finger("#page");
+  check(!(await seen("#levels")) && await seen("#totals") && await seen("#forget"), "Progress: the topics");
+  await finger(".tab.progress");
+  check(await seen("#levels"), "Progress: tapped again, back");
 
   await size(390, 760);
   await mode("quiz");
@@ -537,9 +546,9 @@ try {
   await send("Page.reload");
   await until(`!!document.querySelector("#modes .progress")`);
   await finger("#modes .quiz");
-  check(await run(`document.querySelector("#level").value === "3" && document.querySelector("#sound").value === "4" && document.querySelector("#topic").value === "1"`), "an older version's settings are kept");
+  check(await run(`document.querySelector("#level").value === "5" && document.querySelector("#sound").value === "4" && document.querySelector("#topic").value === "1"`), "an older version's settings are kept");
   await mode("progress");
-  check((await run(`document.querySelectorAll(".total:not(.none)").length`)) === 1, "and its progress");
+  check((await run(`document.querySelectorAll("#totals .total:not(.none)").length`)) === 1, "and its progress");
   await mode("quiz");
   await finger(".tab.ear"); await finger(".answer"); await mode("quiz");
   /* installed, and without a network */
@@ -571,16 +580,17 @@ try {
 
   /* starting over, asked first */
   await mode("progress");
+  await finger("#page");
   await run("window.confirm = () => false");
   await finger("#forget");
-  check((await run(`document.querySelectorAll(".total:not(.none)").length`)) > 1, "Start over asks, and No keeps it all");
+  check((await run(`document.querySelectorAll("#totals .total:not(.none)").length`)) > 1, "Start over asks, and No keeps it all");
   await run("window.confirm = () => true");
   await finger("#forget");
-  check((await run(`document.querySelectorAll(".total:not(.none)").length`)) === 0, "Yes forgets it");
+  check((await run(`document.querySelectorAll("#totals .total:not(.none)").length`)) === 0, "Yes forgets it");
   await send("Page.reload");
   await until(`!!document.querySelector("#modes .progress")`);
   await finger("#modes .progress");
-  check((await run(`document.querySelectorAll(".total:not(.none)").length`)) === 0, "for good");
+  check((await run(`document.querySelectorAll("#totals .total:not(.none)").length`)) === 0, "for good");
 
   /* the title goes back to the first page, from the app and from the simulated FM-1 */
   for (const [page, title] of [["app/", ".home"], ["play/", "h1 a"]]) {

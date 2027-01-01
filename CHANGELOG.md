@@ -2,6 +2,22 @@
 
 Each version is tagged, and its commit is the source it was built from.
 
+## 1.2.0
+
+For the web app and the FM-1 alike. Saved settings and progress carry over. What is complete starts at 0 %. Old levels 1, 2 and 3
+are now 1, 3 and 5.
+
+- **Five levels** instead of three, from very easy to very hard: basics, in the key, more chords, modes, advanced. Each asks only
+  what is new in it, and nothing before what it is made of.
+- **A set is 20 questions**, one level in one key. It was up to 1,658. What you answer right is kept when you leave.
+- **Progress shows how much is complete**, in percent, and each level in each key. The topics are on a second page: SAVE on the
+  FM-1, a button in the web app.
+- **The next key** comes by itself after a set, one you haven't finished, the easy ones first. With QUIZ KEYS on MY KEY it stays yours.
+- **Spelling**, new at level 5: augmented 4th or diminished 5th? Augmented 5th or minor 6th?
+- **Closer wrong answers**: chords and scales with as many notes as the right one, where there are enough.
+- **One right answer only.** C E G A is C6 and also Am7, and both could be among the choices. So could the two suspended chords.
+- A key has a tonic: the circle's questions called it a root.
+
 ## 1.1.0 (`v1.1.0`)
 
 For the web app and the FM-1 alike. Saved settings and progress carry over.

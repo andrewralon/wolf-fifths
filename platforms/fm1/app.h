@@ -5,7 +5,7 @@
 #include "plat.h"
 
 #define APP_NAME "WOLF FIFTHS"
-#define APP_VERSION "1.1.0"                         /* shown in SETTINGS */
+#define APP_VERSION "1.2.0"                         /* shown in SETTINGS */
 #define APP_SPLASH_RGB RGB(255, 176, 64)
 #define APP_SPLASH                       /* the logo, instead of the name alone */
 #define APP_OVERLOAD                     /* let a note go rather than stutter */

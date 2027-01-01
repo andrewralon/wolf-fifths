@@ -126,18 +126,18 @@ expect asked 3
 go SETTINGS
 wait 50
 expect over 2
-# many: the last 32 are kept, further back it stops
+# many, all wrong so that the set goes on: the last 32 are kept, further back it stops
 tap SEQ
 wait 50
 expect asked 1
-run_answers 40
+run_answers 40 wrong
 wait 50
 expect asked 41
 expect done 40
 turn K2 -45
 wait 50
 expect at 9
-expect state 1
+expect state 2
 shot b4-history-far.png
 tap EDIT
 wait 50

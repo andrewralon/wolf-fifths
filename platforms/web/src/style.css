@@ -121,8 +121,11 @@ header { display: flex; align-items: center; gap: 8px; }
 
 .record { max-height: none; display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
 .record p { margin: 0; } #streaks { color: var(--root); font-size: 1.3rem; white-space: pre; } #review { color: var(--gray); font-size: 1.1rem; }
-#forget { align-self: flex-start; padding: 0 18px; }
-#totals { display: grid; gap: 10px; }
+#progress .buttons { display: flex; gap: 10px; } .buttons button { padding: 0 18px; }
+#totals, #levels { display: grid; gap: 10px; } #levels { gap: 12px; }
+.total.all { color: var(--root); font-weight: 600; } .total.all .bar span { background: var(--good); } .total.all .percent { color: #fff; }
+.sets { display: grid; gap: 2px; font-size: 1rem; line-height: 1.1; } .set-row { display: grid; grid-template-columns: 7.4rem repeat(12, 1fr); gap: 2px; align-items: center; }
+.sets .of { text-align: center; color: var(--gray); font-size: .85rem; } .set-row:first-child .what { color: var(--gray); } .set { height: 20px; border-radius: 3px; }
 .total { display: grid; grid-template-columns: 8.2rem 1fr 3rem; align-items: center; gap: 8px; font-size: 1.1rem; }
 .total.none { color: var(--gray); } .percent { text-align: right; }
 .bar { height: 12px; background: var(--panel); border-radius: 6px; overflow: hidden; } .bar span { display: block; height: 100%; }
@@ -181,8 +184,9 @@ body:not([data-view="quiz"], [data-view="ear"], [data-view="try"]) #controls:has
   #dots { grid-area: dots; } #degrees, #lines, #tune { grid-area: degrees; } #lines, #tune { grid-row: 1 / 4; } #tune svg { max-height: 90px; } #lines { font-size: 1rem; line-height: 1.2; text-align: left; }
   .card #line.steps { grid-column: 1; grid-row: 4; font-size: 1.3rem; } .card:has(#line.steps) #lines { grid-row: 1 / 5; }
   .card .note { height: 48px; } .card .notes { min-height: 48px; }
-  .record { display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: auto auto auto; gap: 10px 24px; align-content: start; }
+  .record { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px 24px; align-content: start; }
   #totals { grid-row: 1 / 4; gap: 8px; }
+  #levels { grid-column: 1 / 3; grid-template-columns: 1fr 1fr; gap: 10px 20px; } #levels .all { grid-column: 1 / 3; } .set-row { grid-template-columns: 6.6rem repeat(12, 1fr); } .sets { font-size: .9rem; } .sets .of { font-size: .75rem; }
   #rows { grid-column: 1 / 3; grid-template-columns: repeat(4, 1fr); gap: 4px 20px; } .setting:has(.turn) { grid-column: span 2; }
   [data-mode="circle"] #app { grid-template: "head head tabs" auto "ring chords chords" 1fr "ring tools nav" auto "ring piano piano" auto / 1fr .7fr .7fr; }
   #chords:is(.nine, .eight, .bars) { grid-template-columns: none; } #heard { display: none; }

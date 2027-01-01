@@ -37,15 +37,16 @@ static void id(const char *want, int inv, int n, int a, int b, int c, int d)
     CHECK(k && !strcmp(got, want) && r[0].inversion == inv, "identify: got %s inv %d want %s inv %d", got, k ? r[0].inversion : -1, want, inv);
 }
 
-/* a question of these topics, with nothing asked before */
+/* a question of these topics in some key, with nothing asked before */
 static int any(question_t *q, const progress_t *p, unsigned topics, int level, int ear, uint32_t *rng)
 {
     static asked_t none;
-    ask_t a = {(uint8_t)topics, (uint8_t)level, (uint8_t)ear, 0, {0, 0}, -1};
+    ask_t a = {(uint8_t)topics, (uint8_t)level, (uint8_t)ear, (uint8_t)!ear, {0, 0}, -1};
+    a.key = progress_key((int)quiz_rnd(rng, KEY_N));
     memset(&none, 0, sizeof none);
-    return quiz_next(q, p, &a, &none, rng);
+    return quiz_next(q, p, &a, &none, 0, 0, rng);
 }
-static uint8_t was[PROGRESS_1_0];                /* progress as build 10 saved it */
+static uint8_t was[PROGRESS_1_1];                /* progress as older versions saved it */
 static void old_put16(int at, unsigned v) { was[at] = (uint8_t)v; was[at + 1] = (uint8_t)(v >> 8); }
 
 int main(void)
@@ -117,13 +118,13 @@ int main(void)
     { /* the 7th degree is diminished, and its 7th chord half diminished; a tritone by ear is neither a 4th nor a 5th */
         progress_t p; question_t q; uint32_t rng = 9; char o[20]; int triad = 0, seventh = 0, heard = 0, seen_it = 0;
         progress_reset(&p);
-        for (i = 0; i < 4000; i++) for (lv = 2; lv <= 3; lv++) {
+        for (i = 0; i < 4000; i++) for (lv = 2; lv <= 4; lv += 2) {
             any(&q, &p, 1u << T_DIATONIC, lv, 0, &rng);
             if (q.item >= 7) continue;
-            if (q.item == 6) { int ok = !strncmp(q.prompt[0], lv == 3 ? "vii7b5 IN " : "vii dim IN ", lv == 3 ? 10 : 11); CHECK(ok, "%s", q.prompt[0]); lv == 3 ? seventh++ : triad++; }
+            if (q.item == 6) { int ok = !strncmp(q.prompt[0], lv == 4 ? "vii7b5 IN " : "vii dim IN ", lv == 4 ? 10 : 11); CHECK(ok, "%s", q.prompt[0]); lv == 4 ? seventh++ : triad++; }
             else CHECK(!strstr(q.prompt[0], "dim") && !strstr(q.prompt[0], "b5") && !strstr(q.prompt[0], "77"), "%s", q.prompt[0]);
             for (t = 0; t < 2; t++) {
-                any(&q, &p, 1u << T_INTERVAL, lv, t, &rng);
+                any(&q, &p, 1u << T_INTERVAL, 2, t, &rng);
                 if (q.answer == A_PLAY || q.item != 7) continue;
                 CHECK(!strcmp(q.choice[q.right], t ? "TRITONE" : "DIMINISHED 5TH"), "%s", q.choice[q.right]); t ? heard++ : seen_it++;
             }
@@ -191,17 +192,17 @@ int main(void)
     { /* every question generated must be well formed and answerable */
         progress_t p; question_t q; uint32_t rng = 1; long made = 0; int seen[T_N][ITEMS_MAX] = {{0}};
         progress_reset(&p); CHECK(progress_valid(&p), "fresh progress");
-        for (lv = 1; lv <= 3; lv++) for (int ear = 0; ear < 2; ear++) for (i = 0; i < 60000; i++) {
+        for (lv = 1; lv <= LEVEL_N; lv++) for (int ear = 0; ear < 2; ear++) for (i = 0; i < 40000; i++) {
             int bad = 0;
             if (!any(&q, &p, (1u << T_N) - 1, lv, ear, &rng)) { CHECK(0, "no question"); break; }
-            made++; seen[q.topic][q.item]++;
+            made++; seen[q.topic][q.item]++; bad |= !topic_asked(q.topic, lv, ear);
             bad |= !q.prompt[0][0] || strlen(q.prompt[0]) > 26 || strlen(q.prompt[1]) > 26;
             bad |= !q.midi_n;
             for (j = 0; j < q.midi_n; j++) bad |= q.midi[j] < 53 || q.midi[j] > 79;  /* the FM-1's own keys: F3..G5 */
             if (q.answer == A_PLAY) {
                 answer_t a = {0}; int r = ANS_MORE;
                 bad |= !q.mask || ear || !q.want_n;
-                { uint16_t w = 0; for (j = 0; j < q.want_n; j++) { w |= (uint16_t)(1u << note_pc(q.want[j])); bad |= note_acc(q.want[j]) > 1 || note_acc(q.want[j]) < -2; } bad |= w != q.mask; }
+                { uint16_t w = 0; for (j = 0; j < q.want_n; j++) { w |= (uint16_t)(1u << note_pc(q.want[j])); bad |= note_acc(q.want[j]) > 1 + (q.topic == T_DIATONIC) || note_acc(q.want[j]) < -2; } bad |= w != q.mask; }
                 if (q.ordered) for (j = 0; j < q.seq_n; j++) r = answer_note(&a, &q, 60 + q.seq[j]);
                 else for (j = 0; j < 12; j++) if (q.mask >> j & 1) r = answer_note(&a, &q, 60 + j);
                 bad |= r != ANS_DONE || a.wrong;
@@ -213,15 +214,16 @@ int main(void)
         }
         checks += (int)made;
         /* and every question there is, one by one, in every key too; the same numbers make the same question */
-        for (lv = 1; lv <= 3; lv++) for (int ear = 0; ear < 2; ear++) for (int ky = -1; ky < 30; ky++) {
+        for (lv = 1; lv <= LEVEL_N; lv++) for (int ear = 0; ear < 2; ear++) for (int ky = -1; ky < 30; ky++) {
             ask_t a = {(1u << T_N) - 1u, (uint8_t)lv, (uint8_t)ear, (uint8_t)(ky >= 0), {0, 0}, -1};
             int count = 0, all;
             static asked_t none;
             if (ky >= 0) a.key = key_make(ky % 15 - 7, ky >= 15);
-            for (t = 0; t < T_N; t++) for (i = 0; i < ITEMS_MAX; i++) { variants_t v = i < topic_items(t, 3) ? quiz_variants(&a, t, i) : 0;
+            for (t = 0; t < T_N; t++) for (i = 0; i < ITEMS_MAX; i++) { variants_t v = i < topic_items(t) ? quiz_variants(&a, t, i) : 0;
+                CHECK(!v || topic_asked(t, lv, ear), "topic %d has questions at level %d", t, lv);
                 for (int b = 0; b < 64; b++) if (v >> b & 1u) {
                     question_t w; int bad = 0;
-                    quiz_make(&q, &a, t, i, b, &rng); quiz_make(&w, &a, t, i, b, &rng); count++; checks++;
+                    quiz_make(&q, &a, t, i, b, &rng); quiz_make(&w, &a, t, i, b, &rng); count++; checks++; seen[t][i]++;
                     bad |= strcmp(q.prompt[0], w.prompt[0]) || strcmp(q.prompt[1], w.prompt[1]) || q.mask != w.mask || q.root != w.root;
                     bad |= q.item != i || q.variant != b || q.topic != t || !q.prompt[0][0] || !q.midi_n || strlen(q.prompt[0]) > 26;
                     if (q.answer == A_PLAY) { uint16_t m = 0; for (j = 0; j < q.want_n; j++) { m |= (uint16_t)(1u << note_pc(q.want[j])); bad |= note_acc(q.want[j]) > 2 || note_acc(q.want[j]) < -2; } bad |= m != q.mask || !m; }
@@ -231,16 +233,43 @@ int main(void)
                 } }
             CHECK(quiz_left(&a, &none, (1u << T_N) - 1u, &all) == count && all == count && count, "counted %d", count);
         }
-        { /* level 1 key signatures: nine questions. In a key: its own chords, its own notes */
-            ask_t a = {(1u << T_N) - 1u, 1, 0, 0, {0, 0}, -1}; static asked_t none; int all;
-            quiz_left(&a, &none, 1u << T_KEYSIG, &all); CHECK(all == 9, "%d", all);
-            a.in_key = 1; a.key = key_make(0, 1);
-            quiz_left(&a, &none, 1u << T_DIATONIC, &all); CHECK(all == 8, "A minor's chords, also at level 1: %d", all);
+        { /* in a key: its own chords, 7ths at their level; and its own signature */
+            ask_t a = {(1u << T_N) - 1u, 2, 0, 1, {0, 0}, -1}; static asked_t none; int all;
+            a.key = key_make(0, 1);
+            quiz_left(&a, &none, 1u << T_DIATONIC, &all); CHECK(all == 8, "A minor's chords: %d", all);
+            quiz_left(&a, &none, 1u << T_KEYSIG, &all); CHECK(all == 1, "and its signature: %d", all);
             quiz_make(&q, &a, T_DIATONIC, 11, 10, &rng); CHECK(!strcmp(q.prompt[0], "V IN A MINOR") && q.mask == (1u << 4 | 1u << 8 | 1u << 11), "%s", q.prompt[0]);
-            a.level = 3;
+            a.level = 4;
             quiz_make(&q, &a, T_DIATONIC, 14, 28, &rng); CHECK(!strcmp(q.prompt[0], "vii dim7 IN A MINOR"), "%s", q.prompt[0]);
+            a.level = 1;
             quiz_make(&q, &a, T_KEYSIG, 15 + 4, 1, &rng); CHECK(!strcmp(q.prompt[0], "3 FLATS") && !strcmp(q.prompt[1], "WHICH MINOR KEY?") && !strcmp(q.choice[q.right], "C MINOR"), "%s %s", q.prompt[0], q.choice[q.right]);
             quiz_make(&q, &a, T_CIRCLE, 15 + 7, 2, &rng); CHECK(!strcmp(q.prompt[0], "A MINOR") && !strcmp(q.choice[q.right], "C MAJOR"), "%s %s", q.prompt[0], q.choice[q.right]);
+        }
+        { /* the sets: each key has questions enough at each level; every right answer fills a place, and a set can be finished.
+             All of them: 100 percent */
+            progress_t g; progress_reset(&g);
+            CHECK(!progress_percent(&g, 0), "0 at first");
+            for (i = 0; i < KEY_N; i++) CHECK(progress_key_at(progress_key(i)) == i, "key %d", i);
+            CHECK(progress_key_at(key_make(6, 0)) == progress_key_at(key_make(-6, 0)), "F# and Gb are one");
+            for (lv = 1; lv <= LEVEL_N; lv++) for (int ky = 0; ky < 30; ky++) {
+                places_t s_; asked_t k; uint32_t filled = 0; int n = 0, fresh;
+                ask_t a = {(1u << T_N) - 1u, (uint8_t)lv, 0, 1, {0, 0}, -1};
+                a.key = key_make(ky % 15 - 7, ky >= 15);
+                memset(&k, 0, sizeof k);
+                fresh = !progress_set(&g, lv, progress_key_at(a.key));
+                quiz_places(&s_, lv, a.key);
+                CHECK(s_.n == PLACES || ((ky % 15 < 2 || ky % 15 == 14) && s_.n >= 10), "level %d key %d: %d places", lv, ky, s_.n);
+                while (n < 99 && quiz_next(&q, &g, &a, &k, &s_, filled, &rng)) {
+                    uint32_t f = quiz_place(&s_, filled, &q);
+                    CHECK(f, "level %d key %d: a question without a place", lv, ky);
+                    filled |= f; quiz_done(&k, &q, 1); n++;
+                    quiz_keep(&g, lv, a.key, &s_, filled);
+                    if (fresh && n < s_.n) CHECK(progress_set(&g, lv, progress_key_at(a.key)) == n, "kept as it goes");
+                }
+                CHECK(n == s_.n && progress_set(&g, lv, progress_key_at(a.key)) == PLACES, "level %d key %d: %d of %d", lv, ky, n, s_.n);
+            }
+            CHECK(progress_percent(&g, 0) == 100 && progress_percent(&g, 3) == 100 && progress_key_percent(&g, 7) == 100 && progress_valid(&g), "complete");
+            { progress_t h; CHECK(progress_load(&h, &g, sizeof g) && progress_percent(&h, 0) == 100, "and saved"); }
         }
         { /* progress saved by build 10 comes back, item by item */
             progress_t n;
@@ -256,11 +285,32 @@ int main(void)
             old_put16(364 + 2 * T_DIATONIC, 50); old_put16(376 + 2 * T_DIATONIC, 40); old_put16(388, 3); old_put16(390, 8);
             CHECK(progress_load(&n, was, PROGRESS_1_0) && n.box[T_DIATONIC][14] == 3 && n.miss[T_CIRCLE][29] == 9 && n.seen[T_DIATONIC] == 50 && n.hit[T_DIATONIC] == 40
                   && n.streak == 3 && n.best == 8 && !n.seen[T_STEPS] && !n.box[T_STEPS][0], "1.0.0's progress");
+            /* and by 1.1.0, before there were sets */
+            progress_reset(&n); n.box[T_STEPS][13] = 4; n.seen[T_STEPS] = 30; n.hit[T_STEPS] = 20; n.streak = 2; n.best = 31;
+            memcpy(was, &n, PROGRESS_1_1); memset(&n, 255, sizeof n);
+            CHECK(progress_load(&n, was, PROGRESS_1_1) && n.box[T_STEPS][13] == 4 && n.hit[T_STEPS] == 20 && n.best == 31 && !progress_percent(&n, 0), "1.1.0's progress");
         }
-        for (t = 0; t < T_N; t++) for (i = 0; i < topic_items(t, 3); i++) CHECK(seen[t][topic_item(t, 3, i)], "never asked: topic %d item %d", t, i);
-        CHECK(!any(&q, &p, 1u << T_KEYSIG, 1, 1, &rng), "ear quiz with nothing to hear");
+        for (t = 0; t < T_N; t++) for (i = 0; i < topic_items(t); i++) CHECK(seen[t][i], "never asked: topic %d item %d", t, i);
+        CHECK(!any(&q, &p, 1u << T_KEYSIG, 2, 1, &rng), "ear quiz with nothing to hear");
+        { /* an altered interval always has the one that sounds the same beside it, and is not asked by ear */
+          int n = 0;
+          for (i = 0; i < 500; i++) {
+              if (!any(&q, &p, 1u << T_INTERVAL, 5, 0, &rng) || q.answer != A_CHOICE) continue;
+              const char *twin = q.item == 12 ? "DIMINISHED 5TH" : q.item == 13 ? "MINOR 6TH" : "MAJOR 6TH"; int has = 0;
+              for (j = 0; j < 4; j++) has += !strcmp(q.choice[j], twin);
+              CHECK(has == 1 && q.item >= 12, "%s without %s", q.choice[q.right], twin); n++; }
+          CHECK(n > 100 && !topic_asked(T_INTERVAL, 5, 1), "%d of them", n); }
+        /* one right answer only: no other choice is the same notes from another root */
+        for (i = 0; i < 20000; i++) {
+            any(&q, &p, 1u << T_CHORD, 1 + i % LEVEL_N, i & 1, &rng);
+            if (q.answer == A_CHOICE) for (j = 0; j < 4; j++) for (t = 0; t < CHORD_N; t++) if (j != q.right && !strcmp(q.choice[j], CHORDS[t].name))
+                for (int r = -5; r < 7; r++) CHECK(shape_mask(&CHORDS[t], (note_t)r) != shape_mask(&CHORDS[q.item], 0), "%s and %s", CHORDS[t].name, CHORDS[q.item].name);
+        }
+        /* nothing is asked before what it is made of: the chords of a key at their own level or below */
+        for (int m = 0; m < 2; m++) for (i = 0; i < key_chords(key_make(0, m)); i++) { note_t r;
+            CHECK(CHORDS[key_chord(key_make(0, m), i, 0, &r)].level <= 2 && CHORDS[key_chord(key_make(0, m), i, 1, &r)].level <= 4, "chord %d of a key", i); }
         /* review: known items fade, a missed one returns */
-        { int c = 0, k = 0; for (i = 0; i < topic_items(T_CHORD, 3); i++) p.box[T_CHORD][i] = 4; p.box[T_CHORD][6] = 0;
+        { int c = 0, k = 0; for (i = 0; i < topic_items(T_CHORD); i++) p.box[T_CHORD][i] = 4; p.box[T_CHORD][6] = 0;
           for (i = 0; i < 4000; i++) { any(&q, &p, 1u << T_CHORD, 3, 0, &rng); c += q.item == 6; k += q.item == 7; }
           CHECK(c > 10 * k, "missed %d known %d", c, k); }
         q.topic = T_CHORD; q.item = 0; progress_reset(&p);
@@ -304,7 +354,7 @@ int main(void)
             {"MINOR PENTATONIC", "W+H W W W+H W"}, {"DORIAN", "W H W W W H W"}, {"MIXOLYDIAN", "W W H W W H W"}, {"HARMONIC MINOR", "W H W W H W+H H"},
             {"BLUES", "W+H W H H W+H W"}, {"PHRYGIAN", "H W W W H W W"}, {"LYDIAN", "W W W H W W H"}, {"LOCRIAN", "H W W H W W W"},
             {"MELODIC MINOR", "W H W W W W H"}, {"WHOLE TONE", "W W W W W W"}, {"DIMINISHED (W-H)", "W H W H W H W H"}};
-        ask_t a = {1u << T_STEPS, 3, 0, 0, {0, 0}, -1}; question_t q; uint32_t rng = 5; char o[40]; uint8_t r[2];
+        ask_t a = {1u << T_STEPS, 5, 0, 0, {0, 0}, -1}; question_t q; uint32_t rng = 5; char o[40]; uint8_t r[2];
         CHECK((int)(sizeof STEP / sizeof STEP[0]) == SCALE_N, "all of them");
         for (i = 0; i < SCALE_N; i++) {
             scale_steps(&SCALES[i], o); CHECK(!strcmp(SCALES[i].name, STEP[i][0]) && !strcmp(o, STEP[i][1]), "%s: %s", SCALES[i].name, o);
@@ -317,8 +367,8 @@ int main(void)
         quiz_heard(&q, o); CHECK(!strcmp(o, "D DORIAN"), "%s", o);
         keys_range(q.midi, q.midi_n, r); CHECK(r[0] == 62 && r[1] == 74, "D to D: %d %d", r[0], r[1]);
         { uint8_t n[2] = {60, 74}; keys_range(n, 2, r); CHECK(r[0] == 60 && r[1] == 74, "a 9th"); keys_range(n, 0, r); CHECK(r[0] == 60 && r[1] == 72, "nothing"); }
-        for (i = t = 0; i < 2000; i++) { static const progress_t p0; any(&q, &p0, 1u << T_STEPS, 1, 0, &rng); t += q.answer == A_CHOICE; }
-        CHECK(t > 900 && t < 1300, "half of them about the steps themselves: %d", t);
+        for (i = t = 0; i < 2000; i++) { static const progress_t p0; any(&q, &p0, 1u << T_STEPS, 2, 0, &rng); t += q.answer == A_CHOICE; }
+        CHECK(t > 1500 && t < 1800, "most of them about the steps themselves: %d", t);
     }
     { /* the progressions: numerals, chords in a few keys, in reach of the FM-1's keys and close together in every key */
         static const char *const IN_C[] = {"I V vi IV", "I vi IV V", "I IV V", "ii V I", "I vi ii V", "I V vi iii IV I IV V", "I IV vii dim iii vi ii V I", "I I I I IV IV I I V IV I I"},

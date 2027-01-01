@@ -1,4 +1,4 @@
-# 60 questions in QUIZ and 40 by EAR at level 3, then the count, a save and a reboot
+# 60 questions in QUIZ and 40 by EAR at level 3, every fifth one wrong, a set after another; then the count, a save and a reboot
 wait 1500
 tap SEQ
 turn K4 2
@@ -131,6 +131,13 @@ wait 60
 expect state 1
 tap EDIT
 wait 60
+expect won 1
+expect done 24
+expect right 20
+tap EDIT
+wait 60
+expect won 0
+expect done 0
 answer wrong
 wait 60
 tap REC
@@ -266,6 +273,13 @@ wait 60
 expect state 1
 tap EDIT
 wait 60
+expect won 1
+expect done 25
+expect right 20
+tap EDIT
+wait 60
+expect won 0
+expect done 0
 answer wrong
 wait 60
 tap REC
@@ -327,8 +341,8 @@ wait 60
 expect state 2
 tap EDIT
 wait 60
-expect done 60
-expect right 48
+expect done 11
+expect right 8
 expect best 4
 go EAR
 wait 60
@@ -347,21 +361,6 @@ wait 60
 expect state 1
 tap EDIT
 wait 60
-answer wrong
-wait 60
-expect state 2
-tap EDIT
-wait 60
-answer right
-wait 60
-expect state 1
-tap EDIT
-wait 60
-answer right
-wait 60
-expect state 1
-tap EDIT
-wait 60
 answer right
 wait 60
 expect state 1
@@ -375,21 +374,6 @@ wait 60
 answer right
 wait 60
 expect state 1
-tap EDIT
-wait 60
-answer right
-wait 60
-expect state 1
-tap EDIT
-wait 60
-answer right
-wait 60
-expect state 1
-tap EDIT
-wait 60
-answer wrong
-wait 60
-expect state 2
 tap EDIT
 wait 60
 answer right
@@ -427,21 +411,6 @@ wait 60
 expect state 1
 tap EDIT
 wait 60
-answer wrong
-wait 60
-expect state 2
-tap EDIT
-wait 60
-answer right
-wait 60
-expect state 1
-tap EDIT
-wait 60
-answer right
-wait 60
-expect state 1
-tap EDIT
-wait 60
 answer right
 wait 60
 expect state 1
@@ -455,21 +424,6 @@ wait 60
 answer right
 wait 60
 expect state 1
-tap EDIT
-wait 60
-answer right
-wait 60
-expect state 1
-tap EDIT
-wait 60
-answer right
-wait 60
-expect state 1
-tap EDIT
-wait 60
-answer wrong
-wait 60
-expect state 2
 tap EDIT
 wait 60
 answer right
@@ -507,6 +461,18 @@ wait 60
 expect state 1
 tap EDIT
 wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+expect won 1
+expect done 24
+expect right 20
+tap EDIT
+wait 60
+expect won 0
+expect done 0
 answer wrong
 wait 60
 expect state 2
@@ -527,13 +493,68 @@ wait 60
 expect state 1
 tap EDIT
 wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
 answer wrong
 wait 60
 expect state 2
 tap EDIT
 wait 60
-expect done 40
-expect right 30
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap EDIT
+wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+answer right
+wait 60
+expect state 1
+tap EDIT
+wait 60
+answer wrong
+wait 60
+expect state 2
+tap EDIT
+wait 60
+expect done 16
+expect right 12
 expect seen 100
 go EXPLORE
 wait 3000

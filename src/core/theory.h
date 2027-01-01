@@ -22,7 +22,7 @@ extern const interval_t INTERVALS[IV_N];
 #define TH_MAX 8                             /* the most notes in a chord or scale */
 typedef struct {
     const char *name, *symbol;               /* "MAJOR 7", "maj7" (a scale has no symbol) */
-    uint8_t n, level;                        /* notes; the level that brings it in, 1..3 */
+    uint8_t n, level;                        /* notes; the level that asks for it, 1 .. LEVEL_N (quiz.h) */
     uint8_t iv[TH_MAX];                      /* IV_* */
 } shape_t;
 extern const shape_t CHORDS[], SCALES[];

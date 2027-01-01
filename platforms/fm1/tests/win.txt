@@ -1,43 +1,42 @@
-# a set, all of it right: the celebration, which stays; EDIT starts over; a new level is a new set
+# a set, all of it right: the celebration, which stays; EDIT goes on to another key; a new level is a new set
 wait 1500
 go QUIZ
 wait 50
-turn K3 4
-wait 1500
-expect topic 3
+expect places_all 20
 win
 wait 300
-expect won 2
+expect won 1
 expect live 0
 expect voices >0
-expect done 9
-expect right 9
+expect done 20
+expect right 20
 shot won.png
 wait 9000
-expect won 2
+expect won 1
 expect voices 0
 # back in the history, and to it again
 turn K2 -1
 wait 50
 expect state 1
-expect at 8
+expect at 19
 turn K2 1
 wait 50
-expect won 2
+expect won 1
 # HOME and back keep it
 tap HOME
 wait 50
 tap HOME
 wait 50
-expect won 2
+expect won 1
 tap EDIT
 wait 50
 expect won 0
 expect live 1
 expect done 0
+expect places 0
 win
 wait 50
-expect won 2
+expect won 1
 turn K4 1
 wait 50
 expect level 2

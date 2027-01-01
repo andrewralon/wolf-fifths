@@ -218,7 +218,9 @@ wait 100
 expect live 0
 shot ear-none.png
 tap SEQ
+turn K4 1
 wait 100
+expect level 4
 expect topic 5
 wait 1400
 shot quiz-diatonic.png

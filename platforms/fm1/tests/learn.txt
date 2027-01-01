@@ -67,13 +67,13 @@ expect drill -1
 shot learn-ask.png
 win
 wait 200
-expect won 2
+expect won 1
 expect learned 1
 expect right 6
 expect voices >0
 shot learn-won.png
 wait 6000
-expect won 2
+expect won 1
 tap EDIT
 wait 50
 expect trying 0

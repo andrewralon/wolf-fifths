@@ -50,10 +50,11 @@ static struct {
     uint8_t over, menu_at, help_page;               /* what lies over the mode (O_*); where they are */
     uint8_t scale_on, chord, scale, inv;            /* explore */
     uint8_t lesson, page, trying;                   /* learn; trying: its questions */
-    uint8_t deg, pg_on, pg, step;                   /* circle: the chord of the key; the second page, its progression, and the chord in it */
+    uint8_t deg, pg_on, pg, step, topics;           /* progress: its second page. circle: the chord of the key; the second page, its progression, and the chord in it */
     uint8_t row, ask_new;                           /* settings; ask_new: ASKS_*, what the changes ask for */
     uint16_t held[2];                               /* identify: last shown reading's notes (count, bass) */
     uint8_t id_n, id_note[8];
+    uint8_t cell;                                   /* progress: the key pointed at */
 } ui;
 
 static flow_t qz;                                   /* the quiz: what is asked and how it goes (flow.h) */
@@ -407,7 +408,8 @@ static void mode_go(uint32_t m)
     autosave(1);
     ui.mode = (uint8_t)m;
     ui.over = O_NONE;
-    ui.trying = ui.ask_new = ui.pg_on = ui.step = 0;
+    ui.trying = ui.ask_new = ui.pg_on = ui.step = ui.topics = 0;
+    ui.cell = (uint8_t)progress_key_at(key());
     ui.id_n = 0;                                    /* IDENTIFY begins on its first page */
     ui.held[0] = 0;
     ui.msg_until = 0;
@@ -495,6 +497,12 @@ static void setting_step(int32_t row, int32_t e)     /* e: 0 the next, and round
     if (ann_on())
         ann_later(setting_value(&set, row), ANN_NOW, 200, plat_ms());
 }
+static void app_level(void)
+{
+    char t[12] = "LEVEL ";
+    text_num(t, set.level);
+    app_say(t, LEVEL_NAME[set.level - 1u]);
+}
 static void drill_step(int32_t e)
 {
     flow_drill(&qz, e, plat_ms());
@@ -515,11 +523,11 @@ static const help_t HELP[M_N + 1][HELP_ROWS] = {
      {"PLAY", "HEAR IT, STOP", "PLAY HEAR"}},
     {{"SELECT K1", "KEY, NEXT CHORD", "SELECT KEY"}, {"ALGORITHM", "RELATIVE KEY", 0}, {"K2", "CHORD", "K2 CHORD"},
      {"K3", "PARALLEL KEY, KEY", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"ENV", "PROGRESSIONS", "ENV MORE"}},
-    {{"SELECT K1", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-3", 0},
+    {{"SELECT K1", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-5", 0},
      {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"REC", "SHOW ANSWER", 0}},
     {{0}},                                          /* EAR: on the page of QUIZ */
     {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM, STOP", "PLAY HEAR"}, {"REC LFO", "CLEAR", "REC CLEAR"}},
-    {{"HOLD REC", "START OVER", "HOLD REC TO START OVER"}},
+    {{"SELECT K1", "KEY", 0}, {"SAVE", "TOPICS", 0}, {"HOLD REC", SAID_OVER, 0}},
     {{"SELECT", "ROW", "SELECT ROW"}, {"K1", "CHANGE", "K1 CHANGE"}, {"EDIT", "CHANGE. KEY: MINOR", 0}, {"GLO", "HELP", 0}, {"HOME", "BACK", 0}},
     {{"PRESETS", "SOUND", 0}, {"FX SEL", "EXPLORE, LEARN", 0}, {"ENV LFO", "CIRCLE, IDENTIFY", 0}, {"EDIT", "ENTER", 0},
      {"GLO", "SETTINGS, HELP", 0}, {"HOME", "MENU, AND BACK", 0}, {"SAVE", "PROGRESS", 0}, {"ARP SEQ", "EAR, QUIZ", 0},
@@ -594,7 +602,7 @@ static void turned(uint32_t enc, int32_t e)
                 set_changed();
                 q_new();
             }
-            app_say("LEVEL", setting_value(&set, SR_LEVEL));
+            app_level();
         }
         return;
     }
@@ -655,6 +663,10 @@ static void turned(uint32_t enc, int32_t e)
             key_set(enc == EN_K3 ? key_parallel(key()) : key_relative(key()));
         }
         break;
+    case M_PROGRESS:
+        if (main_knob && !ui.topics)
+            ui.cell = wrap(ui.cell + e, KEY_N);
+        break;
     default:
         break;
     }
@@ -700,6 +712,8 @@ static void pressed(uint32_t b)
             ui.pg_on ^= 1u;
             if (ui.pg_on)
                 pg_say();
+        } else if (ui.mode == M_PROGRESS && !ui.over) {
+            ui.topics ^= 1u;
         } else if (ui.over)                         /* it goes on as it was: a slip would lose the count and the history */
             over_close();
         return;
@@ -1274,11 +1288,56 @@ static void draw_ident(void)
     text_mid(0, 240, 78, &FONT_S, h.line, C_GRAY);
 }
 
+/* a row for each level, a cell for each key, and the key pointed at in words */
+static void draw_levels(void)
+{
+    enum { X = 88, W = 6, Y = 31, ROW = 15 };
+    uint32_t pct = (uint32_t)progress_percent(&prog, 0);
+    int32_t i, k, x;
+    char t[40] = "";
+    cv_text(6, 0, &FONT_B, SAID_COMPLETE, K_ROOT);
+    cv_rect(X, 4, 108, 9, K_PANEL);
+    cv_rect(X, 4, (int32_t)(108u * pct / 100u), 9, K_GOOD);
+    text_num(t, pct);
+    text_cat(t, "%");
+    cv_text(234 - text_w(&FONT_B, t), 0, &FONT_B, t, C_WHITE);
+    cv_text(X, 18, &FONT_T, CHORDS[0].name, C_GRAY);
+    cv_text(X + 12 * W + 4, 18, &FONT_T, CHORDS[1].name, C_GRAY);
+    for (i = 0; i < LEVEL_N; i++) {
+        t[0] = 0;
+        text_num(t, (uint32_t)i + 1u);
+        text_cat(t, " ");
+        text_cat(t, LEVEL_NAME[i]);
+        cv_text(6, Y + i * ROW, &FONT_XS, t, i + 1 == set.level ? C_WHITE : C_GRAY);
+        for (k = 0; k < KEY_N; k++)
+            cv_rect(X + k * W + (k > 11 ? 4 : 0), Y + 1 + i * ROW, W - 1, ROW - 2, RGBX(fill_rgb((uint32_t)progress_set(&prog, i + 1, k), PLACES)));
+    }
+    x = X + ui.cell * W + (ui.cell > 11 ? 4 : 0);
+    cv_rect(x, Y + LEVEL_N * ROW, W - 1, 3, K_ROOT);
+    key_name(progress_key(ui.cell), t);
+    text_cat(t, "  ");
+    text_num(t, (uint32_t)progress_key_percent(&prog, ui.cell));
+    text_cat(t, "%");
+    cv_text(6, 111, &FONT_B, t, K_ROOT);
+    t[0] = 0;
+    text_cat(t, SAID_STREAK);
+    text_cat(t, " ");
+    text_num(t, prog.streak);
+    text_cat(t, "   ");
+    text_cat(t, SAID_BEST);
+    text_cat(t, " ");
+    text_num(t, prog.best);
+    cv_text(6, 128, &FONT_XS, t, C_GRAY);
+}
 static void draw_progress(void)
 {
     int32_t i, y = 0;
     char t[48];
     int tp, it;
+    if (!ui.topics) {
+        draw_levels();
+        return;
+    }
     for (i = 0; i < T_N; i++, y += 15) {
         uint32_t pct = prog.seen[i] ? prog.hit[i] * 100u / prog.seen[i] : 0;
         cv_text(6, y, &FONT_XS, TOPIC_NAME[i], prog.seen[i] ? C_WHITE : C_GRAY);
@@ -1415,7 +1474,7 @@ static void foot_text(char t[64])
         say = "K1 MORE PAGES";
     else if (is_quiz())
         say = flow_in_history(&qz) ? "EDIT BACK  K2 HISTORY"
-              : qz.won ? qz.lesson >= 0 ? "EDIT NEXT LESSON" : qz.won == WON_TOPIC ? "EDIT GO ON  K3 TOPIC" : "EDIT START OVER  K4 LEVEL"
+              : qz.won ? "EDIT "
               : !qz.live ? "K3 TOPIC"
               : qz.state != QS_ASK ? "EDIT NEXT  PLAY HEAR"
               : flow_can_reveal(&qz) ? "PLAY HEAR  REC ANSWER"
@@ -1423,8 +1482,14 @@ static void foot_text(char t[64])
               : qz.lesson >= 0 ? "PLAY HEAR" : "PLAY HEAR  K4 LEVEL";
     else if (ui.mode == M_CIRCLE && ui.pg_on)
         say = "SELECT STEP  K2 OTHERS  PLAY HEAR";
+    else if (ui.mode == M_PROGRESS)
+        say = ui.topics ? "SAVE BACK  HOLD REC TO START OVER" : "SELECT KEY  SAVE TOPICS";
     if (say) {
         text_cat(t, say);
+        if (is_quiz() && !ui.over && qz.won && !flow_in_history(&qz)) {
+            text_cat(t, flow_go_on(&qz));
+            text_cat(t, qz.lesson >= 0 ? "" : "  K4 LEVEL");
+        }
         return;
     }
     for (i = 0; i < HELP_ROWS; i++)                 /* as the help: the knobs, SELECT first, then the buttons */
@@ -1466,16 +1531,15 @@ static void draw(void)
                 text_num(t, set.level);
                 text_cat(t, "   ");
             }
-            text_num(t, qz.right);
-            text_cat(t, "/");
-            text_num(t, qz.done);
-            text_cat(t, "   ");
-            if (qz.lesson < 0 && set.in_key) {
-                key_short(key(), t + text_len(t));
-            } else {
-                text_cat(t, SAID_STREAK);
-                text_cat(t, " ");
-                text_num(t, prog.streak);
+            {
+                int all, n = flow_places(&qz, &all);
+                text_num(t, (uint32_t)n);
+                text_cat(t, "/");
+                text_num(t, (uint32_t)all);
+            }
+            if (flow_in_a_key(&qz)) {
+                text_cat(t, "   ");
+                key_short(qz.set.n ? qz.set_key : key(), t + text_len(t));
             }
         } else if (ui.over == O_MENU || ui.mode == M_CIRCLE || ui.mode == M_EXPLORE || ui.mode == M_LEARN) {
             key_short(key(), t);                    /* (D MAJOR over D DORIAN would only confuse) */
@@ -1556,6 +1620,12 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "topics")) *got = set.topics;
     else if (!strcmp(what, "done")) *got = qz.done;
     else if (!strcmp(what, "right")) *got = qz.right;
+    else if (!strcmp(what, "places")) { int all; *got = flow_places(&qz, &all); }
+    else if (!strcmp(what, "places_all")) flow_places(&qz, got);
+    else if (!strcmp(what, "complete")) *got = progress_percent(&prog, 0);
+    else if (!strcmp(what, "cell")) *got = ui.cell;
+    else if (!strcmp(what, "cell_places")) *got = progress_set(&prog, set.level, ui.cell);
+    else if (!strcmp(what, "set_cell")) *got = progress_key_at(qz.set_key);
     else if (!strcmp(what, "state")) *got = qz.state;
     else if (!strcmp(what, "live")) *got = qz.live;
     else if (!strcmp(what, "topic")) *got = qz.q.topic;
@@ -1700,9 +1770,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         }
         return 1;
     }
-    if (!strcmp(cmd, "run_answers")) {              /* N questions answered right, one after another */
+    if (!strcmp(cmd, "run_answers")) {              /* N questions answered right, one after another; or "wrong" */
         for (i = 0; i < atoi(a); i++) {
-            app_host_cmd("answer", "right", "", "", "");
+            app_host_cmd("answer", strcmp(b, "wrong") ? "right" : "wrong", "", "", "");
+            if (!strcmp(b, "wrong") && qz.state == QS_ASK)
+                pressed(B_REC);
             q_enter();
         }
         return 1;

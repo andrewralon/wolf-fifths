@@ -23,7 +23,7 @@ const unpacked = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 function restore(core: Core, quiz: Quiz, saved: Saved) {
   try { if (saved.progress) core.restoreProgress(unpacked(saved.progress)); } catch { /* not ours: start fresh */ }
   try { if (saved.settings) core.restoreSettings(unpacked(saved.settings)); } catch { /* the same */ }
-  if (!saved.settings && saved.level) core.level(Number(saved.level));
+  if (!saved.settings && saved.level) core.level(2 * Number(saved.level) - 1);      // there were three
   if (!saved.settings && saved.sound !== undefined) core.sound(Number(saved.sound));
   quiz.drill(Number(saved.topic ?? -1));
 }
@@ -38,6 +38,7 @@ function run(wasm: ArrayBuffer) {
 
   const page: Page = {
     sound: new Sound(wasm),
+    key: drawKey,
     keys: drawKeys,
     save() {
       const data: Saved = { progress: packed(core.savedProgress), settings: packed(core.savedSettings), topic: quiz.view().drill, volume, muted };
@@ -154,9 +155,10 @@ function run(wasm: ArrayBuffer) {
   }
   function drawKey() {
     const s = core.settings, sound = $<HTMLSelectElement>("sound");
-    key.value = `${s.signature} ${s.minor}`;
-    key.title = s.about;
-    key.classList.toggle("unused", !s.inKey && panel === quizzes);  // a quiz in random keys
+    const asked = panel?.key?.();                                 // a quiz has its own
+    key.value = asked?.inKey ? `${asked.signature} ${asked.minor}` : `${s.signature} ${s.minor}`;
+    key.title = asked ? "" : s.about;
+    key.classList.toggle("unused", !!asked && !asked.inKey);        // by ear, in random keys
     sound.value = String(s.sound);
     page.sound.choose(s.sound);
   }

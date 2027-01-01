@@ -65,11 +65,9 @@ tap REC
 wait 50
 expect glow EDIT+PLAY
 # a set done: the fanfare plays to its end
-turn K3 4
-wait 50
 win
 wait 300
-expect won 2
+expect won 1
 expect bright SEQ
 expect glow EDIT
 tap PLAY

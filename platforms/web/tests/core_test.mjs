@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // The web app's C core as the page and the worklet use it, under Node: node platforms/web/tests/core_test.mjs
 import { readFileSync } from "node:fs";
-import { Core, Quiz, Study, ASK, RIGHT, WRONG, HEAR, NEW, SCORED, WON, ALL_DONE } from "../build/app/core.js";
+import { Core, Quiz, Study, ASK, RIGHT, WRONG, HEAR, NEW, SCORED, WON } from "../build/app/core.js";
 
 const wasm = readFileSync(new URL("../build/app/core.wasm", import.meta.url));
 let checks = 0, fails = 0;
@@ -12,16 +12,18 @@ const quizOf = (seed) => new Quiz(new Core(module, seed));
 check(!WebAssembly.Module.imports(module).length, "it asks nothing of the page");
 
 /* every topic, level and mode: the view is sound JSON, and what it calls right is right */
-for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (let topic = -1; topic < (ear ? 3 : 7); topic++) {
+for (const ear of [false, true]) for (let level = 1; level <= 5; level++) for (let topic = -1; topic < 7; topic++) {
   const quiz = quizOf(1 + level * 100 + topic);
   quiz.start(ear);
   quiz.core.level(level);
   quiz.drill(topic);
+  const has = quiz.view().topics;
+  if (topic >= 0 && !(has >> topic & 1)) { check(quiz.view().drill === -1, `level ${level} has nothing about topic ${topic}`); continue; }
   for (let i = 0; i < 40; i++) {
     const at = `${ear ? "ear" : "quiz"} level ${level} topic ${topic} question ${i}`;
     let v = quiz.view();
     quiz.out();
-    if (v.won) { check(v.wonWhat.endsWith(`LEVEL ${level}`) && /^ALL \d+ DONE/.test(v.wonScore) && !v.live, `${at}: ${v.wonWhat}`); if (v.won === ALL_DONE) break; quiz.goOn(); i--; continue; }
+    if (v.won) { check(v.wonWhat.endsWith(`LEVEL ${level}`) && /^(ALL \d+ )?DONE/.test(v.wonScore) && (topic >= 0 || v.allPlaces === 20) && !v.live, `${at}: ${v.wonWhat}`); check(v.places === v.allPlaces && v.goOn === (ear ? "START OVER" : "NEXT KEY"), `${at}: ${v.goOn}`); break; }
     check(v.live && v.state === ASK && v.prompt && (topic < 0 || v.topic === topic) && v.level === level, `${at}: asked`);
     check(v.midi.length >= 2 && v.midi.every((n) => n >= 48 && n <= 96) && v.play.length >= v.midi.length, `${at}: it sounds`);
     check(v.byKeys ? !v.choices.length && v.notes.length : v.choices.length === 4 && new Set(v.choices).size === 4, `${at}: answers`);
@@ -33,7 +35,8 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
       for (let n = 0; n < 20 && v.state === ASK; n++) { quiz.note(60 + pcs(v.wanted & ~v.got)[0]); v = quiz.view(); }
       check(v.notes.every((n) => n.got), `${at}: every note is filled in`);
     } else { quiz.pick(v.right); v = quiz.view(); }
-    check(v.state === RIGHT && v.done === i + 1 && v.score === i + 1 && v.streak === i + 1, `${at}: right`);
+    check(v.inKey === (ear ? 0 : 1) && v.allPlaces <= 20, `${at}: a set`);
+    check(v.state === RIGHT && v.places === i + 1 && v.done === i + 1 && v.score === i + 1 && v.streak === i + 1, `${at}: right`);
     check(!ear || v.detail, `${at}: what it was`);
     quiz.goOn();
   }
@@ -70,7 +73,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
     quiz.goOn();
     v = quiz.view();
   }
-  check(quiz.out() & WON && v.won === ALL_DONE && v.wonScore === `ALL ${asked.size} DONE.  SCORE ${asked.size}/${asked.size}`, "celebrated: " + v.prompt);
+  check(quiz.out() & WON && v.won && v.wonScore === `${asked.size > 1 ? `ALL ${asked.size} ` : ""}DONE.  SCORE ${asked.size}/${asked.size}`, "celebrated: " + v.prompt);
   quiz.tick(false);
   check(quiz.view().won, "it stays");
   quiz.goOn();
@@ -82,10 +85,10 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   const a = quizOf(3), b = quizOf(4), core = b.core;
   a.start(true);
   a.pick(a.view().right);
-  a.core.level(2); a.core.sound(3); a.core.key(-3, true);
+  a.core.level(4); a.core.sound(3); a.core.key(-3, true);
   const saved = a.core.savedProgress, settings = a.core.savedSettings;
   check(core.restoreProgress(saved) && b.view().streak === 1, "progress comes back");
-  check(core.restoreSettings(settings) && core.settings.level === 2 && core.settings.sound === 3 && core.settings.key === "C MINOR", "and the settings");
+  check(core.restoreSettings(settings) && core.settings.level === 4 && core.settings.sound === 3 && core.settings.key === "C MINOR", "and the settings");
   check(!core.restoreProgress(saved.slice(1)), "the wrong length is refused");
   saved.fill(255); settings.fill(255);
   check(!core.restoreProgress(saved) && b.view().streak === 0, "nonsense is refused, and it starts over");
@@ -109,7 +112,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   rows.forEach((r, i) => {
     const seen = new Set();
     for (let n = 0; n < 40 && !seen.has(core.settings.rows[i].value); n++) { seen.add(core.settings.rows[i].value); core.turn(i, 0); }
-    check(seen.size === (r.isSwitch || r.name === "KEY" ? 2 : r.name === "DIM LIGHTS" ? 6 : i ? core.info.sounds.length : 3) && core.settings.rows[i].value === r.value, `${r.name}: ${[...seen]}`);
+    check(seen.size === (r.isSwitch || r.name === "KEY" ? 2 : r.name === "DIM LIGHTS" ? 6 : i ? core.info.sounds.length : 5) && core.settings.rows[i].value === r.value, `${r.name}: ${[...seen]}`);
   });
   for (let i = 6; i < 12; i++) check(core.turn(i, 0), "a topic off");
   check(!core.turn(12, 0) && core.settings.rows[12].value === "ON", "the last one stays");
@@ -197,8 +200,17 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   quiz.pick((quiz.view().right + 1) % 4);
   let t = quiz.totals();
   check(t.topics.length === 7 && t.topics.reduce((n, x) => n + x.seen, 0) === 1 && t.review.length === 1, "a miss is there to review");
+  check(t.percent === 0 && t.levels.length === 5 && t.keys.length === 24 && t.levels.every((l) => l.sets.length === 24 && !l.percent), "nothing complete");
+  check(t.keys.map((k) => k.name).join(" ") === "C Db D Eb E F F# G Ab A Bb B C C# D Eb E F F# G G# A Bb B", "the keys: " + t.keys.map((k) => k.name).join(" "));
+  quiz.core.level(4);
+  quiz.start(false);
+  for (let v = quiz.view(); !v.won; v = quiz.view()) { if (v.byKeys) quiz.note(60 + pcs(v.wanted & ~v.got)[0]); else quiz.pick(v.right); if (quiz.view().state === RIGHT) quiz.goOn(); }
+  t = quiz.totals();
+  check(t.percent === 1 && t.levels[3].percent === 5 && t.levels[3].sets.filter((s) => s.done === 20).length === 1 && new Set(t.levels[3].sets.map((s) => s.color)).size === 2, "one set done");
+  check(t.keys.filter((k) => k.percent === 20).length === 1, "a fifth of its key");
   quiz.forget();
   t = quiz.totals();
+  check(!t.levels[3].percent, "forgotten, the sets too");
   check(!t.review.length && t.topics.every((x) => !x.seen), "forgotten");
 }
 

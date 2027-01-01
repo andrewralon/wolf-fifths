@@ -128,7 +128,7 @@ const lesson_t LESSONS[] = {
      {{"A PHRASE IN WHOLE TONES", T(WHOLE_P), 170}, {"ANOTHER IN WHOLE TONES", T(WHOLE_2), 190}}},
     {"DIMINISHED (W-H)",
      {"Eight notes: a whole step, a half", "step, and over again."},
-     {"W and H in turn, four times.", "Begun on an H it is the other", "kind, which goes with 7th chords."},
+     {"W and H in turn, four times.", "Begun on an H it is the other", "kind, for dominant 7th chords."},
      {"There are only three of them.", "Any phrase can move up 3 half", "steps and stay in the scale.", "Jazz, Rimsky-Korsakov and", "Stravinsky."},
      {{"A PHRASE IN DIMINISHED", T(DIM_P), 170}, {"ANOTHER IN DIMINISHED", T(DIM_2), 190}}},
 };

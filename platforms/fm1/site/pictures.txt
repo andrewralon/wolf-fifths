@@ -36,18 +36,34 @@ wait 100
 shot fm1-identify.png
 midi B0 7B 00
 go QUIZ
-turn K3 4
 wait 50
 win
 wait 1500
 shot fm1-won.png
-turn K3 -4
-wait 50
+tap EDIT
+win
+tap EDIT
+win
+tap EDIT
+win
+tap EDIT
+run_answers 9
+turn K4 1
+win
+tap EDIT
+win
+tap EDIT
 run_answers 14
+turn K4 1
+win
+tap EDIT
+run_answers 6
 answer wrong
 wait 100
 tap REC
 tap EDIT
+turn K4 1
+run_answers 5
 go PROGRESS
 wait 1500
 shot fm1-progress.png

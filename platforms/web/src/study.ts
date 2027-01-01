@@ -303,8 +303,30 @@ export function identifyPanel(core: Core, study: Study, page: Page): Panel {
 
 export function progressPanel(quiz: Quiz, page: Page): Panel {
   const { info } = quiz.core;
+  let topics = false;                                             // its second page
   const draw = () => {
-    const t = quiz.totals();
+    $("levels").hidden = topics;
+    $("totals").hidden = $("review").hidden = $("forget").hidden = !topics;
+    text($("page"), topics ? "Levels" : "Topics");
+    const t = quiz.totals(), all = make("div", "total all"), done = make("span", "bar"), part = make("span", "");
+    part.style.width = `${t.percent}%`;
+    done.append(part);
+    all.append(make("span", "", calm(info.complete)), done, make("span", "percent", `${t.percent}%`));
+    const block = (minor: number) => {                            // a row for each level, and in it each key
+      const grid = make("div", "sets"), at = t.keys.flatMap((k, i) => k.minor === minor ? [i] : []);
+      grid.setAttribute("role", "table");
+      const row = (...cells: HTMLElement[]) => { const r = make("div", "set-row"); r.setAttribute("role", "row"); r.append(...cells); grid.append(r); };
+      const cell = (role: string, className: string, words: string) => { const c = make("span", className, words); c.setAttribute("role", role); return c; };
+      row(cell("columnheader", "what", minor ? "Minor" : "Major"), ...at.map((i) => cell("columnheader", "of", t.keys[i]!.name)));
+      t.levels.forEach((l, n) => row(cell("rowheader", "what", `${n + 1} ${calm(info.levels[n]!)}`), ...at.map((i) => {
+        const { done, color } = l.sets[i]!, c = cell("cell", "set", "");
+        c.style.background = color;
+        c.setAttribute("aria-label", String(done));
+        return c;
+      })));
+      return grid;
+    };
+    $("levels").replaceChildren(all, block(0), block(1));
     $("totals").replaceChildren(...t.topics.map(({ seen, percent, color }, i) => {
       const row = make("div", `total${seen ? "" : " none"}`), bar = make("span", "bar"), fill = make("span", "");
       fill.style.width = `${percent}%`;
@@ -317,13 +339,15 @@ export function progressPanel(quiz: Quiz, page: Page): Panel {
     text($("review"), t.review.length ? `${calm(info.review)}: ${t.review.map(calm).join(", ")}` : calm(info.noReview));
     $<HTMLButtonElement>("forget").disabled = !t.topics.some((x) => x.seen);
   };
+  const turn = () => { topics = !topics; draw(); };
+  $("page").addEventListener("click", turn);
   $("forget").addEventListener("click", () => {
     if (!confirm("Forget your progress and start over?")) return;
     quiz.forget();
     page.save();
     draw();
   });
-  return { show: draw, look: () => "", hear() {}, step() {} };
+  return { show(_, again) { topics = !!again && !topics; draw(); }, look: () => "", hear() {}, step() {} };
 }
 
 /** The rows are the core's: a switch, or a value to turn. */

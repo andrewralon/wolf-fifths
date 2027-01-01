@@ -11,7 +11,7 @@ void settings_defaults(settings_t *s)
     s->topics = (1u << T_N) - 1u;
     s->tonic = 0;
     s->minor = s->in_key = 0;
-    s->since = 1;
+    s->since = 2;
     s->learned = 0;
     s->lights = LIGHTS_N;
     s->spare[0] = s->spare[1] = s->spare[2] = 0;
@@ -25,8 +25,10 @@ int settings_load(settings_t *s, const void *saved, int bytes)
             ((uint8_t *)s)[i] = ((const uint8_t *)saved)[i];
         if (bytes == SETTINGS_OLD || !s->since)                  /* the new topic is on */
             s->topics |= 1u << T_STEPS, s->touch = 1;
-        s->since = 1;
-        if (s->magic == SET_MAGIC && s->level >= 1 && s->level <= 3 && s->sound < NSOUND && s->touch < 2 && s->topics
+        if (bytes == SETTINGS_OLD || s->since < 2)               /* three levels: now they are 1, 3 and 5 */
+            s->level = (uint8_t)(s->level ? 2 * s->level - 1 : 0);
+        s->since = 2;
+        if (s->magic == SET_MAGIC && s->level >= 1 && s->level <= LEVEL_N && s->sound < NSOUND && s->touch < 2 && s->topics
             && !(s->topics >> T_N) && s->in_key < 2 && s->lights >= 1 && s->lights <= LIGHTS_N && key_ok(settings_key(s)))
             return 1;
         settings_defaults(s);
@@ -57,7 +59,7 @@ const char *setting_value(const settings_t *s, int row)
 int setting_turn(settings_t *s, int row, int e)
 {
     if (row == SR_LEVEL) {
-        s->level = (uint8_t)(s->level + e < 1 ? 1 : s->level + e > 3 ? 3 : s->level + e);
+        s->level = (uint8_t)(s->level + e < 1 ? 1 : s->level + e > LEVEL_N ? LEVEL_N : s->level + e);
     } else if (row == SR_LIGHTS) {
         s->lights = (uint8_t)(s->lights + e < 1 ? 1 : s->lights + e > LIGHTS_N ? LIGHTS_N : s->lights + e);
     } else if (row == SR_SOUND) {
@@ -82,7 +84,7 @@ int setting_next(settings_t *s, int row)
         settings_set_key(s, key_parallel(settings_key(s)));
         return 1;
     }
-    return setting_turn(s, row, row == SR_LEVEL && s->level == 3 ? -2 : row == SR_LIGHTS && s->lights == LIGHTS_N ? 1 - LIGHTS_N : 1);
+    return setting_turn(s, row, row == SR_LEVEL && s->level == LEVEL_N ? 1 - LEVEL_N : row == SR_LIGHTS && s->lights == LIGHTS_N ? 1 - LIGHTS_N : 1);
 }
 int setting_asks(int row) 
 {

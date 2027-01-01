@@ -2,10 +2,9 @@
 // The C core (core.c) as TypeScript classes: what is the same on every platform, the settings, the quiz, and what the
 // study modes show. Words, lists and colours come from the core: don't write them again here.
 
-type Flag = 0 | 1;
+export type Flag = 0 | 1;
 export const ASK = 0, RIGHT = 1, WRONG = 2;                        // View.state
 export const STOP = 2, HEAR = 8, SCORED = 16, NEW = 32, VERDICT = 64, WON = 128;   // Quiz.out(): src/core/flow.h FLOW_*
-export const ALL_DONE = 2;                                        // View.won: everything; 1: a topic, and others go on
 
 /** The keys to have on the screen, as MIDI notes. */
 export interface Range { low: number; high: number }
@@ -15,7 +14,7 @@ export type Notes = [number, number, number][];
 export interface Info {                                           // core.c app_info
   modes: { name: string; about: string; color: string }[];
   colors: Record<string, string>;
-  topics: string[]; allTopics: string; earTopics: number;
+  topics: string[]; allTopics: string; levels: string[]; complete: string;
   hold: string; review: string; noReview: string; streak: string; best: string;
   keys: { name: string; signature: number; minor: Flag }[];
   chords: string[]; scales: string[]; lessons: string[];
@@ -29,11 +28,14 @@ export interface Settings {                                       // core.c sett
 }
 export interface View extends Range {                                    // core.c quiz_view
   prompt: string; detail: string; said: string; again: string;
-  won: number; wonWhat?: string; wonScore?: string;
+  won: number; wonWhat?: string; wonScore?: string; goOn?: string;
   live: Flag; ear: Flag; state: number; topic: number; byKeys: Flag;
   right: number; chosen: number; missed: Flag; shown: Flag; canReveal: Flag; hideCount: Flag;
   startKey: number;                                               // a scale is played from here: a MIDI note or -1
   wanted: number; got: number; badKey: number;                    // pitch classes as bits; a MIDI note or -1
+  places: number; allPlaces: number;                              // how far the set is
+  inKey: Flag; signature: number; minor: Flag;                    // whether it is in one key, and which
+  topics: number;                                                 // those the level has questions about, as bits
   done: number; score: number; streak: number; best: number; level: number; drill: number; lesson: number;
   answered: number; at: number; inHistory: Flag; canGoBack: Flag;
   choices: string[]; notes: { name: string; got: Flag }[]; midi: number[]; play: Notes;
@@ -55,7 +57,11 @@ export interface Lesson extends Shape {                           // core.c stud
   lines: string[]; learned: Flag; pages: number;                  // what the page has besides its lines:
   showNotes: Flag; showSteps: Flag; isTune: Flag;
 }
-export interface Totals { topics: { seen: number; percent: number; color: string }[]; streak: number; best: number; review: string[] }
+export interface Totals {                                         // core.c quiz_totals
+  percent: number; keys: { name: string; minor: Flag; percent: number }[];
+  levels: { percent: number; sets: { done: number; color: string }[] }[];     // a set for each key
+  topics: { seen: number; percent: number; color: string }[]; streak: number; best: number; review: string[];
+}
 
 interface Exports {
   memory: WebAssembly.Memory;

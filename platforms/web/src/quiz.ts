@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Quiz and Ear, and the questions of a lesson.
-import { ALL_DONE, ASK, HEAR, NEW, type Quiz, RIGHT, SCORED, STOP, VERDICT, WON } from "./core.js";
+import { ASK, HEAR, NEW, type Quiz, RIGHT, SCORED, STOP, VERDICT, WON } from "./core.js";
 import { $, calm, type Look, make, type Page, type Panel, say, text } from "./page.js";
 
 export interface QuizPanel extends Panel {
@@ -22,6 +22,7 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
     return b;
   });
   [info.allTopics, ...info.topics].forEach((t, i) => topic.append(new Option(calm(t), String(i - 1))));
+  info.levels.forEach((_, i) => level.append(new Option(`Level ${i + 1}`, String(i + 1))));
   topic.addEventListener("change", () => { quiz.drill(Number(topic.value)); page.save(); update(); });
   const setLevel = (to: number) => { core.level(to); page.changed(); };
   level.addEventListener("change", () => setLevel(Number(level.value)));
@@ -45,7 +46,7 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
 
   function draw() {
     const asking = v.state === ASK, won = !!v.won;
-    text($("score"), v.inHistory ? `History ${v.at + 1}/${v.answered}` : `${v.score}/${v.done}   ${calm(info.streak)}\u00a0${v.streak}`);
+    text($("score"), v.inHistory ? `History ${v.at + 1}/${v.answered}` : `${v.places}/${v.allPlaces}   ${calm(info.streak)}\u00a0${v.streak}`);
     $("asked").hidden = $("work").hidden = won;
     $("won").hidden = !won;
     text($("prompt"), v.prompt);
@@ -54,7 +55,7 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
       text($("pun"), v.prompt);
       text($("won-what"), v.wonWhat ?? "");
       text($("won-score"), v.wonScore ?? "");
-      $("harder").hidden = v.lesson >= 0 || v.level > 2;
+      $("harder").hidden = v.lesson >= 0 || v.level >= info.levels.length;
       text($("harder"), `Level ${v.level + 1}`);
     }
 
@@ -78,12 +79,12 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
     $<HTMLButtonElement>("forward").disabled = !v.inHistory && asking;
     $<HTMLButtonElement>("hear").disabled = !v.live;
     $("main").hidden = asking && !v.canReveal && !won;
-    text($("main"), v.inHistory ? "Back to quiz" : won ? v.lesson >= 0 ? "Next lesson" : v.won === ALL_DONE ? "Start over" : "Go on"
-      : asking ? "Show answer" : "Next");
+    text($("main"), v.inHistory ? "Back to quiz" : won ? calm(v.goOn ?? "") : asking ? "Show answer" : "Next");
 
     topic.value = String(v.drill);
-    for (const o of topic.options) o.hidden = o.disabled = !!v.ear && Number(o.value) >= info.earTopics;
+    for (const o of topic.options) o.hidden = o.disabled = Number(o.value) >= 0 && !(v.topics >> Number(o.value) & 1);
     level.value = String(v.level);
+    page.key();
     page.keys();
   }
   function begin(ear: boolean, lesson: number) {
@@ -106,6 +107,7 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
       return (v.byKeys && v.wanted || v.midi.reduce((m, n) => m | 1 << n % 12, 0)) & bit ? "good" : "";
     },
     range: () => v,
+    key: () => v,
     secret: () => !!v.live && v.state === ASK,
     changed: update,
     press(note) { quiz.note(note); update(); },

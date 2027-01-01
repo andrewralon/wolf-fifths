@@ -61,7 +61,7 @@ int EXPORT(set_turn)(int row, int e, uint32_t now)  /* e: 0 the next, and round 
 }
 void EXPORT(set_level)(int level, uint32_t now)
 {
-    set.level = (uint8_t)(level < 1 ? 1 : level > 3 ? 3 : level);
+    set.level = (uint8_t)(level < 1 ? 1 : level > LEVEL_N ? LEVEL_N : level);
     changed(ASKS_NEW, now);
 }
 void EXPORT(set_sound)(uint32_t sound) { set.sound = (uint8_t)(sound < NSOUND ? sound : SOUND_ORDER[0]); }
@@ -92,9 +92,7 @@ void EXPORT(quiz_history)(int e, uint32_t now) { flow_history(&quiz, e, now); }
 void EXPORT(quiz_go_on)(uint32_t now) { if (quiz.state != QS_ASK || !quiz.live) flow_enter(&quiz, now); }
 void EXPORT(quiz_drill)(int drill, uint32_t now)    /* a topic, -1 all that are on */
 {
-    quiz.drill = (int8_t)(drill < -1 || drill >= (quiz.ear ? T_SCALE + 1 : T_N) ? -1 : drill);
-    if (quiz.hist_n)
-        flow_new(&quiz, now);
+    flow_topic(&quiz, drill, now);
 }
 uint32_t EXPORT(quiz_out)(void)                     /* FLOW_*, once */
 {
@@ -187,7 +185,11 @@ const char *EXPORT(app_info)(void)
     words("noReview", SAID_NO_REVIEW);
     words("streak", SAID_STREAK);
     words("best", SAID_BEST);
-    field("earTopics", T_SCALE + 1);
+    words("complete", SAID_COMPLETE);
+    put(",\"levels\":[");
+    for (i = 0; i < LEVEL_N; i++)
+        put(i ? "," : ""), str(LEVEL_NAME[i]);
+    put("]");
     put(",\"keys\":[");
     for (i = 0; i < 30; i++) {                       /* major, from C up by pitch, then minor */
         mkey_t k = {0, 0};
@@ -269,7 +271,7 @@ const char *EXPORT(quiz_view)(void)
     char t[48];
     sound_t m[PLAY_MAX];
     uint8_t r[2];
-    int i;
+    int i, all, topics = 0;
     json[0] = 0;
     put("{\"prompt\":");
     str(flow_prompt(&quiz));
@@ -283,6 +285,7 @@ const char *EXPORT(quiz_view)(void)
         words("wonWhat", t);
         flow_won_score(&quiz, t);
         words("wonScore", t);
+        words("goOn", flow_go_on(&quiz));
     }
     field("live", quiz.live);
     field("ear", quiz.ear);
@@ -301,6 +304,14 @@ const char *EXPORT(quiz_view)(void)
     field("wanted", q->answer != A_PLAY ? 0 : q->ordered ? (quiz.a.at < q->seq_n ? 1 << q->seq[quiz.a.at] : 0) : q->mask);
     field("got", q->ordered ? 0 : quiz.a.got);
     field("badKey", quiz.bad_key);
+    field("places", flow_places(&quiz, &all));
+    field("allPlaces", all);
+    field("inKey", flow_in_a_key(&quiz));
+    field("signature", key_sig(quiz.set.n ? quiz.set_key : settings_key(&set)));
+    field("minor", quiz.set.n ? quiz.set_key.minor : set.minor);
+    for (i = 0; i < T_N; i++)
+        topics |= topic_asked(i, quiz.level, quiz.ear) << i;
+    field("topics", topics);
     field("done", quiz.done);
     field("score", quiz.right);
     field("streak", prog.streak);
@@ -553,13 +564,38 @@ const char *EXPORT(study_identify)(int n)
     return json;
 }
 
-/* the progress, by topic, and what to review (the type Totals) */
+/* the progress: each level in each key, then by topic, and what to review (the type Totals) */
 const char *EXPORT(quiz_totals)(void)
 {
     char t[ITEM_NAME];
-    int i, topic, item;
+    int i, k, topic, item;
     json[0] = 0;
-    put("{\"topics\":[");
+    put("{\"percent\":");
+    num(progress_percent(&prog, 0));
+    put(",\"keys\":[");
+    for (k = 0; k < KEY_N; k++) {
+        put(k ? ",{\"name\":" : "{\"name\":");
+        note_name(progress_key(k).tonic, t);
+        str(t);
+        field("minor", progress_key(k).minor);
+        field("percent", progress_key_percent(&prog, k));
+        put("}");
+    }
+    put("],\"levels\":[");
+    for (i = 1; i <= LEVEL_N; i++) {
+        put(i > 1 ? ",{\"percent\":" : "{\"percent\":");
+        num(progress_percent(&prog, i));
+        put(",\"sets\":[");
+        for (k = 0; k < KEY_N; k++) {
+            int n = progress_set(&prog, i, k);
+            put(k ? ",{\"done\":" : "{\"done\":");
+            num(n);
+            color("color", fill_rgb((uint32_t)n, PLACES));
+            put("}");
+        }
+        put("]}");
+    }
+    put("],\"topics\":[");
     for (i = 0; i < T_N; i++) {
         put(i ? ",{\"seen\":" : "{\"seen\":");
         num(prog.seen[i]);

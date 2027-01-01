@@ -60,39 +60,107 @@ static void card_show(flow_t *f, uint32_t at, uint32_t now)
     f->out |= FLOW_DRAW | FLOW_STOP | FLOW_BACK | (f->live ? FLOW_ASK : 0);
 }
 
-/* what to ask now, or that a set is finished */
-static void ask(flow_t *f)
+static ask_t what(const flow_t *f)
 {
     ask_t a;
-    int last = f->q.topic, all, n, t, topics_n = 0;
     a.topics = (uint8_t)(f->lesson >= 0 ? 1u << T_SCALE | 1u << T_STEPS : f->drill >= 0 ? 1u << f->drill : f->topics);
     a.level = f->level;
     a.ear = f->ear;
-    a.in_key = (uint8_t)(f->lesson < 0 && f->in_key);
-    a.key = f->key;
+    a.in_key = (uint8_t)(f->set.n || (f->lesson < 0 && f->in_key));
+    a.key = f->set.n ? f->set_key : f->key;
     a.item = f->lesson;
-    f->won = WON_NOT;
-    n = quiz_left(&a, &f->asked, a.topics, &all);
-    if (f->goal && f->lesson >= 0 && all - n >= f->goal)
-        n = 0, all = f->goal;
+    return a;
+}
+/* a key for the next set: one that is begun, the furthest first; else of those that aren't one with the fewest sharps and flats, so
+ * that it begins easily; all finished: any other */
+static mkey_t another_key(flow_t *f, uint32_t topics)
+{
+    int i, n, most = -99, count = 0, best = -1;
+    places_t s;
+    for (i = 0; i < KEY_N; i++) {
+        mkey_t k = progress_key(i);
+        uint32_t of, done;
+        quiz_places(&s, f->level, k);
+        of = quiz_places_of(&s, topics);
+        done = of & progress_places(f->prog, f->level, k);
+        if (done == of)
+            continue;
+        for (n = 0; done; done &= done - 1)
+            n++;
+        if (!n)
+            n = key_sig(k) < 0 ? key_sig(k) : -key_sig(k);
+        if (n > most)
+            most = n, count = 0;
+        if (n == most && quiz_rnd(&f->rng, (uint32_t)++count) == 0)
+            best = i;
+    }
+    while (best < 0) {
+        best = (int)quiz_rnd(&f->rng, KEY_N);
+        if (progress_key(best).tonic == f->set_key.tonic && progress_key(best).minor == f->set_key.minor)
+            best = -1;
+    }
+    return progress_key(best);
+}
+/* nothing left to ask of these topics: for practice they begin again, and the progress keeps what it has */
+static void set_again(flow_t *f)
+{
+    uint32_t of = quiz_places_of(&f->set, what(f).topics), i, t;
+    if (!of || (f->filled & of) != of)
+        return;
+    f->filled &= ~of;
     for (t = 0; t < T_N; t++)
-        topics_n += a.topics >> t & 1u;
-    if (all && !n) {
+        for (i = 0; i < ITEMS_MAX && (what(f).topics >> t & 1u); i++)
+            f->asked.done[t][i] = 0;
+}
+static void set_begin(flow_t *f)
+{
+    uint32_t i;
+    for (i = 0; i < sizeof f->asked; i++)
+        ((uint8_t *)&f->asked)[i] = 0;
+    f->set_level = f->level;
+    f->set.n = 0;
+    f->filled = 0;
+    if (f->drill >= 0 && !topic_asked(f->drill, f->level, f->ear))
+        f->drill = -1;
+    if (f->ear || f->lesson >= 0)
+        return;
+    f->set_key = f->in_key ? f->key : another_key(f, what(f).topics);
+    quiz_places(&f->set, f->level, f->set_key);
+    f->filled = progress_places(f->prog, f->level, f->set_key);
+    set_again(f);
+}
+int flow_places(const flow_t *f, int *all)
+{
+    ask_t a = what(f);
+    uint32_t of, v;
+    int n = 0, goal = f->lesson >= 0 ? f->goal : PLACES;
+    *all = 0;
+    if (f->set.n) {
+        of = quiz_places_of(&f->set, a.topics);
+        for (v = of; v; v &= v - 1)
+            ++*all;
+        for (v = of & f->filled; v; v &= v - 1)
+            n++;
+        return n;
+    }
+    n = quiz_left(&a, &f->asked, a.topics, all);
+    n = *all - n;
+    *all = goal && *all > goal ? goal : *all;
+    return n < *all ? n : *all;
+}
+/* what to ask now, or that the set is finished */
+static void ask(flow_t *f)
+{
+    ask_t a = what(f);
+    int all, n = flow_places(f, &all);
+    f->won = WON_NOT;
+    if (all && n == all) {
         f->won = WON_ALL;
         f->won_n = (int16_t)all;
-        f->won_topic = (int8_t)(f->drill >= 0 ? f->drill : -1);
-    } else if (f->lesson < 0 && topics_n > 1 && (a.topics >> last & 1u) && !(f->told >> last & 1u)
-               && !quiz_left(&a, &f->asked, 1u << last, &all) && all) {
-        f->told |= (uint8_t)(1u << last);
-        f->won = WON_TOPIC;
-        f->won_n = (int16_t)all;
-        f->won_topic = (int8_t)last;
-    }
-    if (f->won) {
         f->pun = (uint8_t)((f->pun + 1u + quiz_rnd(&f->rng, PUN_N - 1u)) % PUN_N);   /* never the same one twice in a row */
         f->live = 0;
     } else {
-        f->live = (uint8_t)quiz_next(&f->q, f->prog, &a, &f->asked, &f->rng);
+        f->live = (uint8_t)quiz_next(&f->q, f->prog, &a, &f->asked, f->set.n ? &f->set : 0, f->filled, &f->rng);
     }
 }
 void flow_new(flow_t *f, uint32_t now)
@@ -110,6 +178,8 @@ void flow_new(flow_t *f, uint32_t now)
         }
     }
     f->hist_at = f->hist_n++;
+    if (f->set_level != f->level)
+        set_begin(f);
     ask(f);
     f->a.got = 0;
     f->a.at = f->a.wrong = 0;
@@ -124,15 +194,16 @@ int flow_changed(flow_t *f, int asks, uint32_t now)
     int begun = f->hist_n > 1 || f->state != QS_ASK || f->missed || f->a.got || f->a.at || f->won;
     if (!f->hist_n || f->lesson >= 0 || !(asks & ASKS_NEW || (asks & ASKS_NEXT && !begun)))
         return 0;
+    if (begun)
+        set_again(f);                               /* (the topics) */
+    else
+        set_begin(f);                               /* (random keys, or the player's) */
     flow_new(f, now);
     return 1;
 }
 void flow_restart(flow_t *f, uint32_t now)
 {
-    uint32_t i;
-    for (i = 0; i < sizeof f->asked; i++)
-        ((uint8_t *)&f->asked)[i] = 0;
-    f->told = 0;
+    set_begin(f);
     f->done = f->right = 0;
     f->hist_n = f->hist_at = 0;
     flow_new(f, now);
@@ -146,7 +217,22 @@ void flow_start(flow_t *f, int ear, uint32_t now)
 }
 void flow_drill(flow_t *f, int e, uint32_t now)
 {
-    f->drill = (int8_t)(around(f->drill + 1 + e, (f->ear ? T_SCALE + 1 : T_N) + 1) - 1);
+    int t = f->drill;
+    do
+        t = around(t + 1 + e, (f->ear ? T_SCALE + 1 : T_N) + 1) - 1;
+    while (t >= 0 && !topic_asked(t, f->level, f->ear) && (e = e < 0 ? -1 : 1));
+    flow_topic(f, t, now);
+}
+void flow_topic(flow_t *f, int topic, uint32_t now)
+{
+    f->drill = (int8_t)(topic >= 0 && topic < (f->ear ? T_SCALE + 1 : T_N) && topic_asked(topic, f->level, f->ear) ? topic : -1);
+    if (!f->hist_n)
+        return;
+    f->filled |= f->set.n ? progress_places(f->prog, f->set_level, f->set_key) : 0;
+    if (f->set.n && !f->in_key && f->filled == quiz_places_of(&f->set, ~0u))
+        set_begin(f);                               /* (the topic before was the last of its set) */
+    else
+        set_again(f);
     flow_new(f, now);
 }
 
@@ -173,6 +259,10 @@ static void score(flow_t *f, int ok)
         return;                                     /* counted already */
     quiz_score(&f->q, f->prog, ok);
     quiz_done(&f->asked, &f->q, ok);
+    if (ok && f->set.n) {
+        f->filled |= quiz_place(&f->set, f->filled, &f->q);
+        quiz_keep(f->prog, f->set_level, f->set_key, &f->set, f->filled);
+    }
     f->done++;
     f->right = (uint16_t)(f->right + (ok != 0));
     f->missed = (uint8_t)!ok;
@@ -292,10 +382,15 @@ void flow_won_what(const flow_t *f, char out[48])
         text_add(out, SCALES[f->lesson].name);
         return;
     }
-    text_add(out, f->won_topic < 0 ? SAID_ALL : TOPIC_NAME[f->won_topic]);
+    if (f->drill < 0 && f->set.n)
+        key_name(f->set_key, out);
+    else
+        text_add(out, f->drill < 0 ? SAID_ALL : TOPIC_NAME[f->drill]);
     text_add(out, ", LEVEL ");
     num_add(out, f->level);
 }
+int flow_in_a_key(const flow_t *f) { return f->lesson < 0 && (f->set.n || f->in_key); }
+const char *flow_go_on(const flow_t *f) { return f->lesson >= 0 ? SAID_NEXT_LESSON : f->set.n && !f->in_key ? SAID_NEXT_KEY : SAID_OVER; }
 void flow_won_score(const flow_t *f, char out[48])
 {
     out[0] = 0;
@@ -303,9 +398,12 @@ void flow_won_score(const flow_t *f, char out[48])
         text_add(out, SAID_LEARNED);
         return;
     }
-    text_add(out, "ALL ");
-    num_add(out, (uint32_t)f->won_n);
-    text_add(out, " DONE.  SCORE ");
+    if (f->won_n > 1) {
+        text_add(out, "ALL ");
+        num_add(out, (uint32_t)f->won_n);
+        text_add(out, " ");
+    }
+    text_add(out, "DONE.  SCORE ");
     num_add(out, f->right);
     text_add(out, "/");
     num_add(out, f->done);

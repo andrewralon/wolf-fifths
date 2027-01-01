@@ -1,0 +1,83 @@
+# the sets: 20 places for a level in a key, kept when it is left; the progress, each level in each key, and by topic
+wait 1500
+go QUIZ
+wait 50
+expect places_all 20
+expect complete 0
+run_answers 7
+wait 50
+expect places 7
+shot sets-quiz.png
+# by ear nothing counts toward it, and back it goes on
+go EAR
+wait 50
+expect places 0
+run_answers 3
+go QUIZ
+wait 50
+expect places 7
+win
+wait 300
+shot sets-won.png
+expect complete 1
+tap EDIT
+wait 50
+expect places 0
+# another level, another set; saved too
+turn K4 2
+wait 50
+run_answers 12
+wait 50
+expect places 12
+go PROGRESS
+wait 50
+expect foot_w <237
+shot sets-progress.png
+turn SELECT 15
+wait 50
+expect cell 15
+turn K1 -1
+wait 50
+expect cell 14
+tap SAVE
+wait 50
+expect foot_w <237
+shot sets-topics.png
+tap SAVE
+wait 50
+go EXPLORE
+wait 100
+reboot
+wait 1500
+go QUIZ
+wait 50
+expect level 3
+expect places 12
+# one topic alone fills its own places of the set
+turn K3 1
+wait 50
+expect topic 1
+expect places_all 12
+win
+expect places 12
+# (that was the last of its set: another key)
+turn K3 -1
+wait 50
+expect places 0
+expect live 1
+# my key: a set in it, and over again
+go SETTINGS
+turn SELECT 5
+turn K1 1
+wait 50
+expect in_key 1
+go EXPLORE
+go QUIZ
+wait 50
+expect set_cell 0
+win
+tap EDIT
+wait 50
+expect set_cell 0
+expect places 0
+expect live 1
