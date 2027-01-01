@@ -2,10 +2,12 @@
 
 Each build is tagged, and its commit is the source it was built from.
 
-## Next
+## Test build 13 (`build-13`)
 
 - **Clearer chord names at level 3**: `Imaj7` and `IVmaj7`, and in minor keys `IIImaj7` and `VImaj7`. They were `I7`, `IV7`,
   `III7` and `VI7`, which many players read as other chords. The answers are the same.
+
+Nothing else has changed since build 12.
 
 ## Test build 12 (`build-12`)
 

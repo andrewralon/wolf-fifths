@@ -1370,7 +1370,7 @@ static void draw(void)
                 text_num(t, prog.streak);
             }
         } else if (ui.mode == M_SETTINGS && !ui.over) {
-            text_cat(t, "TEST BUILD 12");
+            text_cat(t, "TEST BUILD 13");
         } else {                                    /* the key: in the same place everywhere it counts */
             key_name(key(), t);
         }
