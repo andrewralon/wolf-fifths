@@ -78,7 +78,7 @@ static void whole_set(int ear, int level, int drill, int in_key, int lesson)
         answer(ok);
         asked++;
     }
-    CHECK(f.won == WON_ALL && !f.live && f.pun < 8, "%s: finished after %u", what, asked);
+    CHECK(f.won == WON_ALL && !f.live && f.pun < PUN_N, "%s: finished after %u", what, asked);
     CHECK(all == (unsigned)f.won_n && f.done == asked && f.right == all, "%s: %u right of %d", what, all, f.won_n);
     CHECK(ear || lesson >= 0 || drill >= 0 || progress_set(&prog, level, progress_key_at(f.set_key)) == PLACES, "%s: kept", what);
     if (!ear && lesson < 0) for (j = 0; j < missed; j++) CHECK(!miss[j].at, "%s: a miss never came back", what);

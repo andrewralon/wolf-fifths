@@ -360,7 +360,12 @@ static void num_add(char *d, uint32_t v)
     while (v /= 10u);
     text_add(d, t + n);
 }
-const char *flow_prompt(const flow_t *f) { return f->won ? PUNS[f->pun] : f->live ? f->q.prompt[0] : SAID_NONE; }
+const char *flow_prompt(const flow_t *f) { return f->won ? PUNS[f->pun].say : f->live ? f->q.prompt[0] : SAID_NONE; }
+const char *flow_won_aside(const flow_t *f, int right)
+{
+    const char *s = f->won ? PUNS[f->pun].aside[right] : 0;
+    return s ? s : "";
+}
 void flow_detail(const flow_t *f, char out[40])
 {
     out[0] = 0;

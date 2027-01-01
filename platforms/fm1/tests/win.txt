@@ -11,6 +11,13 @@ expect voices >0
 expect done 20
 expect right 20
 shot won.png
+# the phrase with small words beside the logo, and the widest one
+pun 12
+wait 50
+shot won-aside.png
+pun 30
+wait 50
+shot won-wide.png
 wait 9000
 expect won 1
 expect voices 0

@@ -80,7 +80,7 @@ header { display: flex; align-items: center; gap: 8px; }
 #verdict.warn { color: var(--root); }
 
 .won { flex: 1 1 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 1.3rem; min-height: 0; }
-.won p { margin: 0; } #pun { color: var(--root); font-size: clamp(1.6rem, 8vw, 2.6rem); line-height: 1.1; margin: 0; } #won-score { color: var(--good); }
+.won p { margin: 0; } #pun { color: var(--root); font-size: clamp(1.6rem, 8vw, 2.6rem); line-height: 1.1; margin: 0; } #won-score { color: var(--good); } #pun-aside { color: var(--gray); font-size: .8em; }
 .won img { flex: 0 1 130px; min-height: 40px; } #harder { padding: 0 22px; }
 @media (prefers-reduced-motion: no-preference) { .won img { animation: logo .5s ease-out; } @keyframes logo { from { transform: scale(.3) rotate(-25deg); opacity: 0; } 70% { transform: scale(1.1); } } }
 
@@ -175,7 +175,7 @@ body:not([data-view="quiz"], [data-view="ear"], [data-view="try"]) #controls:has
   #app { max-width: 960px; display: grid; grid-template: "head tabs" auto "question work" 1fr "tools work" auto "nav work" auto "piano piano" auto / 1fr 1fr; gap: 6px 12px; }
   header { grid-area: head; } #tabs { grid-area: tabs; } .tools { grid-area: tools; } .question { grid-area: question; min-height: 0; }
   .work { grid-area: work; max-height: none; } .won { grid-area: work; }
-  .won { gap: 2px; font-size: 1.1rem; } .won img { flex-basis: 44px; min-height: 0; height: 44px; } #pun { font-size: 1.5rem; }
+  .won { gap: 2px; font-size: 1.1rem; } .won img { flex-basis: 44px; min-height: 0; height: 44px; } #pun-aside { line-height: 1; } #pun-aside:not([hidden]) + img { flex-basis: 28px; height: 28px; } #pun { font-size: 1.5rem; }
   [data-view="explore"] #app, [data-view="learn"] #app, [data-view="identify"] #app, [data-view="progress"] #app, [data-view="settings"] #app {
     grid-template: "head tabs" auto "all all" 1fr "tools nav" auto "piano piano" auto / 1fr 1fr; }
   .card, .record { grid-area: all; overflow: auto; max-height: none; }

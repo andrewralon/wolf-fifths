@@ -53,6 +53,8 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
     text($("detail"), v.live ? v.detail : "CHOOSE ANOTHER TOPIC");
     if (won) {
       text($("pun"), v.prompt);
+      text($("pun-aside"), `${v.wonLeft ?? ""} ${v.wonRight ?? ""}`.trim());
+      $("pun-aside").hidden = !v.wonLeft;
       text($("won-what"), v.wonWhat ?? "");
       text($("won-score"), v.wonScore ?? "");
       $("harder").hidden = v.lesson >= 0 || v.level >= info.levels.length;

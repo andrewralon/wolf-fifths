@@ -347,7 +347,7 @@ static void q_do(void)
             set_dirty = 1;
         }
         if (ann_on())
-            ann_say(PUNS[qz.pun], 0, ANN_NOW);
+            ann_say(PUNS[qz.pun].say, 0, ANN_NOW);
     }
     if (out & FLOW_ASK)
         q_speak();
@@ -1193,6 +1193,8 @@ static void draw_won(void)
     char t[48];
     text_fit(4, flow_prompt(&qz), K_ROOT);
     draw_logo(33, LOGO_SMALL, LOGO_SMALL_W, LOGO_SMALL_H);
+    text_mid(0, 88, 54, &FONT_XS, flow_won_aside(&qz, 0), C_GRAY);
+    text_mid(152, 88, 54, &FONT_XS, flow_won_aside(&qz, 1), C_GRAY);
     flow_won_what(&qz, t);
     text_mid(0, 240, 91, &FONT_B, t, C_WHITE);
     flow_won_score(&qz, t);
@@ -1667,7 +1669,7 @@ int app_expect(const char *what, int *got)
                             : j < 3 * LESSON_LINES ? LESSONS[k].steps[j - 2 * LESSON_LINES] : lesson_title(&LESSONS[k], j - 3 * LESSON_LINES);
             w = l ? text_w(&FONT_S, l) : 0, *got = w > *got ? w : *got;
         }
-        for (k = 0; *what == 'p' && k < PUN_N; k++) w = text_w(&FONT_B, PUNS[k]), *got = w > *got ? w : *got;
+        for (k = 0; *what == 'p' && k < PUN_N; k++) w = text_w(&FONT_B, PUNS[k].say), *got = w > *got ? w : *got;
         for (k = 0; !strcmp(what, "help_w") && k <= M_N; k++) for (j = 0; j < HELP_ROWS && HELP[k][j].control; j++)
             w = 108 + text_w(&FONT_S, HELP[k][j].does), *got = w > *got ? w : *got;
         for (k = 0; !strcmp(what, "head_w") && k < M_N; k++) w = MENU_X + text_w(&FONT_XS, MODES[k].about), *got = w > *got ? w : *got;
@@ -1768,6 +1770,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             if (qz.won != WON_ALL)
                 q_enter();
         }
+        return 1;
+    }
+    if (!strcmp(cmd, "pun")) {                      /* the celebration, with the Nth phrase */
+        qz.pun = (uint8_t)((uint32_t)atoi(a) % PUN_N);
+        ui.redraw = 1;
         return 1;
     }
     if (!strcmp(cmd, "run_answers")) {              /* N questions answered right, one after another; or "wrong" */

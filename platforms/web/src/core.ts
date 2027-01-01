@@ -28,7 +28,7 @@ export interface Settings {                                       // core.c sett
 }
 export interface View extends Range {                                    // core.c quiz_view
   prompt: string; detail: string; said: string; again: string;
-  won: number; wonWhat?: string; wonScore?: string; goOn?: string;
+  won: number; wonWhat?: string; wonScore?: string; wonLeft?: string; wonRight?: string; goOn?: string;
   live: Flag; ear: Flag; state: number; topic: number; byKeys: Flag;
   right: number; chosen: number; missed: Flag; shown: Flag; canReveal: Flag; hideCount: Flag;
   startKey: number;                                               // a scale is played from here: a MIDI note or -1

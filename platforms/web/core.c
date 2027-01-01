@@ -285,6 +285,8 @@ const char *EXPORT(quiz_view)(void)
         words("wonWhat", t);
         flow_won_score(&quiz, t);
         words("wonScore", t);
+        words("wonLeft", flow_won_aside(&quiz, 0));
+        words("wonRight", flow_won_aside(&quiz, 1));
         words("goOn", flow_go_on(&quiz));
     }
     field("live", quiz.live);

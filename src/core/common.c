@@ -32,6 +32,18 @@ uint32_t fill_rgb(uint32_t n, uint32_t all)
     return c;
 }
 
-const char *const PUNS[PUN_N] = {"HOWL-ELUJAH!", "PAWS FOR APPLAUSE", "WOLFGANG WOULD BE PROUD", "BACH AT THE MOON",
-                                 "CLAW DEBUSSY!", "HOWL OF FAME", "NO TREBLE AT ALL", "FANG-TASTIC!"};
+const pun_t PUNS[PUN_N] = {
+    {"HOWL-ELUJAH", {0, 0}}, {"PAWS FOR APPLAUSE", {0, 0}}, {"WOLFGANG WOULD BE PROUD", {0, 0}}, {"BACH AT THE MOON", {0, 0}},
+    {"CLAW DEBUSSY", {0, 0}}, {"HOWL OF FAME", {0, 0}}, {"NO TREBLE AT ALL", {0, 0}}, {"FANG-TASTIC", {0, 0}},
+    {"I'M YOUR BIGGEST FANG", {0, 0}}, {"FUR-TISSIMO", {0, 0}}, {"CUE THE FANG-FARE", {0, 0}}, {"LEADER OF THE PACHELBEL", {0, 0}},
+    {"FUR ELISE", {"SEE WHAT I", "DID THERE?!"}}, {"THE BIG BAD WOLF", {0, 0}}, {"SHARP AS A FANG", {0, 0}},
+    {"HUNGRY LIKE THE WOLF", {0, 0}}, {"TAKE A BOW-WOW", {0, 0}}, {"PAW-FECT PITCH", {0, 0}}, {"CLAIR DE LOUP", {0, 0}},
+    {"MAGNUM O-PAWS", {0, 0}}, {"PETER AND THE WOOF", {0, 0}}, {"WHAT BIG EARS YOU HAVE", {0, 0}}, {"LITTLE RED RIDING HOOK", {0, 0}},
+    {"FANGS FOR THE MELODIES", {0, 0}}, {"FANG-FARE", {0, 0}}, {"ONCE UPON A TUNE", {0, 0}}, {"THE BOY WHO CRIED WOLFGANG", {0, 0}},
+    {"NO FANGS, NO GLORY", {0, 0}}, {"THE FANGTOM OF THE OPERA", {0, 0}}, {"PAWSOME", {0, 0}},
+    {"THE WELL-TEMPERED CLAWVIER", {0, 0}}, {"GRAND PAWS", {0, 0}}, {"THE FUR REAL BOOK", {0, 0}}, {"FURTUNATE SON", {0, 0}},
+    {"CLAWSSICALLY TRAINED", {0, 0}}, {"FURMATA", {0, 0}}, {"A TAIL OF TWO KEYS", {0, 0}}, {"UNFURGETTABLE", {0, 0}},
+    {"FURMIDABLE FIFTHS", {0, 0}}, {"IMPAWSIBLY GOOD EARS", {0, 0}}, {"MOVE OVER, PAWVAROTTI", {0, 0}},
+    {"MISSION: IMPAWSIBLE", {0, 0}}, {"SUPAWSTAR", {0, 0}},
+};
 const uint8_t FANFARE[FANFARE_N] = {55, 60, 64, 67, 72, 76, 79};

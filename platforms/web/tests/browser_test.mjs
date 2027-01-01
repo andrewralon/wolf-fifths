@@ -440,7 +440,8 @@ try {
   check((await get("#hear")) === "Hear", "the fanfare isn't stopped");
   await fits("a celebration");
   await shot("e-won");
-  await run(`document.querySelector("#pun").textContent = "WOLFGANG WOULD BE PROUD"`);       // the widest there is
+  await run(`document.querySelector("#pun").textContent = "THE WELL-TEMPERED CLAWVIER"`);       // as long as they get, and with the small words too
+  await run(`{ const a = document.querySelector("#pun-aside"); a.textContent = "SEE WHAT I DID THERE?!"; a.hidden = false; }`);
   for (const [w, h] of [[320, 568], [375, 553], [844, 340], [1280, 800]]) { await size(w, h); await fits(`a celebration, ${w} x ${h}`); await shot(`e-won-${w}`); }
   await size(390, 760);
   await sleep(2000);

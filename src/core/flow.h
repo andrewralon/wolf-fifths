@@ -75,6 +75,7 @@ uint32_t flow_answered(const flow_t *f);            /* how many questions the hi
 
 /* what to show */
 const char *flow_prompt(const flow_t *f);
+const char *flow_won_aside(const flow_t *f, int right);    /* a celebration's small words, left and right of the logo, or "" */
 void flow_detail(const flow_t *f, char out[40]);    /* the line under it; by ear, once it is answered, what it was */
 const char *flow_said(const flow_t *f);             /* under a question played on the keys: how it goes */
 int flow_places(const flow_t *f, int *all);         /* how far the set is: places filled, of how many */
