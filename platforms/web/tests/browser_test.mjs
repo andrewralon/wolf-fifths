@@ -353,6 +353,8 @@ try {
 
   /* a scale from its steps: its first key lit at the left, played upwards */
   await mode("quiz");
+  check(await run(`document.querySelector("#key").disabled`), "a quiz keeps its key");
+  await shot("g-key-locked");
   await choose("#topic", 6);
   for (let i = 0; i < 60 && !(await seen("#build")); i++) await choose("#topic", 6);
   const steps = await view();
@@ -393,6 +395,7 @@ try {
   await finger("#back"); await finger("#back");
   check((await run(`document.querySelector("#kind").value[0]`)) === "1" && !(await seen("#main")), "Explore: and round to the last scale");
 
+  check(!(await run(`document.querySelector("#key").disabled`)), "Explore: the key can be chosen");
   await choose("#key", "-3 1");
   check((await get("#title")).startsWith("C") && (await kept("#key")) === "C minor", "Explore: in C minor");
   await choose("#key", "0 0");
@@ -430,6 +433,7 @@ try {
   for (let i = 0; i < 30 && !(await seen("#won")); i++) await right();
   check(await seen("#won") && /^KEY SIGNATURES, LEVEL 1$/.test(await get("#won-what")) && (await get("#main")) === "Start over", `celebrated: ${await get("#pun")} ${await get("#won-score")}`);
   check((await get("#said")).includes("DONE"), "and said: " + await get("#said"));
+  check((await get("#hear")) === "Hear", "the fanfare isn't stopped");
   await fits("a celebration");
   await shot("e-won");
   await run(`document.querySelector("#pun").textContent = "WOLFGANG WOULD BE PROUD"`);       // the widest there is

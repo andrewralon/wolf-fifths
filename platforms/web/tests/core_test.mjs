@@ -98,7 +98,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   hints[hints.length - 5] = 0; hints[6] = 0; hints[7] = 3;
   const c = quizOf(4).core, test3 = quizOf(4).core.savedSettings.slice(0, 16);   // (and 1.1.0's first test builds: before DIM LIGHTS)
   test3[6] = 0;
-  check(c.restoreSettings(test3) && c.settings.rows[2].value === "ALL THE SAME" && c.settings.rows[3].value === "3", "the settings of a test build");
+  check(c.restoreSettings(test3) && c.settings.rows[2].value === "ALL THE SAME" && c.settings.rows[3].value === "6", "the settings of a test build");
   check(c.restoreSettings(hints) && c.settings.rows[2].value === "SOFT TO LOUD" && c.settings.rows.slice(6).map((r) => r.value).join(" ") === "ON ON OFF OFF OFF OFF ON", "1.0.0's settings: " + c.settings.rows.map((r) => r.value));
 }
 

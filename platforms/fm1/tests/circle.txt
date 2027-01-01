@@ -79,10 +79,10 @@ shot prog-minor.png
 turn K2 -1
 wait 50
 expect prog 5
-turn SELECT 3
+turn K1 3
 wait 50
 shot prog-minor-full.png
-turn K1 4
+turn K3 4
 wait 50
 expect prog 5
 shot prog-minor-sharps.png

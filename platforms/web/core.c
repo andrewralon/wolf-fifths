@@ -48,27 +48,26 @@ uint32_t EXPORT(settings_size)(void) { return sizeof set; }
 
 /* ---- the settings ---- */
 /* after a change: another question, if the quiz it changes is on */
-static void changed(int ask, uint32_t now)
+static void changed(int asks, uint32_t now)
 {
     settings_quiz(&set, &quiz);
-    if (ask && quiz.hist_n && quiz.lesson < 0)
-        flow_new(&quiz, now);
+    flow_changed(&quiz, asks, now);
 }
 int EXPORT(set_turn)(int row, int e, uint32_t now)  /* e: 0 the next, and round */
 {
     int ok = row >= 0 && row < SETTING_N && (e ? setting_turn(&set, row, e) : setting_next(&set, row));
-    changed(ok && setting_asks(&set, row), now);
+    changed(ok ? setting_asks(row) : ASKS_NOT, now);
     return ok;
 }
 void EXPORT(set_level)(int level, uint32_t now)
 {
     set.level = (uint8_t)(level < 1 ? 1 : level > 3 ? 3 : level);
-    changed(1, now);
+    changed(ASKS_NEW, now);
 }
 void EXPORT(set_sound)(uint32_t sound) { set.sound = (uint8_t)(sound < NSOUND ? sound : SOUND_ORDER[0]); }
 uint32_t EXPORT(get_sound)(void) { return set.sound; }
 int EXPORT(key_velocity)(int vel) { return settings_vel(&set, vel); }
-static void set_key(mkey_t k, uint32_t now) { settings_set_key(&set, k); changed(set.in_key, now); }
+static void set_key(mkey_t k, uint32_t now) { settings_set_key(&set, k); changed(setting_asks(SR_KEY), now); }
 void EXPORT(key_choose)(int sig, int minor, uint32_t now) { set_key(key_make(sig < -7 || sig > 7 ? 0 : sig, minor != 0), now); }
 void EXPORT(key_other)(int parallel, uint32_t now)
 {

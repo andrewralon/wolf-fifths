@@ -38,7 +38,7 @@ wait 1500
 expect best 9
 expect seen 12
 expect touch 1
-expect lights 3
+expect lights 6
 expect topics 67
 expect root 2
 expect learned 4

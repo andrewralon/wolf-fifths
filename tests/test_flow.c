@@ -168,6 +168,21 @@ int main(void)
     play_right();
     CHECK(f.state == QS_RIGHT && f.right == 2, "played right");
 
+    /* QUIZ KEYS: the question stays once anything is answered; before that there is another. Another level: always */
+    flow_new(&f, now += 7);
+    i = f.hist_n;
+    took();
+    { question_t q = f.q;
+      CHECK(!flow_changed(&f, ASKS_NEXT, now += 7) && !memcmp(&q, &f.q, sizeof q) && f.hist_n == i && !took(), "under way: it stays"); }
+    CHECK(!flow_changed(&f, ASKS_NOT, now += 7) && flow_changed(&f, ASKS_NEW, now += 7) && f.hist_n == i && took() & FLOW_ASK, "a level");
+    { flow_t g = f;
+      flow_start(&f, 0, now += 7);
+      CHECK(flow_changed(&f, ASKS_NEXT, now += 7) && f.hist_n == 1, "nothing answered: at once");
+      to(A_PLAY);
+      flow_note(&f, wrong_note(), now);
+      CHECK(!flow_changed(&f, ASKS_NEXT, now += 7) && f.missed, "after a slip it stays");
+      f = g; }
+
     /* an unanswered question is replaced; one left after a slip is history */
     flow_new(&f, now += 7);
     i = f.hist_n;

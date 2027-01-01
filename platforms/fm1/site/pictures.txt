@@ -1,16 +1,16 @@
 # The screens on the website's front page and in README.md: tools/make_pictures.sh
 wait 1500
 tap EDIT
-turn K3 5
+turn SELECT 5
 wait 100
 shot fm1-explore.png
 go LEARN
-turn K3 4
+turn K2 4
 turn SELECT 1
 wait 100
 shot fm1-learn.png
 go CIRCLE
-turn K3 1
+turn ALGO 1
 turn K2 5
 wait 100
 shot fm1-circle.png

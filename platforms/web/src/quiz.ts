@@ -34,7 +34,7 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
     v = quiz.view();
     if (out & STOP) page.sound.stop();
     if (out & HEAR) hear();
-    if (out & WON) page.sound.play(info.fanfare.play);
+    if (out & WON) page.sound.play(info.fanfare.play, false);
     if (out & (SCORED | WON)) page.save();
     draw();
     if (out & WON) say(`${v.prompt} ${v.wonWhat}. ${v.wonScore}`);

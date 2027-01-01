@@ -24,7 +24,7 @@ const char *setting_name(int row);
 const char *setting_value(const settings_t *s, int row);        /* (until the next call) */
 int setting_turn(settings_t *s, int row, int e);    /* 0: refused, one topic stays on */
 int setting_next(settings_t *s, int row);           /* one button for all its values: past the last, the first. The key: major or minor */
-int setting_asks(const settings_t *s, int row);     /* after a change the quiz needs another question */
+int setting_asks(int row);                          /* after a change, for flow_changed(): ASKS_*. KEY: a quiz keeps its key, no platform changes it in one */
 int setting_switch(int row);                        /* only on or off, or one of two */
 mkey_t settings_key(const settings_t *s);
 #define EVEN_VEL 96                                 /* how hard every note is, without TOUCH, and in the examples */

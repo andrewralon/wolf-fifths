@@ -51,6 +51,7 @@ function run(wasm: ArrayBuffer) {
     },
     view(name) {
       document.body.dataset["view"] = name;
+      $<HTMLSelectElement>("key").disabled = ["quiz", "ear", "try"].includes(name);      // a quiz keeps its key
       for (const el of document.querySelectorAll<HTMLElement>("[data-in]")) el.hidden = !el.dataset["in"]!.split(" ").includes(name);
     },
   };

@@ -52,6 +52,10 @@ void flow_init(flow_t *f, progress_t *prog);
 void flow_start(flow_t *f, int ear, uint32_t now);  /* enter the quiz, or the ear quiz: the count and history begin again */
 void flow_tick(flow_t *f, uint32_t now, int hold);  /* often, while in it; hold: do not go on to the next question */
 void flow_new(flow_t *f, uint32_t now);             /* another question */
+/* after a change of the settings: another question at once (ASKS_NEW), or only when nothing is answered yet (ASKS_NEXT), else
+ * the question stays and the change is for the next one. 1: there is another question */
+enum { ASKS_NOT, ASKS_NEW, ASKS_NEXT };
+int flow_changed(flow_t *f, int asks, uint32_t now);
 void flow_restart(flow_t *f, uint32_t now);         /* the same set from the beginning, with a new count */
 void flow_drill(flow_t *f, int e, uint32_t now);    /* turn to another topic */
 void flow_history(flow_t *f, int e, uint32_t now);  /* back (e < 0) or forward */

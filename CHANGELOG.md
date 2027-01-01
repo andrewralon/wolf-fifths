@@ -15,16 +15,15 @@ For the web app and the FM-1 alike. Saved settings and progress carry over.
 - **More tunes**: two or three for each scale, the traditional ones checked against a score.
 - **A button for every mode on the FM-1**: FX Explore, SEL Learn, ENV Circle, LFO Identify, GLO Settings and then help, SAVE
   Progress, ARP Ear, SEQ Quiz. Help was on ARP, the key on GLO, and SAVE saved, which it does by itself. The key is now a row in
-  Settings. In Explore K2 chooses chords or scales, and in Circle K4 is the parallel key.
-- **The key on the same knobs everywhere on the FM-1**: K1 the key, ALGORITHM its relative minor or major, in Explore, Learn,
-  Circle and, with QUIZ KEYS on MY KEY, the quizzes, where K1 used to choose an answer, as SELECT does. The key is at the top
-  right, as D or Dm.
+  Settings. In Explore K2 chooses chords or scales, and in Circle K3 is the parallel key.
+- **The FM-1's knobs**: K1 does what SELECT does, but in Settings. ALGORITHM turns the key to its relative minor or major. The
+  key itself is on K3, and on SELECT in Circle, and it is at the top right, as D or Dm. In Learn K2 chooses the lesson.
 - **Chord progressions**, a second page in Circle: eight for major keys and six for minor ones, in every key. Each chord lights up
   on the circle and on the keys as it plays.
 - **On the FM-1 only the buttons that do something on the page are lit**, beside the mode's own. The menu lights every mode's.
 - **PLAY stops what is playing**, and so does Hear in the web app, which says Stop meanwhile.
-- **Dim lights**, a new setting for the FM-1: how bright its dim buttons and keys are, 1 to 6.
-- In Learn on the FM-1 SELECT chooses the lesson and K3 the page. It was the other way round.
+- **Dim lights**, a new setting for the FM-1: how bright its dim buttons and keys are, 1 to 6. They start at 6, brighter than before.
+- **A quiz keeps its key**, in both versions: the key is chosen in the other modes. QUIZ KEYS, random or yours, is as it was.
 - **Touch**, a new setting: keys from soft to loud, or all the same.
 - **The piano of test builds 7 to 10 is back**, and still the first sound. The one since test build 11 is now called BANJO, the last
   in the list.

@@ -39,7 +39,7 @@ full circle and others, and in minor keys their own. Each chord lights up on the
 or a style to know it by.
 
 **The key** is the same in every mode, major or minor. Quiz questions are in random keys, or stay in yours: Settings, QUIZ
-KEYS. In a minor key the chord on the 5th note is asked for as V, major. Circle also shows the minor v.
+KEYS. A quiz keeps its key: choose yours in another mode. In a minor key the chord on the 5th note is asked for as V, major. Circle also shows the minor v.
 
 **A quiz set ends.** What you answer right isn't asked again until you leave. What you miss comes back after a few
 others. When a topic is done, it says so, and you can start over.
@@ -118,16 +118,16 @@ The rest depends on the mode. The bottom row of the screen says what matters mos
 and the other buttons that do something on the page glow. HOME, OCT and the other modes' buttons work everywhere, though
 they are dark. The key is at the top right: D is D major, Dm D minor.
 
-| Mode | Knobs | Buttons |
-| --- | --- | --- |
-| Explore | SELECT or K3 shape; K1 key, which is the root; ALGORITHM relative key; K2 chord or scale; K4 inversion | PLAY hear it |
-| Learn | SELECT lesson, K1 key, ALGORITHM relative key, K3 page | EDIT next page, PLAY hear it |
-| Circle | SELECT or K1 the key, by fifths; ALGORITHM relative key; K2 chord in the key; K4 parallel key | PLAY hear it, ENV progressions |
-| Circle, progressions | SELECT chord by chord, K1 key, ALGORITHM relative key, K2 progression, K4 parallel key | PLAY hear it, ENV the first page |
-| Quiz & Ear | SELECT choose an answer, K1 key and ALGORITHM relative key (with QUIZ KEYS on MY KEY), K2 history, K3 topic, K4 level 1-3 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
-| Identify | | Hold notes, or send them over MIDI; PLAY hear them, REC clear |
-| Progress | | Hold REC two seconds to start over |
-| Settings | SELECT row, K1 change | EDIT change; on KEY, major or minor |
+| Mode | SELECT, and K1 too but in Settings | Other knobs | Buttons |
+| --- | --- | --- | --- |
+| Explore | Shape | ALGORITHM relative key; K2 chord or scale; K3 key, which is the root; K4 inversion | PLAY hear it |
+| Learn | Page | ALGORITHM relative key; K2 lesson; K3 key | EDIT next page, PLAY hear it |
+| Circle | Key, by fifths | ALGORITHM relative key; K2 chord in the key; K3 parallel key | PLAY hear it, ENV progressions |
+| Circle, progressions | Chord by chord | ALGORITHM relative key; K2 progression; K3 key | PLAY hear it, ENV the first page |
+| Quiz & Ear | Choose an answer | K2 history; K3 topic; K4 level 1-3 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
+| Identify | | | Hold notes, or send them over MIDI; PLAY hear them, REC clear |
+| Progress | | | Hold REC two seconds to start over |
+| Settings | Row | K1 change | EDIT change; on KEY, major or minor |
 
 ### Install
 

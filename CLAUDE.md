@@ -81,7 +81,8 @@ Before you write a text or a rule in `platforms/`, ask whether the other platfor
 - On the FM-1 every mode has its own button (`MODE_BTN`), which does the same everywhere. Only in a question are FX, SEL, ENV and
   LFO the answers. Settings (GLO) and help (GLO again) lie over a mode and never end a quiz. Menus and documentation follow the
   order of `MODES` and of the panel.
-- `lights()` lights only the buttons that do something on the page, and the mode's own, bright. SELECT is a mode's main knob, K1 the key, ALGORITHM the relative key.
+- `lights()` lights only the buttons that do something on the page, and the mode's own, bright. SELECT is a mode's main knob and K1
+  the same, but in Settings. ALGORITHM is the relative key everywhere but in a quiz, which keeps its key, on every platform.
 - ENV in Circle turns to its second page, the progressions (`progression()` in `study.c`). LFO always opens Identify
   on its first page.
 - In README.md and on the front page the web app comes first, and both versions are covered.

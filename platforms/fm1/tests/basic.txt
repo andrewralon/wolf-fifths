@@ -9,9 +9,9 @@ tap EDIT
 wait 50
 expect over 0
 shot explore-major.png
-# K1 turns the root, which is the key (C, C#, Db, D), K3 the chord, K4 the inversion
-turn K1 3
-turn K3 7
+# K3 turns the root, which is the key (C, C#, Db, D), K1 and SELECT the chord, K4 the inversion
+turn K3 3
+turn K1 7
 turn K4 1
 wait 50
 expect root 2
@@ -28,11 +28,11 @@ expect peak_db_min -30
 expect peak_db_max -1
 turn K2 1
 wait 50
-turn K3 3
+turn SELECT 3
 wait 1500
 shot explore-scale.png
-turn K1 -2
-turn K3 10
+turn K3 -2
+turn SELECT 10
 wait 1500
 shot explore-dim8.png
 # the circle: past C# it closes

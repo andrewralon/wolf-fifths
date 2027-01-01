@@ -23,7 +23,7 @@ expect in_key 1
 tap HOME
 wait 50
 expect over 0
-# the circle: ALGORITHM the relative key, K4 the parallel one
+# the circle: ALGORITHM the relative key, K3 the parallel one, K4 nothing
 go CIRCLE
 turn ALGO 1
 wait 50
@@ -31,12 +31,12 @@ expect root 4
 expect minor 1
 expect fifths 1
 shot circle-minor.png
-turn K4 1
+turn K3 1
 wait 50
 expect root 4
 expect minor 0
 expect fifths 4
-turn K4 1
+turn K3 1
 turn K1 1
 wait 50
 expect fifths 2
@@ -48,49 +48,58 @@ tap PLAY
 wait 300
 expect voices >0
 # to major: seven chords, not nine
+turn K4 1
 turn ALGO 1
 wait 50
 expect minor 0
 expect deg 0
 expect root 2
-turn K4 1
+turn K3 1
 wait 50
 expect minor 1
 expect fifths -1
-# a quiz in it
+# a quiz in it, which keeps its key: no knob changes it, nor does KEY in the settings over it
 go QUIZ
 wait 50
 shot quiz-in-key.png
 expect in_key 1
-answer right
-wait 50
-# another key, from the quiz: another question, and the count goes on
 mark
+turn K1 1
+turn ALGO 1
+wait 50
+expect same 1
+expect minor 1
+expect fifths -1
 tap GLO
 turn SELECT -1
 turn K1 1
+tap EDIT
 wait 50
-tap HOME
-wait 50
-expect over 0
-expect same 0
-expect done 1
-expect live 1
-# and with the knobs: K1 the next key, ALGORITHM its relative and back
-mark
+expect minor 1
+expect fifths -1
+expect glow HOME
+expect foot_w <237
+shot key-locked.png
+# QUIZ KEYS: with nothing answered another question at once; then the question stays, and the next one follows it
+turn SELECT 1
 turn K1 1
 wait 50
+expect in_key 0
+expect glow EDIT+HOME
+tap HOME
+wait 50
 expect same 0
+answer wrong
+wait 50
+mark
+tap GLO
+turn K1 1
+tap HOME
+wait 50
+expect in_key 1
+expect same 1
 expect done 1
-expect minor 1
-turn ALGO 1
-wait 50
-expect minor 0
-shot quiz-key-knob.png
-turn ALGO 1
-wait 50
-expect minor 1
-# the same in EXPLORE and LEARN
+# EXPLORE and LEARN
 go EXPLORE
 turn ALGO 1
 wait 50
@@ -104,6 +113,7 @@ shot learn-key.png
 turn ALGO 1
 wait 50
 expect minor 0
+turn K4 1
 turn ALGO 1
 wait 15000
 expect dirty 0

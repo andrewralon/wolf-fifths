@@ -40,15 +40,15 @@ export class Sound {
   on(note: number, velocity: number) { this.node?.port.postMessage({ type: "on", note, velocity }); }
   off(note: number) { this.node?.port.postMessage({ type: "off", note }); }
   stop() { this.play([]); }
-  /** An example is playing. */
+  /** An example is playing, and Hear stops it. */
   get busy() { return this.timer !== undefined; }
 
-  /** Notes with their times, instead of any that are still playing. */
-  play(notes: Notes) {
+  /** Notes with their times, instead of any that are still playing. stops: Hear can stop them. */
+  play(notes: Notes, stops = true) {
     if (!this.node) return;
     this.node.port.postMessage({ type: "play", notes: notes.map(([note, at, length]) => ({ note, at, length })) });
     clearTimeout(this.timer);
-    this.timer = notes.length ? setTimeout(() => { this.timer = undefined; this.onbusy(false); }, Math.max(...notes.map(([, at, length]) => at + length))) : undefined;
+    this.timer = notes.length && stops ? setTimeout(() => { this.timer = undefined; this.onbusy(false); }, Math.max(...notes.map(([, at, length]) => at + length))) : undefined;
     this.onbusy(this.busy);
   }
 

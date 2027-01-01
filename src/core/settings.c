@@ -13,7 +13,7 @@ void settings_defaults(settings_t *s)
     s->minor = s->in_key = 0;
     s->since = 1;
     s->learned = 0;
-    s->lights = 3;
+    s->lights = LIGHTS_N;
     s->spare[0] = s->spare[1] = s->spare[2] = 0;
 }
 int settings_load(settings_t *s, const void *saved, int bytes)
@@ -84,7 +84,11 @@ int setting_next(settings_t *s, int row)
     }
     return setting_turn(s, row, row == SR_LEVEL && s->level == 3 ? -2 : row == SR_LIGHTS && s->lights == LIGHTS_N ? 1 - LIGHTS_N : 1);
 }
-int setting_asks(const settings_t *s, int row) { return row == SR_KEY ? s->in_key : row != SR_SOUND && row != SR_TOUCH && row != SR_LIGHTS; }
+int setting_asks(int row) 
+{
+    return row == SR_KEYS ? ASKS_NEXT : row == SR_KEY || row == SR_SOUND || row == SR_TOUCH || row == SR_LIGHTS 
+           ? ASKS_NOT : ASKS_NEW;
+}
 int setting_switch(int row) { return row != SR_LEVEL && row != SR_SOUND && row != SR_LIGHTS && row != SR_KEY; }
 mkey_t settings_key(const settings_t *s) { mkey_t k; k.tonic = s->tonic; k.minor = s->minor; return k; }
 int settings_vel(const settings_t *s, int vel) { return s->touch ? vel : EVEN_VEL; }

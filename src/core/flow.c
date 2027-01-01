@@ -119,6 +119,14 @@ void flow_new(flow_t *f, uint32_t now)
     f->next_at = 0;
     f->out |= FLOW_DRAW | FLOW_STOP | (f->live ? FLOW_ASK : 0) | (f->live && f->ear ? FLOW_HEAR : 0) | (f->won ? FLOW_WON : 0);
 }
+int flow_changed(flow_t *f, int asks, uint32_t now)
+{
+    int begun = f->hist_n > 1 || f->state != QS_ASK || f->missed || f->a.got || f->a.at || f->won;
+    if (!f->hist_n || f->lesson >= 0 || !(asks & ASKS_NEW || (asks & ASKS_NEXT && !begun)))
+        return 0;
+    flow_new(f, now);
+    return 1;
+}
 void flow_restart(flow_t *f, uint32_t now)
 {
     uint32_t i;
