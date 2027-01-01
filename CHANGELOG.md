@@ -2,7 +2,7 @@
 
 Each version is tagged, and its commit is the source it was built from.
 
-## 1.1.0
+## 1.1.0 (`v1.1.0`)
 
 For the web app and the FM-1 alike. Saved settings and progress carry over.
 
