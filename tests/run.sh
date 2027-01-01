@@ -12,4 +12,4 @@ cc -std=gnu99 -O2 -Wall -Wextra -Wno-unused-function -Ibase/include -o /tmp/wolf
 /tmp/wolf-fifths/ts > /tmp/wolf-fifths/synth.log || { cat /tmp/wolf-fifths/synth.log; exit 1; }
 tail -1 /tmp/wolf-fifths/synth.log
 base/tools/build.py platforms/fm1 --host >/dev/null 2>&1
-for t in basic play back sounds learn key win old steps circle; do platforms/fm1/build/host/wolf-fifths_host platforms/fm1/tests/$t.txt /tmp/wolf-fifths > /tmp/wolf-fifths/$t.log || { grep FAIL /tmp/wolf-fifths/$t.log; exit 1; }; tail -1 /tmp/wolf-fifths/$t.log; done
+for t in basic play back sounds learn key win old steps circle lights; do platforms/fm1/build/host/wolf-fifths_host platforms/fm1/tests/$t.txt /tmp/wolf-fifths > /tmp/wolf-fifths/$t.log || { grep FAIL /tmp/wolf-fifths/$t.log; exit 1; }; tail -1 /tmp/wolf-fifths/$t.log; done

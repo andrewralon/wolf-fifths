@@ -506,13 +506,13 @@ static void drill_step(int32_t e)
 #define HELP_ALL M_N                                /* the page of the controls that never change */
 typedef struct { const char *control, *does, *foot; } help_t;
 static const help_t HELP[M_N + 1][HELP_ROWS] = {
-    {{"K1", "ROOT = THE KEY", 0}, {"K2", "CHORD OR SCALE", "K2 SCALES"}, {"K3 SELECT", "SHAPE", "K3 SHAPE"}, {"K4", "INVERSION", 0},
+    {{"SELECT K3", "SHAPE", "SELECT SHAPE"}, {"K1", "ROOT = THE KEY", 0}, {"K2", "CHORD OR SCALE", "K2 SCALES"}, {"K4", "INVERSION", 0},
      {"PLAY", "HEAR IT", "PLAY HEAR"}},
-    {{"K1", "KEY", 0}, {"K3", "LESSON", "K3 LESSON"}, {"SELECT", "PAGE", 0}, {"EDIT", "NEXT PAGE", "EDIT NEXT"},
+    {{"SELECT", "LESSON", "SELECT LESSON"}, {"K1", "KEY", 0}, {"K3", "PAGE", 0}, {"EDIT", "NEXT PAGE", "EDIT NEXT"},
      {"PLAY", "HEAR IT", "PLAY HEAR"}},
-    {{"K1", "KEY, BY FIFTHS", "K1 KEY"}, {"K2", "CHORD", "K2 CHORD"}, {"SELECT", "KEY, NEXT CHORD", 0}, {"K3", "RELATIVE KEY", 0},
-     {"K4", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT", "PLAY HEAR"}, {"ENV", "PROGRESSIONS", "ENV MORE"}},
-    {{"K1 SELECT", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-3", 0},
+    {{"SELECT", "KEY, NEXT CHORD", "SELECT KEY"}, {"K1", "KEY, BY FIFTHS", 0}, {"K2", "CHORD", "K2 CHORD"}, {"K3", "RELATIVE KEY", 0},
+     {"K4", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT", 0}, {"ENV", "PROGRESSIONS", "ENV MORE"}},
+    {{"SELECT K1", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-3", 0},
      {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT AGAIN", 0}, {"REC", "SHOW ANSWER", 0}},
     {{0}},                                          /* EAR: on the page of QUIZ */
     {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM", "PLAY HEAR"}, {"REC LFO", "CLEAR", "REC CLEAR"}},
@@ -620,9 +620,9 @@ static void turned(uint32_t enc, int32_t e)
     case M_LEARN:
         if (enc == EN_K1)
             key_set(key_up(key(), e));
-        else if (enc == EN_K3)
-            lesson_go(ui.lesson + e, ui.page);
         else if (main_knob)
+            lesson_go(ui.lesson + e, ui.page);
+        else if (enc == EN_K3)
             lesson_go(ui.lesson, ui.page + e);
         break;
     case M_CIRCLE:
@@ -967,10 +967,12 @@ keys:
             kc[k] = RGBX(C_HELD);
     }
 }
+static uint32_t glow, bright;                       /* the buttons' lights (the simulator's scripts look) */
 static void lights(void)
 {
-    /* the ones that always work glow; bright: where you are, and what a question or the screen offers */
-    uint32_t k, on = 0, dim = 0, btn = 0, use = 1u << B_ENTER | 1u << B_MENU | 1u << B_OCTDN | 1u << B_OCTUP;
+    /* the ones that do something on this page glow; bright: where you are, and a question's answers. HOME, OCT and the
+     * other modes' buttons work everywhere, unlit: the menu shows them */
+    uint32_t k, on = 0, dim = 0, btn = 0, use = 0;
     int asking = is_quiz() && !ui.over, scale = ui.over == O_SET || (ui.mode == M_EXPLORE && ui.scale_on) || (ui.mode == M_LEARN && !ui.trying);
     for (k = 0; k < NKEYS; k++) {
         if (!kc[k])
@@ -980,8 +982,6 @@ static void lights(void)
         else
             on |= 1u << k;
     }
-    for (k = 0; k < M_N; k++)
-        use |= asking && k != M_SETTINGS && (1u << MODE_BTN[k] & (1u << B_FX | 1u << B_SEL | 1u << B_ENV | 1u << B_LFO)) ? 0 : 1u << MODE_BTN[k];
     if (ui.over == O_MENU)
         btn = 1u << B_MENU;
     else if (ui.over)
@@ -989,14 +989,24 @@ static void lights(void)
     else if (!asking || ui.mode != M_LEARN)         /* (in a lesson's questions SEL is an answer) */
         btn = 1u << MODE_BTN[ui.mode];
     if (asking) {
-        use |= 1u << B_PLAY | (flow_can_reveal(&qz) ? 1u << B_REC : 0);
+        use = (qz.live ? 1u << B_PLAY : 0) | (flow_can_reveal(&qz) ? 1u << B_REC : 0);
+        use |= qz.won || flow_choosing(&qz) || (qz.live && qz.state != QS_ASK) ? 1u << B_ENTER : 0;
         for (k = 0; k < 4u && qz.live && qz.q.answer == A_CHOICE; k++)   /* to choose from; then the right one */
             if (qz.state == QS_ASK || k == qz.q.right)
                 btn |= 1u << ANS_BTN[k];
-    } else if (!ui.over) {
-        use |= ui.mode == M_PROGRESS ? 0 : 1u << B_PLAY;
-        use |= ui.mode == M_IDENT || ui.mode == M_PROGRESS ? 1u << B_REC : 0;
+    } else if (ui.over) {
+        use = 1u << B_MENU | (ui.over == O_HELP ? 0 : 1u << B_ENTER);
+        for (k = 0; k < M_N && ui.over == O_MENU; k++)
+            use |= 1u << MODE_BTN[k];
+    } else if (ui.mode == M_PROGRESS) {
+        use = 1u << B_REC;
+    } else if (ui.mode == M_IDENT) {
+        use = ui.id_n ? 1u << B_PLAY | 1u << B_REC : 0;
+    } else {
+        use = 1u << B_PLAY | (ui.mode == M_LEARN ? 1u << B_ENTER : 0);
     }
+    bright = btn;
+    glow = use & ~btn;
     plat_lights(btn | ui.btn, on, use, dim, 1);
 }
 
@@ -1398,12 +1408,12 @@ static void foot_text(char t[64])
               : qz.q.answer == A_CHOICE ? qz.lesson >= 0 ? "EDIT ENTER" : "EDIT ENTER  K4 LEVEL"
               : qz.lesson >= 0 ? "PLAY HEAR" : "PLAY HEAR  K4 LEVEL";
     else if (ui.mode == M_CIRCLE && ui.pg_on)
-        say = "PLAY HEAR  K2 OTHERS  SELECT STEP";
+        say = "SELECT STEP  K2 OTHERS  PLAY HEAR";
     if (say) {
         text_cat(t, say);
         return;
     }
-    for (i = HELP_ROWS; i--;)                       /* the buttons, then the knobs */
+    for (i = 0; i < HELP_ROWS; i++)                 /* as the help: the knobs, SELECT first, then the buttons */
         if (HELP[ui.mode][i].control && HELP[ui.mode][i].foot) {
             text_cat(t, t[0] ? "  " : "");
             text_cat(t, HELP[ui.mode][i].foot);
@@ -1616,6 +1626,23 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     (void)b; (void)c; (void)d;
     if (!strcmp(cmd, "mark")) {
         host_mark = qz.q;
+        return 1;
+    }
+    if (!strcmp(cmd, "expect")) {                   /* the buttons lit: expect glow EDIT+PLAY, expect bright SEL; or NONE */
+        static const char *const NAME[] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+"};
+        uint32_t got = !strcmp(a, "glow") ? glow : bright;
+        char t[80] = "";
+        if (strcmp(a, "glow") && strcmp(a, "bright"))
+            return 0;
+        for (i = 0; i < NB; i++)
+            if (got >> i & 1u) {
+                text_cat(t, t[0] ? "+" : "");
+                text_cat(t, NAME[i]);
+            }
+        ok = !strcmp(t[0] ? t : "NONE", b);
+        printf("%s %s %s%s%s\n", ok ? "  ok" : "FAIL", a, t[0] ? t : "NONE", ok ? "" : ", not ", ok ? "" : b);
+        if (!ok)
+            exit(1);
         return 1;
     }
     if (!strcmp(cmd, "go")) {                       /* to a mode by the menu, as a player would: go LEARN */

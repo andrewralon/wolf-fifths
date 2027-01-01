@@ -1,0 +1,75 @@
+# The buttons' lights: the mode's own is bright, and only those that do something on the page glow
+wait 1500
+go EXPLORE
+wait 50
+expect bright FX
+expect glow PLAY
+go LEARN
+wait 50
+expect bright SEL
+expect glow EDIT+PLAY
+go CIRCLE
+wait 50
+expect bright ENV
+expect glow PLAY
+tap ENV
+wait 50
+expect bright ENV
+expect glow PLAY
+go IDENTIFY
+wait 50
+expect bright LFO
+expect glow NONE
+key 7 down
+wait 100
+expect glow PLAY+REC
+key 7 up
+wait 100
+tap REC
+wait 50
+expect glow NONE
+go PROGRESS
+wait 50
+expect bright SAVE
+expect glow REC
+# the settings, the help, the menu with every mode's button
+tap GLO
+wait 50
+expect bright GLO
+expect glow EDIT+HOME
+tap GLO
+wait 50
+expect bright GLO
+expect glow HOME
+tap HOME
+wait 50
+tap HOME
+wait 50
+expect bright HOME
+expect glow FX+SEL+ENV+LFO+EDIT+GLO+SAVE+ARP+SEQ
+tap ARP
+wait 50
+# four choices, then the right one and on
+expect bright FX+SEL+ENV+LFO+ARP
+expect glow EDIT+PLAY
+# played on the keys: REC after a wrong note, EDIT when it is over
+go QUIZ
+run_to_play
+turn K1 1
+wait 50
+expect bright SEQ
+expect glow PLAY
+answer wrong
+wait 50
+expect glow PLAY+REC
+tap REC
+wait 50
+expect glow EDIT+PLAY
+# a set done: nothing to hear
+turn K3 4
+wait 50
+win
+wait 300
+expect won 2
+expect bright SEQ
+expect glow EDIT

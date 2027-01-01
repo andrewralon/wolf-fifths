@@ -18,6 +18,8 @@ For the web app and the FM-1 alike. Saved settings and progress carry over.
   Settings. In Explore K2 chooses chords or scales, and in Circle K3 is the relative key and K4 the parallel one.
 - **Chord progressions**, a second page in Circle: eight for major keys and six for minor ones, in every key. Each chord lights up
   on the circle and on the keys as it plays.
+- **On the FM-1 only the buttons that do something on the page are lit**, beside the mode's own. The menu lights every mode's.
+- In Learn on the FM-1 SELECT chooses the lesson and K3 the page. It was the other way round.
 - **Touch**, a new setting: keys from soft to loud, or all the same.
 - **The piano of test builds 7 to 10 is back**, and still the first sound. The one since test build 11 is now called BANJO, the last
   in the list.
