@@ -23,7 +23,7 @@ export interface Info {                                           // core.c app_
   fanfare: { play: Notes };
 }
 export interface Settings {                                       // core.c settings_view
-  rows: { name: string; value: string; isSwitch: Flag; onPage: Flag; forMidi: Flag }[];
+  rows: { name: string; value: string; isSwitch: Flag; onPage: Flag; forMidi: Flag; fm1Only: Flag }[];
   level: number; sound: number; inKey: Flag; learned: number;     // learned: lessons as bits
   key: string; signature: number; minor: Flag; about: string; relative: string; parallel: string;
 }

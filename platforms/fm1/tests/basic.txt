@@ -157,7 +157,7 @@ turn SELECT 1
 turn K1 1
 wait 50
 expect sound 0
-turn SELECT 3
+turn SELECT 4
 turn K1 1
 wait 50
 expect in_key 1
@@ -170,7 +170,7 @@ wait 50
 expect topics 126
 shot settings.png
 # the keys soft to loud, or all the same
-turn SELECT -3
+turn SELECT -4
 expect touch 1
 tap EDIT
 wait 50
@@ -190,7 +190,7 @@ expect best 1
 expect seen >2
 # all the topics cannot be turned off
 go SETTINGS
-turn SELECT 6
+turn SELECT 7
 turn K1 1
 turn SELECT 1
 turn K1 1

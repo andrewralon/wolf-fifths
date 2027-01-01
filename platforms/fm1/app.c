@@ -507,15 +507,15 @@ static void drill_step(int32_t e)
 typedef struct { const char *control, *does, *foot; } help_t;
 static const help_t HELP[M_N + 1][HELP_ROWS] = {
     {{"SELECT K3", "SHAPE", "SELECT SHAPE"}, {"K1", "ROOT = THE KEY", 0}, {"K2", "CHORD OR SCALE", "K2 SCALES"}, {"K4", "INVERSION", 0},
-     {"PLAY", "HEAR IT", "PLAY HEAR"}},
+     {"PLAY", "HEAR IT, STOP", "PLAY HEAR"}},
     {{"SELECT", "LESSON", "SELECT LESSON"}, {"K1", "KEY", 0}, {"K3", "PAGE", 0}, {"EDIT", "NEXT PAGE", "EDIT NEXT"},
-     {"PLAY", "HEAR IT", "PLAY HEAR"}},
+     {"PLAY", "HEAR IT, STOP", "PLAY HEAR"}},
     {{"SELECT", "KEY, NEXT CHORD", "SELECT KEY"}, {"K1", "KEY, BY FIFTHS", 0}, {"K2", "CHORD", "K2 CHORD"}, {"K3", "RELATIVE KEY", 0},
-     {"K4", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT", 0}, {"ENV", "PROGRESSIONS", "ENV MORE"}},
+     {"K4", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"ENV", "PROGRESSIONS", "ENV MORE"}},
     {{"SELECT K1", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-3", 0},
-     {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT AGAIN", 0}, {"REC", "SHOW ANSWER", 0}},
+     {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"REC", "SHOW ANSWER", 0}},
     {{0}},                                          /* EAR: on the page of QUIZ */
-    {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM", "PLAY HEAR"}, {"REC LFO", "CLEAR", "REC CLEAR"}},
+    {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM, STOP", "PLAY HEAR"}, {"REC LFO", "CLEAR", "REC CLEAR"}},
     {{"HOLD REC", "START OVER", "HOLD REC TO START OVER"}},
     {{"SELECT", "ROW", "SELECT ROW"}, {"K1", "CHANGE", "K1 CHANGE"}, {"EDIT", "CHANGE. KEY: MINOR", 0}, {"GLO", "HELP", 0}, {"HOME", "BACK", 0}},
     {{"PRESETS", "SOUND", 0}, {"FX SEL", "EXPLORE, LEARN", 0}, {"ENV LFO", "CIRCLE, IDENTIFY", 0}, {"EDIT", "ENTER", 0},
@@ -723,6 +723,12 @@ static void pressed(uint32_t b)
         over_close();
         return;
     }
+    if (b == B_PLAY && pl.n) {                      /* PLAY/STOP: what plays ends, and a progression is back at its beginning */
+        if (pl.walk)
+            pg_go(ui.pg, 0);
+        pl_stop();
+        return;
+    }
     if (is_quiz()) {
         if (pick < 4u) {
             flow_pick(&qz, (int)pick, plat_ms());
@@ -905,7 +911,7 @@ static void key_colours(void)
     if (ui.over == O_MENU || ui.over == O_HELP) {
         ;
     } else if (ui.over == O_SET) {                  /* the key's own notes, while it is being chosen */
-        if (ui.row != SR_KEY)
+        if (ui.row != SR_KEY && ui.row != SR_LIGHTS)     /* (to see how dim the keys are, too) */
             goto keys;
         root = note_pc(key().tonic);
         mask = shape_mask(&SCALES[key().minor], key().tonic);
@@ -967,6 +973,7 @@ keys:
             kc[k] = RGBX(C_HELD);
     }
 }
+static const uint16_t DIM_NS[LIGHTS_N] = {500, 1000, 1600, 2400, 3200, 4000};     /* all the FM-1 can, 500 .. 4,000 */
 static uint32_t glow, bright;                       /* the buttons' lights (the simulator's scripts look) */
 static void lights(void)
 {
@@ -989,7 +996,7 @@ static void lights(void)
     else if (!asking || ui.mode != M_LEARN)         /* (in a lesson's questions SEL is an answer) */
         btn = 1u << MODE_BTN[ui.mode];
     if (asking) {
-        use = (qz.live ? 1u << B_PLAY : 0) | (flow_can_reveal(&qz) ? 1u << B_REC : 0);
+        use = (qz.live || pl.n ? 1u << B_PLAY : 0) | (flow_can_reveal(&qz) ? 1u << B_REC : 0);
         use |= qz.won || flow_choosing(&qz) || (qz.live && qz.state != QS_ASK) ? 1u << B_ENTER : 0;
         for (k = 0; k < 4u && qz.live && qz.q.answer == A_CHOICE; k++)   /* to choose from; then the right one */
             if (qz.state == QS_ASK || k == qz.q.right)
@@ -1005,6 +1012,7 @@ static void lights(void)
     } else {
         use = 1u << B_PLAY | (ui.mode == M_LEARN ? 1u << B_ENTER : 0);
     }
+    plat_dim_ns(DIM_NS[set.lights - 1u]);
     bright = btn;
     glow = use & ~btn;
     plat_lights(btn | ui.btn, on, use, dim, 1);
@@ -1605,6 +1613,7 @@ int app_expect(const char *what, int *got)
         }
     }
     else if (!strcmp(what, "touch")) *got = set.touch;
+    else if (!strcmp(what, "lights")) *got = set.lights;
     else if (!strcmp(what, "start")) *got = flow_start_key(&qz);
     else if (!strcmp(what, "lit")) { uint32_t k; for (*got = 0, k = 0; k < NKEYS; k++) *got += kc[k] != 0; }
     else if (!strcmp(what, "step")) *got = ui.step;

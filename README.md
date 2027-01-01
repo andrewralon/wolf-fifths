@@ -28,7 +28,7 @@ lessons, questions and sounds, made from the same source.
 | Ear | Name the interval, chord or scale you hear |
 | Identify | Play some notes, and it names them |
 | Progress | Accuracy by topic, streak, what to review |
-| Settings | Level, sound, touch, key, quiz keys, topics |
+| Settings | Level, sound, touch, dim lights (FM-1), key, quiz keys, topics |
 
 **Steps.** W is a whole step, two keys up, and H a half step, the very next key. W W H W W W H is major from any note, and the
 same steps begun in another place make Dorian, Mixolydian and the other modes. Learn shows the steps of each scale. The quiz
@@ -47,6 +47,8 @@ others. When a topic is done, it says so, and you can start over.
 **Touch.** Keys sound soft to loud, by how hard you play them, or all the same: Settings, TOUCH. In the web app this is for a
 MIDI keyboard.
 
+**Dim lights.** How bright the FM-1's dim buttons and keys are, 1 to 6: Settings, DIM LIGHTS. The bright ones don't change.
+
 Settings and progress save themselves.
 
 Scales are played upwards and home to the octave. MELODIC MINOR is its rising form, and BLUES is the minor blues scale.
@@ -63,7 +65,7 @@ so that you can play it upwards: an octave on a phone, two on a wider screen.
 | --- | --- | --- |
 | Play notes | The piano | A to ' for the white keys, from the left, and W to [ for the black ones |
 | Answer a question with four choices | Tap one | 1 to 4 |
-| Hear it | Hear | Space |
+| Hear it; while it plays, stop it | Hear, Stop | Space |
 | Go on, show the answer, turn a chord over | The coloured button | Enter |
 | The one before or after: chord, page, question, key by fifths, progression | ‹ and › | Left and right |
 
@@ -109,6 +111,7 @@ These are the same everywhere, too:
 | PRESETS | Sound: piano, electric piano, vibraphone, pluck, organ, strings, music box, flute, clarinet, brass, pad, banjo |
 | MASTER | Volume |
 | EDIT | Enter: open, answer, next |
+| PLAY | Hear it; while it plays, stop it |
 | OCT-, OCT+ | Move the keys |
 
 The rest depends on the mode. The bottom row of the screen says what matters most. The mode's own button is bright,

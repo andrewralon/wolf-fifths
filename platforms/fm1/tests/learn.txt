@@ -31,6 +31,13 @@ tap PLAY
 wait 2500
 expect voices >0
 shot learn-tune.png
+# PLAY again stops it, and once more plays it
+tap PLAY
+wait 1500
+expect voices 0
+tap PLAY
+wait 300
+expect voices >0
 # K1 changes the key, SELECT the lesson, K3 the page
 turn K1 9
 turn SELECT 3

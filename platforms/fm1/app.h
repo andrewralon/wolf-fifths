@@ -10,6 +10,7 @@
 #define APP_SPLASH                       /* the logo, instead of the name alone */
 #define APP_OVERLOAD                     /* let a note go rather than stutter */
 #define APP_BLOCK 256u
+#define APP_DIM_LEVELS                   /* the dim lights, as bright as the setting says */
 #define APP_TOUCH                        /* velocity from the keys */
 
 /* the store: a pair of 4 KiB sectors each. The panel calibration stays where fm1-base's firmwares keep it */

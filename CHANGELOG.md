@@ -19,6 +19,8 @@ For the web app and the FM-1 alike. Saved settings and progress carry over.
 - **Chord progressions**, a second page in Circle: eight for major keys and six for minor ones, in every key. Each chord lights up
   on the circle and on the keys as it plays.
 - **On the FM-1 only the buttons that do something on the page are lit**, beside the mode's own. The menu lights every mode's.
+- **PLAY stops what is playing**, and so does Hear in the web app, which says Stop meanwhile.
+- **Dim lights**, a new setting for the FM-1: how bright its dim buttons and keys are, 1 to 6.
 - In Learn on the FM-1 SELECT chooses the lesson and K3 the page. It was the other way round.
 - **Touch**, a new setting: keys from soft to loud, or all the same.
 - **The piano of test builds 7 to 10 is back**, and still the first sound. The one since test build 11 is now called BANJO, the last

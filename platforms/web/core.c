@@ -241,6 +241,7 @@ const char *EXPORT(settings_view)(void)
         field("isSwitch", setting_switch(i));
         field("onPage", i == SR_KEY);               /* the page always shows it, above */
         field("forMidi", i == SR_TOUCH);            /* only a MIDI keyboard says how hard a key is hit */
+        field("fm1Only", i == SR_LIGHTS);           /* a screen has no lights */
         put("}");
     }
     put("]");

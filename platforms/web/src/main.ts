@@ -227,7 +227,9 @@ function run(wasm: ArrayBuffer) {
     e.stopPropagation();
     tabs[to]?.focus();
   });
-  $("hear").addEventListener("click", () => panel?.hear());
+  const hear = () => { if (sound.busy) { sound.stop(); panel?.stopped?.(); } else panel?.hear(); };
+  sound.onbusy = (busy) => text($("hear"), busy ? "Stop" : "Hear");
+  $("hear").addEventListener("click", hear);
   $("main").addEventListener("click", () => panel?.main?.());
   $("back").addEventListener("click", () => panel?.step(-1));
   $("forward").addEventListener("click", () => panel?.step(1));
@@ -252,7 +254,7 @@ function run(wasm: ArrayBuffer) {
     else if (e.key === "Enter" && !button && !$("main").hidden) { e.preventDefault(); panel.main?.(); }
     else if (e.key === "ArrowLeft") panel.step(-1);
     else if (e.key === "ArrowRight") panel.step(1);
-    else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); panel.hear(); }
+    else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); hear(); }
     else if (note >= 0) { e.preventDefault(); press(e.code, note); }
   });
   window.addEventListener("keyup", (e) => release(e.code));

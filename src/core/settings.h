@@ -11,10 +11,13 @@ typedef struct {                                    /* saved. New fields go at t
     int8_t tonic;                                   /* the key: everywhere but in a quiz on random keys */
     uint8_t minor, in_key, since;                   /* since: 0 up to 1.0.0, which had no SCALE STEPS; 1 */
     uint32_t learned;                               /* bit: a lesson finished */
+    uint8_t lights, spare[3];                       /* how bright the dim lights are, 1 .. LIGHTS_N; new in 1.1.0 */
 } settings_t;
 #define SETTINGS_OLD 8                              /* bytes, up to build 10 */
+#define SETTINGS_1_0 16                             /* and up to 1.0.0 */
+#define LIGHTS_N 6
 
-enum { SR_LEVEL, SR_SOUND, SR_TOUCH, SR_KEY, SR_KEYS, SR_TOPICS, SETTING_N = SR_TOPICS + T_N };     /* the rows */
+enum { SR_LEVEL, SR_SOUND, SR_TOUCH, SR_LIGHTS, SR_KEY, SR_KEYS, SR_TOPICS, SETTING_N = SR_TOPICS + T_N };     /* the rows */
 void settings_defaults(settings_t *s);
 int settings_load(settings_t *s, const void *saved, int bytes);     /* of this build or an older one; 0: defaults */
 const char *setting_name(int row);

@@ -54,6 +54,16 @@ turn K2 1
 wait 50
 expect prog 0
 turn K2 -1
+# PLAY while it plays: it stops, back at its beginning
+tap PLAY
+wait 1000
+expect step 1
+tap PLAY
+wait 50
+expect step 0
+wait 2000
+expect step 0
+expect voices 0
 # minor keys have their own; a key that changes while it plays stops it
 tap PLAY
 wait 1000
@@ -100,7 +110,7 @@ turn K2 2
 wait 50
 expect prog 7
 go SETTINGS
-turn SELECT 3
+turn SELECT 4
 tap EDIT
 tap HOME
 wait 50

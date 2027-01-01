@@ -6,6 +6,9 @@ import type { Notes } from "./core.js";
 export class Sound {
   /** Told of each note of an example as it starts and ends, and with -1 when it is cut short. */
   onplay: (note: number, on: boolean) => void = () => {};
+  /** Told when an example begins or has ended. */
+  onbusy: (busy: boolean) => void = () => {};
+  private timer?: ReturnType<typeof setTimeout>;
   private context?: AudioContext;
   private node?: AudioWorkletNode;
   private sound = 0;
@@ -36,10 +39,18 @@ export class Sound {
   choose(sound: number) { this.sound = sound; this.node?.port.postMessage({ type: "sound", sound }); }
   on(note: number, velocity: number) { this.node?.port.postMessage({ type: "on", note, velocity }); }
   off(note: number) { this.node?.port.postMessage({ type: "off", note }); }
-  stop() { this.node?.port.postMessage({ type: "play", notes: [] }); }
+  stop() { this.play([]); }
+  /** An example is playing. */
+  get busy() { return this.timer !== undefined; }
 
   /** Notes with their times, instead of any that are still playing. */
-  play(notes: Notes) { this.node?.port.postMessage({ type: "play", notes: notes.map(([note, at, length]) => ({ note, at, length })) }); }
+  play(notes: Notes) {
+    if (!this.node) return;
+    this.node.port.postMessage({ type: "play", notes: notes.map(([note, at, length]) => ({ note, at, length })) });
+    clearTimeout(this.timer);
+    this.timer = notes.length ? setTimeout(() => { this.timer = undefined; this.onbusy(false); }, Math.max(...notes.map(([, at, length]) => at + length))) : undefined;
+    this.onbusy(this.busy);
+  }
 
   /** 0 to 1, as the ear hears it. */
   volume(v: number) { this.level = v; this.node?.port.postMessage({ type: "volume", gain: v * v }); }

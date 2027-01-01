@@ -36,8 +36,9 @@ export interface Panel {
   /** The player pressed, or let go; from a MIDI keyboard or not. */
   press?(note: number, midi: boolean): void;
   release?(note: number, midi: boolean): void;
-  /** The Hear button, or Space. */
+  /** The Hear button, or Space; while an example plays they stop it, and then it is stopped(). */
   hear(): void;
+  stopped?(): void;
   /** The arrows. */
   step(e: -1 | 1): void;
   /** The coloured button, or Enter. */

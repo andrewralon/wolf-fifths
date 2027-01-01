@@ -65,11 +65,37 @@ expect glow PLAY+REC
 tap REC
 wait 50
 expect glow EDIT+PLAY
-# a set done: nothing to hear
+# a set done: nothing to hear but the fanfare, which PLAY stops
 turn K3 4
 wait 50
 win
 wait 300
 expect won 2
 expect bright SEQ
+expect glow EDIT+PLAY
+tap PLAY
+wait 50
 expect glow EDIT
+# how bright the dim ones are: 3 at first, 1 to 6, kept; EDIT goes round
+go SETTINGS
+expect lights 3
+expect dim_ns 1600
+turn SELECT 3
+turn K1 1
+wait 50
+expect dim_ns 2400
+shot settings-lights.png
+turn K1 9
+wait 50
+expect lights 6
+expect dim_ns 4000
+tap EDIT
+wait 50
+expect lights 1
+expect dim_ns 500
+wait 15000
+expect dirty 0
+reboot
+wait 1500
+expect lights 1
+expect dim_ns 500

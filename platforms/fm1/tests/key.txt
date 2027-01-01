@@ -1,7 +1,7 @@
 # the key: one for every mode, changed in the settings or where it is shown; minor keys; the quiz in it; kept
 wait 1500
 go SETTINGS
-turn SELECT 3
+turn SELECT 4
 turn K1 9
 wait 50
 expect root 1

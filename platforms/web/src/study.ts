@@ -253,6 +253,7 @@ export function circlePanel(core: Core, study: Study, page: Page): Panel {
     look: (note) => lit(second ? p : c, note),
     range: () => second ? p : c,
     hear,
+    stopped() { if (begun >= 0) { begun = -1; step(0); } },
     sounding(note, on) {
       if (begun < 0 || note < 0) return;
       if (on) { if (begun++ % 3 === 0) step(Math.floor((begun - 1) / 3)); }
@@ -331,7 +332,7 @@ export function settingsPanel(core: Core, page: Page): Panel {
     if (!core.turn(row, e)) say("One topic stays on");
     page.changed();
   };
-  const rows = core.settings.rows.map(({ name, isSwitch, onPage, forMidi }, i) => {
+  const rows = core.settings.rows.map(({ name, isSwitch, onPage, forMidi, fm1Only }, i) => {
     const row = make("div", "setting"), value = make("button", "value");
     value.addEventListener("click", () => turn(i, 0));
     row.append(make("span", "", calm(name)));
@@ -343,7 +344,7 @@ export function settingsPanel(core: Core, page: Page): Panel {
     };
     if (isSwitch) row.append(value);
     else row.append(arrow("‹", -1, "the one before"), value, arrow("›", 1, "the next one"));
-    if (!onPage && (!forMidi || hasMidi())) $("rows").append(row);
+    if (!onPage && !fm1Only && (!forMidi || hasMidi())) $("rows").append(row);
     return value;
   });
   const draw = () => core.settings.rows.forEach(({ name, value }, i) => {

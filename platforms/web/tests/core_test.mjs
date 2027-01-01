@@ -94,24 +94,26 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   const old = new Uint8Array(320), at = new DataView(old.buffer);  // build 10: 24 items a topic
   at.setUint32(0, 1, true); at.setUint16(4 + 2 * 6 * 24, 12, true); at.setUint16(4 + 2 * 6 * 24 + 12, 9, true); at.setUint16(318, 7, true);
   check(core.restoreProgress(old) && b.totals().best === 7 && b.totals().topics[0].seen === 12 && b.totals().topics[0].percent === 75, "build 10's progress");
-  const hints = quizOf(4).core.savedSettings;                      // 1.0.0: six topics, and HINTS, here off, where TOUCH is now
+  const hints = quizOf(4).core.savedSettings.slice(0, 16);                  // 1.0.0: six topics, and HINTS, here off, where TOUCH is now
   hints[hints.length - 5] = 0; hints[6] = 0; hints[7] = 3;
-  const c = quizOf(4).core;
-  check(c.restoreSettings(hints) && c.settings.rows[2].value === "SOFT TO LOUD" && c.settings.rows.slice(5).map((r) => r.value).join(" ") === "ON ON OFF OFF OFF OFF ON", "1.0.0's settings: " + c.settings.rows.map((r) => r.value));
+  const c = quizOf(4).core, test3 = quizOf(4).core.savedSettings.slice(0, 16);   // (and 1.1.0's first test builds: before DIM LIGHTS)
+  test3[6] = 0;
+  check(c.restoreSettings(test3) && c.settings.rows[2].value === "ALL THE SAME" && c.settings.rows[3].value === "3", "the settings of a test build");
+  check(c.restoreSettings(hints) && c.settings.rows[2].value === "SOFT TO LOUD" && c.settings.rows.slice(6).map((r) => r.value).join(" ") === "ON ON OFF OFF OFF OFF ON", "1.0.0's settings: " + c.settings.rows.map((r) => r.value));
 }
 
 /* the settings: every row turns, and comes round */
 {
   const core = quizOf(6).core, { rows } = core.settings;
-  check(rows.length === 12 && rows.every((r) => r.name && r.value), "the rows");
+  check(rows.length === 13 && rows.every((r) => r.name && r.value), "the rows");
   rows.forEach((r, i) => {
     const seen = new Set();
     for (let n = 0; n < 40 && !seen.has(core.settings.rows[i].value); n++) { seen.add(core.settings.rows[i].value); core.turn(i, 0); }
-    check(seen.size === (r.isSwitch || r.name === "KEY" ? 2 : i ? core.info.sounds.length : 3) && core.settings.rows[i].value === r.value, `${r.name}: ${[...seen]}`);
+    check(seen.size === (r.isSwitch || r.name === "KEY" ? 2 : r.name === "DIM LIGHTS" ? 6 : i ? core.info.sounds.length : 3) && core.settings.rows[i].value === r.value, `${r.name}: ${[...seen]}`);
   });
-  for (let i = 5; i < 11; i++) check(core.turn(i, 0), "a topic off");
-  check(!core.turn(11, 0) && core.settings.rows[11].value === "ON", "the last one stays");
-  check(rows[3].onPage && rows[2].forMidi && rows.filter((r) => r.onPage || r.forMidi).length === 2, "which rows the page shows");
+  for (let i = 6; i < 12; i++) check(core.turn(i, 0), "a topic off");
+  check(!core.turn(12, 0) && core.settings.rows[12].value === "ON", "the last one stays");
+  check(rows[4].onPage && rows[2].forMidi && rows[3].fm1Only && rows.filter((r) => r.onPage || r.forMidi || r.fm1Only).length === 3, "which rows the page shows");
   check(core.velocity(20) === 20 && core.velocity(127) === 127, "soft to loud");
   core.turn(2, 0);
   check(core.velocity(20) === core.velocity(127) && core.settings.rows[2].value === "ALL THE SAME", "all the same");
