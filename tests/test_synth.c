@@ -69,11 +69,11 @@ int main(void)
         synth_queue(0xFFFF);
         run(SEC * 3, 0);
     }
-    {   /* what makes a piano one: low notes ring far longer and have more overtones; a hard stroke is brighter, not
+    {   /* the banjo, a struck string: low notes ring far longer and have more overtones; a hard stroke is brighter, not
          * only louder; it falls fast and then slowly. And nothing is left when it ends */
         static const int P[] = {36, 60, 84};
         double left[3], rich[3], soft = 0, hard = 0, drop1 = 0, drop2 = 0;
-        synth_sound = S_PIANO;
+        synth_sound = S_BANJO;
         for (k = 0; k < 3; k++) {
             double f = 440 * pow(2, (P[k] - 69) / 12.0), up = 0;
             synth_on(P[k], 100);
@@ -95,7 +95,7 @@ int main(void)
             synth_off(60);
             run(SEC * 3, 0);
         }
-        printf("piano: after 2 s %.2f %.2f %.2f; overtones %.2f %.2f %.2f; soft %.3f hard %.3f; first half second x%.2f, next x%.2f\n",
+        printf("banjo: after 2 s %.2f %.2f %.2f; overtones %.2f %.2f %.2f; soft %.3f hard %.3f; first half second x%.2f, next x%.2f\n",
                left[0], left[1], left[2], rich[0], rich[1], rich[2], soft, hard, drop1, drop2);
         need(left[0] > 1.3 * left[1] && left[1] > 1.5 * left[2], "low notes ring longer");
         need(rich[0] > 1.3 * rich[1] && rich[1] > rich[2], "low notes are richer");
@@ -108,7 +108,7 @@ int main(void)
         uint32_t all = 0, now = SOUND_ORDER[0];
         for (i = 0; i < NSOUND; i++) all |= 1u << now, now = sound_next(now, 1);
         need(all == (1u << NSOUND) - 1u && now == SOUND_ORDER[0] && sound_next(now, -1) == SOUND_ORDER[NSOUND - 1], "the order");
-        need(SOUND_ORDER[0] == S_PIANO && S_PIANO == 7 && S_CLARINET == 10 && S_EPIANO == 0, "the piano first; numbers as saved");
+        need(SOUND_ORDER[0] == S_PIANO && S_PIANO == 7 && S_CLARINET == 10 && S_EPIANO == 0 && S_BANJO == 11 && SOUND_ORDER[NSOUND - 1] == S_BANJO, "the piano first, the banjo last; numbers as saved");
     }
     printf("sounds: %d failures\n", fails);
     return fails != 0;

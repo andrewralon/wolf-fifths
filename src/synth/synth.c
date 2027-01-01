@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* A small synth: ten voices, eleven sounds, a little room around them. The main loop queues notes; everything else
+/* A small synth: ten voices, twelve sounds, a little room around them. The main loop queues notes; everything else
  * runs in the audio interrupt. No recordings: every sound is worked out. */
 #define NVOICE 10
 #define SINE_N 2048u
@@ -8,9 +8,9 @@ static float sine[SINE_N + 1u] PLAT_POOL;
 /* Saved settings keep a sound's number: new ones go at the end, and none is ever renumbered. The order they are shown
  * in is SOUND_ORDER, the best first; the first is the default. */
 static const char *const SOUND_NAME[] = {"E.PIANO", "ORGAN", "PAD", "PLUCK", "STRINGS", "BRASS", "FLUTE", "PIANO",
-                                         "MUSIC BOX", "VIBRAPHONE", "CLARINET"};
-enum { S_EPIANO, S_ORGAN, S_PAD, S_PLUCK, S_STRINGS, S_BRASS, S_FLUTE, S_PIANO, S_BOX, S_VIBES, S_CLARINET, NSOUND };
-static const uint8_t SOUND_ORDER[NSOUND] = {S_PIANO, S_EPIANO, S_VIBES, S_PLUCK, S_ORGAN, S_STRINGS, S_BOX, S_FLUTE, S_CLARINET, S_BRASS, S_PAD};
+                                         "MUSIC BOX", "VIBRAPHONE", "CLARINET", "BANJO"};
+enum { S_EPIANO, S_ORGAN, S_PAD, S_PLUCK, S_STRINGS, S_BRASS, S_FLUTE, S_PIANO, S_BOX, S_VIBES, S_CLARINET, S_BANJO, NSOUND };
+static const uint8_t SOUND_ORDER[NSOUND] = {S_PIANO, S_EPIANO, S_VIBES, S_PLUCK, S_ORGAN, S_STRINGS, S_BOX, S_FLUTE, S_CLARINET, S_BRASS, S_PAD, S_BANJO};
 static uint8_t sound_next(uint32_t sound, int e)
 {
     int i = 0;
@@ -20,12 +20,12 @@ static uint8_t sound_next(uint32_t sound, int e)
     return SOUND_ORDER[i < 0 ? i + NSOUND : i];
 }
 
-/* One cycle each. The piano's go by pitch: low strings have many more overtones than high ones. Each comes twice, as
- * the hammer leaves it and as it rings on */
+/* One cycle each. The banjo's go by pitch: low strings have many more overtones than high ones. Each comes twice, as
+ * the stroke leaves it and as it rings on */
 #define ZONES 10u
 #define ZONE_LOW 29                      /* the first ends here, the others 7 half steps on */
-static float w_pno[ZONES][2][WAVE_N + 1u] PLAT_POOL;
-static float w_gtr[2][WAVE_N + 1u] PLAT_POOL, w_str[2][WAVE_N + 1u] PLAT_POOL, w_cla[WAVE_N + 1u] PLAT_POOL;
+static float w_bnj[ZONES][2][WAVE_N + 1u] PLAT_POOL;
+static float w_gtr[2][WAVE_N + 1u] PLAT_POOL, w_str[2][WAVE_N + 1u] PLAT_POOL, w_cla[WAVE_N + 1u] PLAT_POOL, w_pno[WAVE_N + 1u] PLAT_POOL;
 
 typedef struct {
     int16_t note;                        /* -1: free */
@@ -95,11 +95,21 @@ static void voice_on(int32_t note, uint32_t vel)     /* audio interrupt */
     v->noise = v->noise_lp = 0.0f;
     pan = fm_clampf(up * 0.09f, -0.2f, 0.2f);
     switch (v->sound) {
-    case S_PIANO:                                    /* low notes ring far longer; each falls fast, then slowly */
+    case S_PIANO:                                    /* two strings, a slow beat apart; the hammer's brightness goes first */
+        v->wave = w_pno;
+        v->inc2 = v->inc + 39000u;
+        v->ring_k = fade(1.655f);
+        v->mod = 0.35f + 0.7f * hard;
+        v->mod_k = fade(0.227f);
+        v->amp *= 1.20f;
+        v->rise = 0.020f;
+        v->fall = 0.0007f;
+        break;
+    case S_BANJO:                                    /* low notes ring far longer; each falls fast, then slowly */
         z = note <= ZONE_LOW ? 0u : (uint32_t)(note - ZONE_LOW + 6) / 7u;
         z = z < ZONES ? z : ZONES - 1u;
-        v->wave = w_pno[z][0];
-        v->wave2 = w_pno[z][1];
+        v->wave = w_bnj[z][0];
+        v->wave2 = w_bnj[z][1];
         v->inc2 = v->inc + 28000u + v->inc / 2600u;  /* a second string, a slow beat above */
         v->hit = 0.62f + 0.12f * up;
         v->ring = 0.52f;
@@ -308,6 +318,10 @@ static void synth_render(int32_t *lr, uint32_t n, uint32_t master)
             v->mod *= v->mod_k;
             switch (v->sound) {
             case S_PIANO:
+                s = (0.50f * SIN(v->ph) + 0.18f * SIN(v->ph2)
+                     + (0.12f + 0.5f * v->mod) * (1.4f * osc(v->wave, v->ph) + 0.5f * osc(v->wave, v->ph2))) * v->ring;
+                break;
+            case S_BANJO:
             case S_PLUCK:                            /* the ringing string, the brightness of the stroke, the knock */
                 s = (0.62f * osc(v->wave2, v->ph) + 0.38f * osc(v->wave2, v->ph2) + v->mod * osc(v->wave, v->ph)) * (v->hit + v->ring);
                 if (v->noise > 0.001f) {
@@ -405,20 +419,21 @@ static void harmonic(float *w, uint32_t h, float amp)
 static void synth_init(void)
 {
     static const float CLA[9] = {0.72f, 0.02f, 0.36f, 0.03f, 0.20f, 0.05f, 0.11f, 0.04f, 0.05f};
+    static const float PNO[8] = {0.30f, 0.45f, 0.28f, 0.22f, 0.14f, 0.10f, 0.05f, 0.04f};
     uint32_t i, h, z;
     for (i = 0; i <= SINE_N; i++)
         sine[i] = fm_sinf(6.2831853f * (float)i / (float)SINE_N);
-    for (i = 0; i < sizeof w_pno / sizeof(float); i++)
-        ((float *)w_pno)[i] = 0.0f;
+    for (i = 0; i < sizeof w_bnj / sizeof(float); i++)
+        ((float *)w_bnj)[i] = 0.0f;
     for (i = 0; i <= WAVE_N; i++)
-        w_gtr[0][i] = w_gtr[1][i] = w_str[0][i] = w_str[1][i] = w_cla[i] = 0.0f;
+        w_gtr[0][i] = w_gtr[1][i] = w_str[0][i] = w_str[1][i] = w_cla[i] = w_pno[i] = 0.0f;
     for (z = 0; z < ZONES; z++) {                    /* struck at an eighth of the string: every 8th overtone is missing */
         float f = 440.0f * fm_exp2f((float)((int32_t)(ZONE_LOW + 7u * z) - 69) / 12.0f);
         for (h = 1; h <= 40u && f * (float)h < 15000.0f; h++) {
             float at = fm_fabsf(fm_sinf(0.3926991f * (float)h)) / 0.3826834f, hz = f * (float)h;
-            harmonic(w_pno[z][1], h, 0.62f * at / ((float)h * fm_sqrtf((float)h)) * fm_expf(-(hz - f) / 1500.0f));
+            harmonic(w_bnj[z][1], h, 0.62f * at / ((float)h * fm_sqrtf((float)h)) * fm_expf(-(hz - f) / 1500.0f));
             if (h > 1u)
-                harmonic(w_pno[z][0], h, 0.40f * at / (float)h * fm_expf(-hz / 4200.0f));
+                harmonic(w_bnj[z][0], h, 0.40f * at / (float)h * fm_expf(-hz / 4200.0f));
         }
     }
     for (h = 1; h <= 12u; h++) {                     /* plucked at a fifth of it */
@@ -433,6 +448,8 @@ static void synth_init(void)
         harmonic(w_str[1], h, 0.64f / (float)h * fm_expf(-0.22f * (float)h));
     for (h = 1; h <= 9u; h++)
         harmonic(w_cla, h, CLA[h - 1u]);
+    for (h = 1; h <= 8u; h++)
+        harmonic(w_pno, h, PNO[h - 1u]);
     for (i = 0; i < sizeof comb / sizeof(float); i++)
         ((float *)comb)[i] = 0.0f;
     for (i = 0; i < sizeof pass / sizeof(float); i++)

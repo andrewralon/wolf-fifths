@@ -87,6 +87,14 @@ wait 300
 expect voices >0
 shot snd-2.png
 wait 3000
+turn PRESET 1
+wait 100
+expect sound 11
+tap PLAY
+wait 300
+expect voices >0
+shot snd-11.png
+wait 3000
 tap SEQ
 wait 1500
 shot snd-quiz.png
@@ -98,4 +106,4 @@ wait 50
 expect sound 7
 turn PRESET -1
 wait 50
-expect sound 2
+expect sound 11

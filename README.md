@@ -102,7 +102,7 @@ These are the same everywhere, too:
 
 | Control | What it does |
 | --- | --- |
-| PRESETS | Sound: piano, electric piano, vibraphone, pluck, organ, strings, music box, flute, clarinet, brass, pad |
+| PRESETS | Sound: piano, electric piano, vibraphone, pluck, organ, strings, music box, flute, clarinet, brass, pad, banjo |
 | MASTER | Volume |
 | EDIT | Enter: open, answer, next |
 | OCT-, OCT+ | Move the keys |
