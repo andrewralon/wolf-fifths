@@ -30,6 +30,16 @@ void key_about(mkey_t k, char out[24]);             /* "3 FLATS" */
 typedef struct { int8_t chord, inversion; note_t root; char title[40], name[32], line[40]; } heard_t;     /* chord: -1 none */
 void notes_name(const uint8_t *m, int n, heard_t *h);   /* what up to 8 notes are, from the lowest, in words */
 
+/* common chord progressions, for major keys and for minor ones */
+#define PG_CHORDS 12
+#define PG_STEP 750                                 /* milliseconds for each chord */
+typedef struct { const char *name, *heard[2]; uint8_t n, chord[PG_CHORDS]; } progression_t;      /* chord: as key_chord() numbers them; heard: two lines, one for 8 chords */
+int progressions(mkey_t k);                         /* how many for this kind of key */
+const progression_t *progression(mkey_t k, int i);
+int progression_chord(mkey_t k, int i, int step, note_t *root, uint8_t m[TH_MAX]);      /* its CHORDS number; its 3 notes, close to the chord before's */
+int progression_play(mkey_t k, int i, sound_t out[PLAY_MAX]);      /* 3 notes for each chord in turn */
+int circle_place(int chord, note_t root, int *inner);   /* where a chord is on the circle: 0..11, inner for minor; -1 diminished, not there */
+
 note_t plain_note(int midi);                        /* a note with nothing around it to spell it by */
 const char *interval_between(int semitones);
 void interval_spell(int low, int high, note_t out[2]);  /* two MIDI notes, spelled as the interval they are called */

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Explore, Learn, Circle, Identify, Progress and Settings.
-import type { Core, Lesson, Quiz, Shape, Study } from "./core.js";
+import type { Core, Lesson, Progression, Quiz, Shape, Study } from "./core.js";
 import { hasMidi } from "./midi.js";
 import { $, calm, type Look, make, type Page, type Panel, say, text } from "./page.js";
 import type { QuizPanel } from "./quiz.js";
@@ -12,7 +12,7 @@ const steps = (back: string, forward: string, main: string) => {   // the row of
   $("main").hidden = !main;
   text($("main"), main);
 };
-const lit = (s: Shape, note: number): Look => note % 12 === s.root ? "root" : s.lit >> note % 12 & 1 ? "tone" : "";
+const lit = (s: { root: number; lit: number }, note: number): Look => note % 12 === s.root ? "root" : s.lit >> note % 12 & 1 ? "tone" : "";
 
 /** A chord or a scale, or what is held: its name, its notes with their degrees, and a line about it. */
 function card(s: Shape, empty = "") {
@@ -140,7 +140,16 @@ export function learnPanel(core: Core, study: Study, page: Page, quiz: QuizPanel
 
 export function circlePanel(core: Core, study: Study, page: Page): Panel {
   let degree = 0, c = study.circle(0);
-  const hear = () => page.sound.play(c.play);
+  /* the second page: a progression. begun: how many of its notes have begun, three to a chord, while it plays */
+  let second = false, p: Progression = study.progression(0, 0), begun = -1, ended = 0;
+  const list = $<HTMLSelectElement>("progression");
+  const step = (to: number) => { p = study.progression(p.at, to); draw(); };
+  const pick = (i: number) => { begun = -1; page.sound.stop(); p = study.progression(i, 0); draw(); };
+  const hear = () => {
+    if (second) { step(0); begun = ended = 0; page.sound.play(p.play); }
+    else page.sound.play(c.play);
+  };
+  list.addEventListener("change", () => { pick(list.selectedIndex); hear(); });
   const chord = (d: number) => { degree = d; draw(); hear(); };
 
   /* twelve wedges: the major key outside, its relative minor inside */
@@ -191,16 +200,66 @@ export function circlePanel(core: Core, study: Study, page: Page): Panel {
       b.addEventListener("click", () => { chord(d); $("chords").querySelectorAll("button")[d]?.focus(); });
       return b;
     }));
-    say(`${c.title}, ${c.chords[c.degree]!.name}`);
+    for (const [wedges, minor] of [[majors, 0], [minors, 1]] as const)
+      wedges.forEach(({ g, name }, i) => {
+        const now = second && i === p.place && minor === p.inner;
+        g.classList.toggle("now", now);
+        if (now) text(name, p.chords[p.step]!.name);              // as the chord is spelled: V of C# minor is G#, not Ab
+      });
+    $("relative").hidden = $("parallel").hidden = second;
+    list.hidden = !second;
+    text($("main"), second ? "Chords" : "Progressions");
+    text($("heard"), second ? `${p.line} ${p.line2}` : "");
+    $("chords").classList.toggle("bars", second && p.chords.length > 8);
+    $("chords").classList.toggle("eight", second && p.chords.length === 8);
+    if (second) walk();
+    else say(`${c.title}, ${c.chords[c.degree]!.name}`);
     page.keys();
   }
+  function walk() {
+    if (list.options.length !== p.names.length || p.names.some((n, i) => list.options[i]!.text !== calm(n)))
+      list.replaceChildren(...p.names.map((n) => new Option(calm(n))));
+    list.selectedIndex = p.at;
+    $("chords").classList.remove("nine");
+    $("chords").replaceChildren(...p.chords.map((x, d) => {
+      const b = make("button", "chord");
+      b.append(make("small", "", x.degree), make("span", "", x.name));
+      b.setAttribute("aria-pressed", String(d === p.step));
+      b.addEventListener("click", () => { begun = -1; step(d); page.sound.play(p.one); $("chords").querySelectorAll("button")[d]?.focus(); });
+      return b;
+    }));
+    if (begun < 1) say(`${p.name}: ${p.chords.map((x) => x.name).join(" ")}`);
+  }
+  function turn(to: boolean) {
+    second = to;
+    begun = -1;
+    page.sound.stop();
+    if (second) { steps("The progression before", "The next progression", "Chords"); p = study.progression(p.at, 0); }
+    else steps("A 5th down", "A 5th up", "Progressions");
+    draw();
+  }
   return {
-    show() { steps("A 5th down", "A 5th up", ""); draw(); },
-    changed() { chord(0); },
-    look: (note) => lit(c, note),
-    range: () => c,
+    show(_, again) { turn(!!again && !second); },
+    leave() { begun = -1; },
+    changed() {
+      const { name, at } = p;
+      p = study.progression(at, 0);
+      if (!second) return chord(0);
+      if (p.name !== name) p = study.progression(0, 0);           // the other kind of key has others
+      begun = -1;
+      page.sound.stop();
+      draw();
+    },
+    look: (note) => lit(second ? p : c, note),
+    range: () => second ? p : c,
     hear,
-    step(e) { core.nextKey(e); page.changed(); },
+    sounding(note, on) {
+      if (begun < 0 || note < 0) return;
+      if (on) { if (begun++ % 3 === 0) step(Math.floor((begun - 1) / 3)); }
+      else if (++ended === p.play.length) { begun = -1; step(0); }        // and back to its beginning
+    },
+    step(e) { if (second) pick((p.at + e + p.names.length) % p.names.length); else { core.nextKey(e); page.changed(); } },
+    main() { turn(!second); },
   };
 }
 
@@ -218,7 +277,8 @@ export function identifyPanel(core: Core, study: Study, page: Page): Panel {
     page.keys();
   };
   return {
-    show() {
+    show() {                                                      // always from its first page
+      notes.clear();
       steps("", "", "Clear");
       $<HTMLButtonElement>("back").disabled = $<HTMLButtonElement>("forward").disabled = true;
       draw();

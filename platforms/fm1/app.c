@@ -50,7 +50,7 @@ static struct {
     uint8_t over, menu_at, help_page;               /* what lies over the mode (O_*); where they are */
     uint8_t scale_on, chord, scale, inv;            /* explore */
     uint8_t lesson, page, trying;                   /* learn; trying: its questions */
-    uint8_t deg;                                    /* circle: the chord of the key */
+    uint8_t deg, pg_on, pg, step;                   /* circle: the chord of the key; the second page, its progression, and the chord in it */
     uint8_t row, ask_new;                           /* settings; ask_new: a change that wants another question */
     uint16_t held[2];                               /* identify: last shown reading's notes (count, bass) */
     uint8_t id_n, id_note[8];
@@ -97,7 +97,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 }
 
 /* ---- playing an example: notes with their times, by the main loop ---- */
-static struct { uint8_t on[PLAY_MAX]; sound_t s[PLAY_MAX]; uint32_t n, t0; } pl;
+static struct { uint8_t on[PLAY_MAX]; sound_t s[PLAY_MAX]; uint32_t n, t0; uint8_t walk; } pl;      /* walk: a progression, 3 notes a step */
 
 static void pl_stop(void)
 {
@@ -105,7 +105,7 @@ static void pl_stop(void)
     for (i = 0; i < pl.n; i++)
         if (pl.on[i] == 1u)
             synth_off(pl.s[i].note);
-    pl.n = 0;
+    pl.n = pl.walk = 0;
 }
 static void pl_go(int n)                            /* what the core put in pl.s, after pl_stop() */
 {
@@ -128,12 +128,17 @@ static void pl_run(void)
         } else if (!pl.on[i] && t >= pl.s[i].at) {
             synth_on(pl.s[i].note, 96);
             pl.on[i] = 1;
+            if (pl.walk)
+                ui.step = (uint8_t)(i / 3u);
             ui.redraw = 1;
         }
         busy |= pl.on[i] != 2u;
     }
-    if (!busy)
-        pl.n = 0;
+    if (!busy) {
+        if (pl.walk)
+            ui.step = 0, ui.redraw = 1;
+        pl.n = pl.walk = 0;
+    }
 }
 static int pl_sounding(uint32_t note)
 {
@@ -269,6 +274,27 @@ static void hear_shape(const shape_t *s, note_t root, uint32_t inv, int scale)
     pl_stop();
     pl_go(play_shape(s, root, (int)inv, scale, pl.s));
 }
+static int pg_chord(note_t *root, uint8_t m[TH_MAX]) { return progression_chord(key(), ui.pg, ui.step, root, m); }
+static void pg_go(int32_t i, int32_t step)          /* to a progression, and a chord in it */
+{
+    pl_stop();
+    ui.pg = (uint8_t)(i % progressions(key()));
+    ui.step = (uint8_t)step;
+    ui.redraw = 1;
+}
+static void pg_say(void)                            /* for the screen reader: its name and its chords */
+{
+    const progression_t *p = progression(key(), ui.pg);
+    char t[16];
+    int i;
+    if (!ann_on())
+        return;
+    ann_say(p->name, 0, ANN_NOW);
+    for (i = 0; i < p->n; i++) {
+        key_roman(key(), p->chord[i], 0, t);
+        ann_say(t, 0, 0);
+    }
+}
 static void circle_chord(const shape_t **s, note_t *root) { *s = &CHORDS[key_chord(key(), ui.deg, 0, root)]; }
 
 /* ---- the quiz ---- */
@@ -381,7 +407,9 @@ static void mode_go(uint32_t m)
     autosave(1);
     ui.mode = (uint8_t)m;
     ui.over = O_NONE;
-    ui.trying = ui.ask_new = 0;
+    ui.trying = ui.ask_new = ui.pg_on = ui.step = 0;
+    ui.id_n = 0;                                    /* IDENTIFY begins on its first page */
+    ui.held[0] = 0;
     ui.msg_until = 0;
     ui.redraw = 1;
     if (ann_on())
@@ -439,6 +467,8 @@ static void key_set(mkey_t k)
     set_changed();
     if (ui.deg >= key_chords(key()))
         ui.deg = 0;
+    if (ui.mode == M_CIRCLE)
+        pg_go(ui.pg < progressions(key()) ? ui.pg : 0, 0);
     key_name(key(), t);
     if (ann_on())
         ann_later(t, ANN_NOW, 250, plat_ms());
@@ -456,6 +486,8 @@ static void setting_step(int32_t row, int32_t e)     /* e: 0 the next, and round
     set_changed();
     if (ui.deg >= key_chords(key()))
         ui.deg = 0;
+    if (ui.pg >= progressions(key()))
+        ui.pg = ui.step = 0;
     ui.ask_new |= (uint8_t)setting_asks(&set, row);
     if (ann_on())
         ann_later(setting_value(&set, row), ANN_NOW, 200, plat_ms());
@@ -475,15 +507,15 @@ static void drill_step(int32_t e)
 typedef struct { const char *control, *does, *foot; } help_t;
 static const help_t HELP[M_N + 1][HELP_ROWS] = {
     {{"K1", "ROOT = THE KEY", 0}, {"K2", "CHORD OR SCALE", "K2 SCALES"}, {"K3 SELECT", "SHAPE", "K3 SHAPE"}, {"K4", "INVERSION", 0},
-     {"PLAY", "HEAR IT", 0}},
+     {"PLAY", "HEAR IT", "PLAY HEAR"}},
     {{"K1", "KEY", 0}, {"K3", "LESSON", "K3 LESSON"}, {"SELECT", "PAGE", 0}, {"EDIT", "NEXT PAGE", "EDIT NEXT"},
-     {"PLAY", "HEAR IT", 0}},
-    {{"K1 SELECT", "KEY, BY FIFTHS", "K1 KEY"}, {"K2", "CHORD IN THE KEY", "K2 CHORD"}, {"K3", "RELATIVE KEY", 0},
-     {"K4", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT", "PLAY HEAR"}},
+     {"PLAY", "HEAR IT", "PLAY HEAR"}},
+    {{"K1", "KEY, BY FIFTHS", "K1 KEY"}, {"K2", "CHORD", "K2 CHORD"}, {"SELECT", "KEY, NEXT CHORD", 0}, {"K3", "RELATIVE KEY", 0},
+     {"K4", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT", "PLAY HEAR"}, {"ENV", "PROGRESSIONS", "ENV MORE"}},
     {{"K1 SELECT", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-3", 0},
      {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT AGAIN", 0}, {"REC", "SHOW ANSWER", 0}},
     {{0}},                                          /* EAR: on the page of QUIZ */
-    {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM", "PLAY HEAR"}, {"REC", "CLEAR", "REC CLEAR"}},
+    {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM", "PLAY HEAR"}, {"REC LFO", "CLEAR", "REC CLEAR"}},
     {{"HOLD REC", "START OVER", "HOLD REC TO START OVER"}},
     {{"SELECT", "ROW", "SELECT ROW"}, {"K1", "CHANGE", "K1 CHANGE"}, {"EDIT", "CHANGE. KEY: MINOR", 0}, {"GLO", "HELP", 0}, {"HOME", "BACK", 0}},
     {{"PRESETS", "SOUND", 0}, {"FX SEL", "EXPLORE, LEARN", 0}, {"ENV LFO", "CIRCLE, IDENTIFY", 0}, {"EDIT", "ENTER", 0},
@@ -594,7 +626,21 @@ static void turned(uint32_t enc, int32_t e)
             lesson_go(ui.lesson, ui.page + e);
         break;
     case M_CIRCLE:
-        if (enc == EN_K1 || main_knob) {
+        if (ui.pg_on && main_knob) {                /* chord by chord, each heard */
+            uint8_t m[TH_MAX];
+            note_t r;
+            int c;
+            char t[24];
+            pg_go(ui.pg, wrap(ui.step + e, progression(key(), ui.pg)->n));
+            c = pg_chord(&r, m);
+            pl_go(play_line(m, 3, 0, 1, pl.s));
+            chord_label(&CHORDS[c], r, 0, t);
+            if (ann_on())
+                ann_later(t, ANN_NOW, 250, plat_ms());
+        } else if (ui.pg_on && enc == EN_K2) {
+            pg_go(wrap(ui.pg + e, progressions(key())), 0);
+            pg_say();
+        } else if (enc == EN_K1 || main_knob) {
             key_set(key_fifth(key(), e > 0 ? 1 : -1));
         } else if (enc == EN_K2) {
             ui.deg = wrap(ui.deg + e, key_chords(key()));
@@ -641,7 +687,14 @@ static void pressed(uint32_t b)
     if (m < M_N && (ui.over || pick == 4u || !is_quiz())) {  /* (in a question FX SEL ENV LFO are the answers) */
         if (m != ui.mode || ui.trying)
             mode_go(m);
-        else if (ui.over)                           /* it goes on as it was: a slip would lose the count and the history */
+        else if (ui.mode == M_IDENT)                /* its first page again */
+            mode_go(m);
+        else if (ui.mode == M_CIRCLE && !ui.over) { /* its two pages */
+            pg_go(ui.pg, 0);
+            ui.pg_on ^= 1u;
+            if (ui.pg_on)
+                pg_say();
+        } else if (ui.over)                         /* it goes on as it was: a slip would lose the count and the history */
             over_close();
         return;
     }
@@ -698,7 +751,11 @@ static void pressed(uint32_t b)
             ui.trying = 1, quiz_start(0, scale_find(LESSONS[ui.lesson].scale));
         break;
     case M_CIRCLE:
-        if (b == B_PLAY) {
+        if (b == B_PLAY && ui.pg_on) {
+            pg_go(ui.pg, 0);
+            pl_go(progression_play(key(), ui.pg, pl.s));
+            pl.walk = 1;
+        } else if (b == B_PLAY) {
             const shape_t *s;
             note_t r;
             circle_chord(&s, &r);
@@ -864,9 +921,11 @@ static void key_colours(void)
     } else if (ui.mode == M_CIRCLE) {
         const shape_t *s;
         note_t r;
-        circle_chord(&s, &r);
+        if (ui.pg_on)
+            pg_chord(&r, m), n = 3;
+        else
+            circle_chord(&s, &r), n = (uint32_t)voicing(s, r, 0, m);
         root = note_pc(r);
-        n = (uint32_t)voicing(s, r, 0, m);
         shift = 0;
     } else if (ui.mode == M_IDENT) {
         n = ui.id_n;
@@ -985,14 +1044,52 @@ static void draw_explore(void)
     }
 }
 
+static int32_t roman(int32_t x, int32_t y, const felucca_font_t *f, int32_t i, uint16_t c)     /* a chord's numeral; the fonts have no degree sign: a small raised o */
+{
+    char t[16];
+    int32_t n = 0, dim;
+    key_roman(key(), (int)i, 0, t);
+    while (t[n] && t[n] != ' ')
+        n++;
+    dim = t[n];
+    t[n] = 0;
+    x = cv_text(x, y, f, t, c);
+    return dim ? cv_text(x + 1, y - 3, f, "o", c) : x;
+}
+/* a progression, a chord in each row; the twelve bars of a blues by fours, as they are written */
+static void draw_progression(void)
+{
+    const progression_t *p = progression(key(), ui.pg);
+    int32_t i, bars = p->n > 8, step = p->n > 4 ? 14 : 20;
+    cv_text(148, p->n > 4 ? 0 : 2, &FONT_B, p->name, K_ROOT);
+    for (i = 0; i < p->n; i++) {
+        int32_t x = bars ? 148 + i % 4 * 23 : 148, y = bars ? 20 + i / 4 * 29 : 18 + i * step;
+        uint16_t gray = i == ui.step ? C_WHITE : C_GRAY;
+        note_t r;
+        char t[24];
+        chord_label(&CHORDS[key_chord(key(), p->chord[i], 0, &r)], r, 0, t);
+        if (i == ui.step)
+            cv_rect(x, y, bars ? 22 : 92, bars ? 28 : step - 1, K_PICK);
+        roman(x + 4, y + (bars ? 0 : p->n > 4 ? -1 : 2), &FONT_XS, p->chord[i], gray);
+        cv_text(x + (bars ? 4 : 34), y + (bars ? 13 : p->n > 4 ? -1 : 1), bars ? &FONT_XS : &FONT_B, t, i == ui.step ? C_WHITE : K_TONE);
+    }
+    for (i = 0; i < 2; i++)
+        cv_text(148, (p->n > 4 && !bars ? 130 : 114) + i * 14, &FONT_XS, p->heard[i], C_GRAY);
+}
 static void draw_circle(void)
 {
     static const int8_t SX[12] = {0, 50, 87, 100, 87, 50, 0, -50, -87, -100, -87, -50};
     static const int8_t CY[12] = {-100, -87, -50, 0, 50, 87, 100, 87, 50, 0, -50, -87};
     mkey_t k = key();
-    int32_t sig = key_sig(k), here = (sig + 12) % 12, p, i, rows = key_chords(k), step = rows > 7 ? 14 : 17, y0 = rows > 7 ? 18 : 22;
+    int32_t sig = key_sig(k), here = (sig + 12) % 12, p, i, rows = key_chords(k), step = rows > 7 ? 14 : 17, y0 = rows > 7 ? 18 : 22, at = -1;
     char t[24];
     note_t r;
+    int inner = 0;
+    if (ui.pg_on) {                                  /* where the chord is */
+        uint8_t m[TH_MAX];
+        int c = pg_chord(&r, m);
+        at = circle_place(c, r, &inner);
+    }
     for (p = 0; p < 12; p++) {
         int32_t d = (p - here + 12) % 12, w, ring;
         int32_t f = circle_key(sig, p);
@@ -1002,12 +1099,15 @@ static void draw_circle(void)
             const felucca_font_t *font = ring ? &FONT_XS : &FONT_B;
             int32_t x = 74 + SX[p] * (ring ? 41 : 60) / 100, y = 72 + CY[p] * (ring ? 37 : 60) / 100;
             y += !ring ? 0 : p == 0 ? -4 : p == 6 ? 4 : 0;
-            note_name(ring ? key_relative_minor(f) : (note_t)f, t);
+            /* (the chord that is lit as the chord is spelled: V of C# minor is G#, not Ab) */
+            note_name(p == at && ring == inner ? r : ring ? key_relative_minor(f) : (note_t)f, t);
             text_cat(t, ring ? "m" : "");
             w = text_w(font, t);
             if (own && (ring ? d == 0 : near))
                 cv_rect(x - (ring ? w / 2 + 2 : 13), y - (ring ? 7 : 9), ring ? w + 4 : 26, ring ? 14 : 18, d ? RGB(70, 52, 24) : K_ROOT);
-            cv_text(x - w / 2, y - (ring ? 7 : 8), font, t, own ? d == 0 ? C_BLACK : near ? K_ROOT : ring ? C_DIM : C_GRAY
+            if (p == at && ring == inner)
+                cv_rect(x - (ring ? w / 2 + 3 : 13), y - (ring ? 7 : 9), ring ? w + 6 : 26, ring ? 14 : 18, C_WHITE);
+            cv_text(x - w / 2, y - (ring ? 7 : 8), font, t, p == at && ring == inner ? C_BLACK : own ? d == 0 ? C_BLACK : near ? K_ROOT : ring ? C_DIM : C_GRAY
                                                               : d == 0 ? C_WHITE : near ? K_TONE : ring ? C_DIM : C_GRAY);
         }
     }
@@ -1015,22 +1115,19 @@ static void draw_circle(void)
     text_num(t, (uint32_t)(sig < 0 ? -sig : sig));
     text_cat(t, sig < 0 ? "b" : sig ? "#" : "");
     text_mid(54, 40, 64, &FONT_B, t, C_WHITE);
+    if (ui.pg_on) {
+        draw_progression();
+        return;
+    }
     key_name(k, t);
     cv_text(152, rows > 7 ? 0 : 2, &FONT_B, t, K_ROOT);
     for (i = 0; i < rows; i++) {
         int c = key_chord(k, (int)i, 0, &r);
-        int32_t y = y0 + i * step, x;
+        int32_t y = y0 + i * step;
         uint16_t gray = i == ui.deg ? C_WHITE : C_GRAY;
         if (i == ui.deg)
             cv_rect(148, y, 92, step - 1, K_PICK);
-        key_roman(k, (int)i, 0, t);
-        for (x = 0; t[x] && t[x] != ' '; x++)       /* the fonts have no degree sign: a small raised o */
-            ;
-        p = t[x];
-        t[x] = 0;
-        x = cv_text(152, y + (rows > 7 ? -1 : 1), &FONT_XS, t, gray);
-        if (p)
-            cv_text(x + 1, y - (rows > 7 ? 4 : 2), &FONT_XS, "o", gray);
+        roman(152, y + (rows > 7 ? -1 : 1), &FONT_XS, i, gray);
         note_name(r, t);
         text_cat(t, CHORDS[c].symbol);
         cv_text(182, y - (rows > 7), &FONT_B, t, i == ui.deg ? C_WHITE : K_TONE);
@@ -1044,21 +1141,20 @@ static void check_mark(int32_t x, int32_t y)        /* 14 x 12 */
         cv_rect(x + i, y + (i < 4 ? 5 + i : 12 - i), 2, 4, K_GOOD);
 }
 /* the logo (logo.h) in the middle, over black */
-static void draw_logo(int32_t y, const uint8_t *p, int32_t w, int32_t h, int32_t dim)
+static void draw_logo(int32_t y, const uint8_t *p, int32_t w, int32_t h)
 {
     int32_t i, x = (240 - w) / 2;
     for (i = 0; i < w * h; i++) {
         uint32_t v = i & 1 ? p[i >> 1] & 15u : p[i >> 1] >> 4, a = v & 7u, c = v & 8u ? C_ROOT : C_PAPER;
         if (a)
-            cv_pset(x + i % w, y + i / w, RGB((c >> 16) * a / 7u / (uint32_t)dim, (c >> 8 & 255u) * a / 7u / (uint32_t)dim,
-                                              (c & 255u) * a / 7u / (uint32_t)dim));
+            cv_pset(x + i % w, y + i / w, RGB((c >> 16) * a / 7u, (c >> 8 & 255u) * a / 7u, (c & 255u) * a / 7u));
     }
 }
 static void draw_won(void)
 {
     char t[48];
     text_fit(4, flow_prompt(&qz), K_ROOT);
-    draw_logo(33, LOGO_SMALL, LOGO_SMALL_W, LOGO_SMALL_H, 1);
+    draw_logo(33, LOGO_SMALL, LOGO_SMALL_W, LOGO_SMALL_H);
     flow_won_what(&qz, t);
     text_mid(0, 240, 91, &FONT_B, t, C_WHITE);
     flow_won_score(&qz, t);
@@ -1136,7 +1232,7 @@ static void draw_ident(void)
 {
     heard_t h;
     if (!ui.id_n) {
-        draw_logo(12, LOGO_SMALL, LOGO_SMALL_W, LOGO_SMALL_H, 3);
+        draw_logo(12, LOGO_SMALL, LOGO_SMALL_W, LOGO_SMALL_H);
         text_mid(0, 240, 76, &FONT_B, SAID_HOLD, C_WHITE);
         text_mid(0, 240, 100, &FONT_S, "ON THE KEYS OR OVER MIDI", C_GRAY);
         return;
@@ -1280,8 +1376,8 @@ static void draw_help(void)
     }
 }
 
-/* the bottom row: what to do here, the most important first; on the right, always, the way out and the help */
-#define FOOT_RIGHT (ui.over ? "HOME BACK" : "HOME MENU  GLO SETTINGS")
+/* the bottom row: what to do here, the most important first; on the right, always, the way out */
+#define FOOT_RIGHT (ui.over ? "HOME BACK" : "HOME MENU")
 static void foot_text(char t[64])
 {
     const char *say = 0;
@@ -1292,7 +1388,7 @@ static void foot_text(char t[64])
     else if (ui.over == O_SET)
         say = ui.row == SR_KEY ? "K1 KEY  EDIT MAJOR/MINOR  GLO HELP" : "SELECT ROW  K1 CHANGE  GLO HELP";
     else if (ui.over == O_HELP)
-        say = "K1 MORE PAGES  GLO SETTINGS";
+        say = "K1 MORE PAGES";
     else if (is_quiz())
         say = flow_in_history(&qz) ? "EDIT BACK  K2 HISTORY"
               : qz.won ? qz.lesson >= 0 ? "EDIT NEXT LESSON" : qz.won == WON_TOPIC ? "EDIT GO ON  K3 TOPIC" : "EDIT START OVER  K4 LEVEL"
@@ -1301,6 +1397,8 @@ static void foot_text(char t[64])
               : flow_can_reveal(&qz) ? "PLAY HEAR  REC ANSWER"
               : qz.q.answer == A_CHOICE ? qz.lesson >= 0 ? "EDIT ENTER" : "EDIT ENTER  K4 LEVEL"
               : qz.lesson >= 0 ? "PLAY HEAR" : "PLAY HEAR  K4 LEVEL";
+    else if (ui.mode == M_CIRCLE && ui.pg_on)
+        say = "PLAY HEAR  K2 OTHERS  SELECT STEP";
     if (say) {
         text_cat(t, say);
         return;
@@ -1384,7 +1482,7 @@ void app_splash(void)                               /* the first screen: the log
 {
     lcd_fill(0, 0, 240, 240, C_BLACK);
     cv_begin(240, 150, C_BLACK);
-    draw_logo(1, LOGO_BIG, LOGO_BIG_W, LOGO_BIG_H, 1);
+    draw_logo(1, LOGO_BIG, LOGO_BIG_W, LOGO_BIG_H);
     cv_blit(0, 22);
     cv_begin(240, 40, C_BLACK);
     text_mid(0, 240, 0, &FONT_L, "Wolf Fifths", K_ROOT);
@@ -1481,9 +1579,26 @@ int app_expect(const char *what, int *got)
             w = 108 + text_w(&FONT_S, HELP[k][j].does), *got = w > *got ? w : *got;
         for (k = 0; !strcmp(what, "head_w") && k < M_N; k++) w = MENU_X + text_w(&FONT_XS, MODES[k].about), *got = w > *got ? w : *got;
     }
+    else if (!strcmp(what, "prog_w")) {             /* the widest of a progression's words, and chord names, in every key */
+        int k, j, i, w;
+        for (*got = k = 0; k < 30; k++) for (j = 0; j < progressions(key_make(k % 15 - 7, k >= 15)); j++) {
+            mkey_t y = key_make(k % 15 - 7, k >= 15);
+            const progression_t *p = progression(y, j);
+            w = 148 + text_w(&FONT_B, p->name), *got = w > *got ? w : *got;
+            for (i = 0; i < 2; i++) w = 148 + text_w(&FONT_XS, p->heard[i]), *got = w > *got ? w : *got;
+            for (i = 0; i < p->n; i++) {
+                char t[24];
+                note_t r;
+                chord_label(&CHORDS[key_chord(y, p->chord[i], 0, &r)], r, 0, t);
+                w = p->n > 8 ? 221 + text_w(&FONT_XS, t) : 182 + text_w(&FONT_B, t), *got = w > *got ? w : *got;
+            }
+        }
+    }
     else if (!strcmp(what, "touch")) *got = set.touch;
     else if (!strcmp(what, "start")) *got = flow_start_key(&qz);
     else if (!strcmp(what, "lit")) { uint32_t k; for (*got = 0, k = 0; k < NKEYS; k++) *got += kc[k] != 0; }
+    else if (!strcmp(what, "step")) *got = ui.step;
+    else if (!strcmp(what, "prog")) *got = ui.pg_on ? ui.pg : -1;
     else if (!strcmp(what, "deg")) *got = ui.deg;
     else if (!strcmp(what, "chord")) *got = ui.chord;
     else if (!strcmp(what, "inv")) *got = ui.inv;

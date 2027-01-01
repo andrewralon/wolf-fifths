@@ -47,6 +47,10 @@ export interface Circle extends Shape {                           // core.c stud
   signature: number; minor: Flag; degree: number;
   keys: { major: string; minor: string }[]; chords: { degree: string; name: string }[];
 }
+export interface Progression extends Omit<Shape, "midi"> {        // core.c study_progression; the shape is the chord at its step
+  line2: string; at: number; step: number; names: string[]; chords: { degree: string; name: string }[];
+  place: number; inner: Flag; one: Notes;                         // where the chord is on the circle, or -1; how it sounds alone
+}
 export interface Lesson extends Shape {                           // core.c study_lesson
   lines: string[]; learned: Flag; pages: number;                  // what the page has besides its lines:
   showNotes: Flag; showSteps: Flag; isTune: Flag;
@@ -89,6 +93,7 @@ interface Exports {
   circle_choose(place: number, minor: number, now: number): void;
   study_shape(scale: number, i: number, inversion: number): number;
   study_circle(degree: number): number;
+  study_progression(i: number, step: number): number;
   study_lesson(i: number, page: number): number;
   study_held(): number;
   study_identify(n: number): number;
@@ -148,6 +153,7 @@ export class Study {
   circle(degree: number): Circle { return this.core.json(this.c.study_circle(degree)); }
   /** To the key at a place on the circle: C at 0, and clockwise. */
   choose(place: number, minor: boolean) { this.c.circle_choose(place, minor ? 1 : 0, now()); }
+  progression(i: number, step: number): Progression { return this.core.json(this.c.study_progression(i, step)); }
   lesson(i: number, page: number): Lesson { return this.core.json(this.c.study_lesson(i, page)); }
   /** Names up to 8 notes. */
   identify(midi: number[]): Shape {

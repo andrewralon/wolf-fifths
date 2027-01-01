@@ -1,0 +1,135 @@
+# CIRCLE's second page: the progressions; and IDENTIFY's first page
+wait 1500
+tap ENV
+wait 50
+expect mode 2
+expect prog -1
+expect foot_w <237
+shot prog-first.png
+tap ENV
+wait 50
+expect mode 2
+expect prog 0
+expect step 0
+expect lit 3
+expect foot_w <237
+expect prog_w <241
+shot prog-c.png
+# PLAY: each chord in its turn, then the first again
+tap PLAY
+wait 300
+expect voices 3
+expect step 0
+wait 750
+expect step 1
+wait 750
+expect step 2
+shot prog-play.png
+wait 750
+expect step 3
+wait 1500
+expect step 0
+expect voices 0
+# SELECT: chord by chord, heard
+turn SELECT 1
+wait 200
+expect step 1
+expect voices >0
+turn SELECT -2
+wait 50
+expect step 3
+# K2: the others, to the last and round
+turn K2 6
+wait 50
+expect prog 6
+expect step 0
+turn SELECT 2
+wait 50
+shot prog-full.png
+turn K2 1
+wait 50
+expect prog 7
+shot prog-blues.png
+turn K2 1
+wait 50
+expect prog 0
+turn K2 -1
+# minor keys have their own; a key that changes while it plays stops it
+tap PLAY
+wait 1000
+expect step 1
+turn K3 1
+wait 50
+expect minor 1
+expect prog 0
+expect step 0
+wait 1500
+expect voices 0
+shot prog-minor.png
+turn K2 -1
+wait 50
+expect prog 5
+turn SELECT 3
+wait 50
+shot prog-minor-full.png
+turn K1 4
+wait 50
+expect prog 5
+shot prog-minor-sharps.png
+# help and back: the same page; ENV again: the first page; and from another mode always the first
+tap GLO
+tap GLO
+wait 50
+expect help 2
+shot prog-help.png
+tap HOME
+wait 50
+expect prog 5
+tap ENV
+wait 50
+expect prog -1
+tap ENV
+tap FX
+tap ENV
+wait 50
+expect prog -1
+# the key in the settings, with a progression the other kind doesn't have
+tap ENV
+turn K3 1
+turn K2 2
+wait 50
+expect prog 7
+go SETTINGS
+turn SELECT 3
+tap EDIT
+tap HOME
+wait 50
+expect mode 2
+expect prog 0
+shot prog-after.png
+# IDENTIFY: the first page whenever LFO is pressed, or it is chosen
+tap LFO
+wait 50
+expect id_n 0
+shot ident-first.png
+key 7 down
+key 11 down
+wait 50
+key 7 up
+key 11 up
+wait 50
+expect id_n 2
+tap LFO
+wait 50
+expect mode 5
+expect id_n 0
+key 7 down
+wait 50
+key 7 up
+wait 50
+expect id_n 1
+tap FX
+tap LFO
+wait 50
+expect id_n 0
+expect foot_w <237

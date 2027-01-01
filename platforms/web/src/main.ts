@@ -93,6 +93,7 @@ function run(wasm: ArrayBuffer) {
     if (note < 0) playing.clear();
     else if (on) playing.add(note);
     else playing.delete(note);
+    panel?.sounding?.(note, on);
     drawKeys();
   };
   function drawKeys() {
@@ -188,7 +189,7 @@ function run(wasm: ArrayBuffer) {
     identifyPanel(core, study, page), progressPanel(quiz, page), settingsPanel(core, page)];     // in the order of src/core/common.h
   const tabs: HTMLElement[] = [];
   function go(i: number) {
-    const first = !panel, mode = info.modes[i]!, id = mode.name.toLowerCase();
+    const first = !panel, again = document.body.dataset["mode"] === info.modes[i]!.name.toLowerCase(), mode = info.modes[i]!, id = mode.name.toLowerCase();
     for (const id of [...held.keys()]) release(id);
     panel?.leave?.();
     sound.stop();
@@ -203,7 +204,7 @@ function run(wasm: ArrayBuffer) {
     row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: first ? "auto" : "smooth" });
     page.view(id);
     drawKey();
-    panel.show(id);
+    panel.show(id, again);
     drawKeys();
     if (first)                                                    // sound may start only now, in a tap
       sound.start().then(() => { if (id === "ear" && panel === quizzes) quizzes.hear(); })

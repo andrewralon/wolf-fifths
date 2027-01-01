@@ -137,6 +137,13 @@ async function shapes() {
     await run(`document.querySelectorAll("#ring g")[18].dispatchEvent(new Event("click"))`);
     await fits(`${name}, Circle`);
     await shot(`c-${w}-circle`);
+    await mode("circle");
+    for (const [key, i, what] of [["7 0", 6, "full"], ["7 0", 7, "blues"], ["7 1", 5, "minor"], ["7 1", 0, "short"]]) {
+      await choose("#key", key);
+      await run(`(() => { const s = document.querySelector("#progression"); s.selectedIndex = ${i}; s.dispatchEvent(new Event("change")); })()`);
+      await fits(`${name}, Circle, ${await kept("#progression")}`);
+      await shot(`c-${w}-prog-${what}`);
+    }
     await mode("identify");
     await finger("#main").catch(() => {});
     for (const n of [61, 65, 68, 70]) await finger(`[data-note="${n}"]`);
@@ -425,7 +432,8 @@ try {
   check((await get("#said")).includes("DONE"), "and said: " + await get("#said"));
   await fits("a celebration");
   await shot("e-won");
-  for (const [w, h] of [[320, 568], [844, 340], [1280, 800]]) { await size(w, h); await fits(`a celebration, ${w} x ${h}`); await shot(`e-won-${w}`); }
+  await run(`document.querySelector("#pun").textContent = "WOLFGANG WOULD BE PROUD"`);       // the widest there is
+  for (const [w, h] of [[320, 568], [375, 553], [844, 340], [1280, 800]]) { await size(w, h); await fits(`a celebration, ${w} x ${h}`); await shot(`e-won-${w}`); }
   await size(390, 760);
   await sleep(2000);
   check(await seen("#won"), "it waits");
@@ -458,6 +466,30 @@ try {
   check((await kept("#key")) === "A major", "Circle: parallel");
   await finger("#ring g:nth-of-type(1)");
 
+  /* its second page: progressions. A second tap on Circle, or the button */
+  await choose("#key", "0 0");
+  await finger(".tab.circle");
+  check((await kept("#progression")) === "Pop loop" && (await all("#chords span")) === "C G Am F" && (await get("#heard")).startsWith("Despacito"), "Circle, again: " + await all("#chords span"));
+  await shot("h-prog");
+  await until("window.peak() < .001", 6000);
+  await finger("#hear");
+  const steps_ = [], pressed = `[...document.querySelectorAll("#chords button")].findIndex((b) => b.getAttribute("aria-pressed") === "true")`;
+  for (const t = Date.now(); Date.now() - t < 4200; await sleep(60)) { const now = `${await run(pressed)} ${await run(`document.querySelector("#ring .now text")?.textContent`)}`; if (now !== steps_.at(-1)) steps_.push(now); }
+  check(steps_.join(", ") === "0 C, 1 G, 2 Am, 3 F, 0 C", "each chord in its turn, on the circle too: " + steps_);
+  await finger("#chords button:nth-child(3)");
+  check((await run(pressed)) === 2 && await loud(400) > .02, "a tap on a chord plays it");
+  await finger("#forward");
+  check((await kept("#progression")) === "50s loop", "the next one");
+  await finger("#ring g:nth-of-type(13)");
+  check((await kept("#key")) === "A minor" && (await kept("#progression")) === "Andalusian" && (await all("#chords span")) === "Am G F E", "in a minor key, its own: " + await all("#chords span"));
+  await finger("#main");
+  check((await get("#main")) === "Progressions" && !(await seen("#progression")) && await seen("#relative"), "and back to the key's chords");
+  await finger("#main");
+  await mode("explore");
+  await mode("circle");
+  check(!(await seen("#progression")), "from another mode: the first page");
+  await choose("#key", "0 0");
+
   /* Identify */
   await mode("identify");
   check(!(await seen("#main")) && (await run(`document.querySelector("#hear").disabled`)), "Identify: nothing yet");
@@ -473,6 +505,8 @@ try {
   check((await get("#title")) === "Dm", "Identify: from a MIDI keyboard, and it stays: " + await get("#title"));
   await run("midi(0x90, 60, 100), midi(0x80, 60, 0)");
   check((await get("#title")) === "C" && (await get("#name")) === "ONE NOTE", "Identify: then a new one");
+  await finger(".tab.identify");
+  check((await get("#title")) === "HOLD SOME NOTES", "Identify: tapped again, its first page");
 
   /* Progress */
   await mode("progress");

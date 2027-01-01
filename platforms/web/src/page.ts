@@ -20,13 +20,15 @@ export type Look = "" | "root" | "tone" | "good" | "bad";
 
 /** A mode, or two alike, while it is on the page. */
 export interface Panel {
-  /** On entering: draw everything. */
-  show(mode: string): void;
+  /** On entering: draw everything. again: the mode was on the page already. */
+  show(mode: string, again?: boolean): void;
   leave?(): void;
   /** How a key looks when it isn't held. */
   look(note: number): Look;
   /** The keys to have on the screen. */
   range?(): Range;
+  /** An example sounds: a note begins, or ends; -1, it was cut short. */
+  sounding?(note: number, on: boolean): void;
   /** A question is open: what sounds must not light up. */
   secret?(): boolean;
   /** The key of the music, or another setting, was changed. */

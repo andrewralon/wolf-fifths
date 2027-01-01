@@ -91,7 +91,7 @@ header { display: flex; align-items: center; gap: 8px; }
 #title.long { font-size: clamp(1.4rem, 6.4vw, 2.2rem); }
 #title.empty { color: #fff; font-size: 1.5rem; }
 #title.learned::after { content: ""; display: inline-block; width: .28em; height: .55em; margin: 0 0 .12em .4em; border: solid var(--good); border-width: 0 .14em .14em 0; transform: rotate(45deg); }
-.nothing .card { position: relative; } .nothing .card::before { content: ""; position: absolute; inset: 0; background: url(logo.svg) center / contain no-repeat; opacity: .16; }
+.nothing .card::before { content: ""; flex: 0 1 150px; background: url(logo.svg) center / contain no-repeat; }
 #dots { display: flex; justify-content: center; gap: 6px; } #dots i { width: 22px; height: 5px; border-radius: 3px; background: var(--edge); } #dots i.here { background: var(--mode); }
 #lines { font-size: 1.2rem; font-weight: 400; line-height: 1.35; max-width: 30rem; margin: 0 auto; }
 #tune svg { width: 100%; max-height: 150px; } #tune rect { fill: var(--tone); } #tune rect.root { fill: var(--root); }
@@ -111,6 +111,9 @@ header { display: flex; align-items: center; gap: 8px; }
 #ring .here path { fill: var(--root); } #ring .here text { fill: #000; }
 #ring .sign { fill: #fff; font-size: 24px; }
 #ring g:focus-visible path { stroke: var(--tone); stroke-width: 3; }
+#ring g.now path { fill: #fff; } #ring g.now text { fill: #000; }
+#ring { grid-row: 1 / 3; } .wheel { grid-template-rows: minmax(0, 1fr) auto; } #heard { grid-column: 2; margin: 0; color: var(--gray); font-weight: 400; font-size: .95rem; line-height: 1.2; } #heard:empty { display: none; }
+#chords.bars { grid-template-columns: repeat(4, 1fr); align-content: center; } .bars .chord { flex-direction: column; justify-content: center; gap: 2px; padding: 0; font-size: 1rem; min-height: 44px; } .bars .chord small { width: auto; text-align: center; font-size: .75rem; }
 #chords { display: grid; grid-auto-rows: 1fr; gap: 4px; min-height: 0; }
 .chord { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 26px; padding: 0 5px; font-size: 1.15rem; line-height: 1; color: var(--tone); background: none; border-color: transparent; }
 .nine .chord { font-size: 1.05rem; } .chord small { width: 1.9em; text-align: left; color: var(--gray); font-size: .9rem; }
@@ -159,8 +162,8 @@ body:not([data-view="quiz"], [data-view="ear"], [data-view="try"]) #controls:has
   .work { flex-basis: 112px; min-height: 112px; }
   .question { min-height: 4rem; }
   .card, .wheel, .record { flex-basis: 150px; } .record { gap: 8px; }
-  #chords.nine { grid-template-columns: 1fr 1fr; gap: 2px; } .nine .chord { flex-direction: column; justify-content: center; gap: 0; padding: 0; font-size: 1rem; } .nine .chord small { width: auto; font-size: .8rem; line-height: 1; }
-  #app { gap: 6px; } .won img { flex-basis: 90px; }
+  #chords:is(.nine, .eight) { grid-template-columns: 1fr 1fr; gap: 2px; } :is(.nine, .eight) .chord { flex-direction: column; justify-content: center; gap: 0; padding: 0; font-size: 1rem; } :is(.nine, .eight) .chord small { width: auto; font-size: .8rem; line-height: 1; text-align: center; }
+  #app { gap: 6px; } .won { gap: 3px; font-size: 1.15rem; } .won img { flex-basis: 90px; min-height: 24px; } #pun { font-size: 1.5rem; }
   #menu img { width: 56px; height: 56px; } #menu { gap: 8px; } #modes { gap: 8px; } #modes button { padding: 6px 4px; }
   .card { gap: 5px; } #lines { font-size: 1.1rem; line-height: 1.25; } #title.long { font-size: 1.4rem; }
 }
@@ -182,7 +185,7 @@ body:not([data-view="quiz"], [data-view="ear"], [data-view="try"]) #controls:has
   #totals { grid-row: 1 / 4; gap: 8px; }
   #rows { grid-column: 1 / 3; grid-template-columns: repeat(4, 1fr); gap: 4px 20px; } .setting:has(.turn) { grid-column: span 2; }
   [data-mode="circle"] #app { grid-template: "head head tabs" auto "ring chords chords" 1fr "ring tools nav" auto "ring piano piano" auto / 1fr .7fr .7fr; }
-  #chords.nine { grid-template-columns: none; }
+  #chords:is(.nine, .eight, .bars) { grid-template-columns: none; } #heard { display: none; }
   .wheel { display: contents; } #ring { grid-area: ring; }
   #chords { grid-area: chords; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
   .chord { flex-direction: column; justify-content: center; gap: 2px; padding: 0; font-size: 1rem; } .chord small { width: auto; line-height: 1; text-align: center; }

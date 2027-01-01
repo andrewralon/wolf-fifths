@@ -138,10 +138,10 @@ static void range(const uint8_t r[2])               /* the keys to have on the s
     field("low", r[0]);
     field("high", r[1]);
 }
-static void sounds(const sound_t *m, int n)         /* [note, when, how long], in milliseconds */
+static void sounds_(const char *name, const sound_t *m, int n)         /* [note, when, how long], in milliseconds */
 {
     int i;
-    key_("play");
+    key_(name);
     for (i = 0; i < n; i++) {
         put(i ? ",[" : "[[");
         num(m[i].note);
@@ -153,6 +153,8 @@ static void sounds(const sound_t *m, int n)         /* [note, when, how long], i
     }
     put(n ? "]" : "[]");
 }
+
+static void sounds(const sound_t *m, int n) { sounds_("play", m, n); }
 
 /* what never changes: the type Info */
 const char *EXPORT(app_info)(void)
@@ -443,6 +445,54 @@ const char *EXPORT(study_circle)(int degree)
     shape(c, r);
     midi_list(m, example(c, r, 0, 0, m));
     sounds(p, play_shape(c, r, 0, 0, p));
+    put("}");
+    return json;
+}
+
+/* the circle's second page: a progression, and the chord at a step of it (the type Progression) */
+const char *EXPORT(study_progression)(int i, int step)
+{
+    mkey_t key = settings_key(&set);
+    const progression_t *pg;
+    sound_t p[PLAY_MAX];
+    uint8_t m[TH_MAX], all[PLAY_MAX], rg[2];
+    int k, n, c, inner, steps;
+    char t[24];
+    note_t r;
+    i = i < 0 || i >= progressions(key) ? 0 : i;
+    pg = progression(key, i);
+    steps = pg->n;
+    step = step < 0 || step >= steps ? 0 : step;
+    key_name(key, t);
+    head(t, pg->name, pg->heard[0]);
+    words("line2", pg->heard[1]);
+    field("at", i);
+    field("step", step);
+    put(",\"names\":[");
+    for (k = 0; k < progressions(key); k++)
+        put(k ? "," : ""), str(progression(key, k)->name);
+    put("],\"chords\":[");
+    for (k = 0; k < steps; k++) {
+        c = key_chord(key, pg->chord[k], 0, &r);
+        key_roman(key, pg->chord[k], 0, t);
+        put(k ? ",{\"degree\":" : "{\"degree\":");
+        str(t);
+        chord_label(&CHORDS[c], r, 0, t);
+        words("name", t);
+        put("}");
+    }
+    put("]");
+    c = progression_chord(key, i, step, &r, m);
+    shape(&CHORDS[c], r);
+    field("place", circle_place(c, r, &inner));
+    field("inner", inner);
+    sounds_("one", p, play_line(m, 3, 0, 1, p));
+    n = progression_play(key, i, p);
+    for (k = 0; k < n; k++)
+        all[k] = p[k].note;
+    keys_range(all, n, rg);                         /* of all its chords, so that the keys stay where they are */
+    range(rg);
+    sounds(p, n);
     put("}");
     return json;
 }

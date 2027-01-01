@@ -16,9 +16,12 @@ For the web app and the FM-1 alike. Saved settings and progress carry over.
 - **A button for every mode on the FM-1**: FX Explore, SEL Learn, ENV Circle, LFO Identify, GLO Settings and then help, SAVE
   Progress, ARP Ear, SEQ Quiz. Help was on ARP, the key on GLO, and SAVE saved, which it does by itself. The key is now a row in
   Settings. In Explore K2 chooses chords or scales, and in Circle K3 is the relative key and K4 the parallel one.
+- **Chord progressions**, a second page in Circle: eight for major keys and six for minor ones, in every key. Each chord lights up
+  on the circle and on the keys as it plays.
 - **Touch**, a new setting: keys from soft to loud, or all the same.
 - **The piano of test builds 7 to 10 is back**, and still the first sound. The one since test build 11 is now called BANJO, the last
   in the list.
+- Identify shows the logo at full brightness, and always begins on that page.
 - A lesson ends with six questions. It was four.
 
 ## 1.0.0 (`v1.0.0`)

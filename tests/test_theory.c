@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* Expected values are written out by hand from standard theory, not computed by the code under test. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../src/core/theory.h"
 #include "../src/core/quiz.h"
@@ -316,6 +317,28 @@ int main(void)
         { uint8_t n[2] = {60, 74}; keys_range(n, 2, r); CHECK(r[0] == 60 && r[1] == 74, "a 9th"); keys_range(n, 0, r); CHECK(r[0] == 60 && r[1] == 72, "nothing"); }
         for (i = t = 0; i < 2000; i++) { static const progress_t p0; any(&q, &p0, 1u << T_STEPS, 1, 0, &rng); t += q.answer == A_CHOICE; }
         CHECK(t > 900 && t < 1300, "half of them about the steps themselves: %d", t);
+    }
+    { /* the progressions: numerals, chords in a few keys, in reach of the FM-1's keys and close together in every key */
+        static const char *const IN_C[] = {"I V vi IV", "I vi IV V", "I IV V", "ii V I", "I vi ii V", "I V vi iii IV I IV V", "I IV vii dim iii vi ii V I", "I I I I IV IV I I V IV I I"},
+                          *const IN_A[] = {"i VII VI V", "i VI III VII", "i VII VI VII", "i iv V", "ii dim V i", "i iv VII III VI ii dim V i"};
+        CHECK(progressions(key_make(0, 0)) == 8 && progressions(key_make(0, 1)) == 6, "how many progressions");
+        for (i = 0; i < 30; i++) for (j = 0; j < progressions(key_make(i % 15 - 7, i >= 15)); j++) {
+            mkey_t k = key_make(i % 15 - 7, i >= 15); const progression_t *p = progression(k, j); char all[80] = "", o[16]; int lo = 127, hi = 0, s, n, in, moved = 0;
+            uint8_t m[TH_MAX], was[3]; note_t r; sound_t out[PLAY_MAX];
+            for (s = 0; s < p->n; s++) {
+                int c = progression_chord(k, j, s, &r, m), want = key_chord(k, p->chord[s], 0, &r), place = circle_place(c, r, &in); uint16_t got = 0;
+                key_roman(k, p->chord[s], 0, o); strcat(all, s ? " " : ""); strcat(all, o);
+                for (n = 0; n < 3; n++) { got |= (uint16_t)(1u << m[n] % 12); lo = m[n] < lo ? m[n] : lo; hi = m[n] > hi ? m[n] : hi; }
+                CHECK(c == want && got == shape_mask(&CHORDS[c], r) && m[0] < m[1] && m[1] < m[2], "%s chord %d", p->name, s);
+                CHECK(c == 2 ? place == -1 : note_pc((note_t)(circle_key(key_sig(k), place) + 3 * in)) == note_pc(r) && in == (c == 1), "%s: chord %d on the circle", p->name, s);
+                for (n = 0; n < 3 && s; n++) moved = abs(m[n] - was[n]) > moved ? abs(m[n] - was[n]) : moved;
+                memcpy(was, m, 3);
+            }
+            CHECK(p->n != 8 || !p->heard[1][0], "%s: one line", p->name);
+            CHECK(!strcmp(all, k.minor ? IN_A[j] : IN_C[j]), "%s: %s", p->name, all);
+            CHECK(lo >= 53 && hi <= 79 && hi - lo <= 16 && moved <= 7, "%s in key %d: %d to %d, moves %d", p->name, i, lo, hi, moved);
+            CHECK(progression_play(k, j, out) == 3 * p->n && out[3 * p->n - 1].at == (p->n - 1) * PG_STEP, "%s: played", p->name);
+        }
     }
     printf("%d checks, %d failures\n", checks, fails);
     return fails != 0;

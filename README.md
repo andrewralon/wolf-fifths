@@ -23,7 +23,7 @@ lessons, questions and sounds, made from the same source.
 | --- | --- |
 | Explore | Any chord or scale, its notes on the keys, and how it sounds |
 | Learn | A lesson for each scale: what it is, its notes, its steps, two or three tunes, how to remember it, and six questions |
-| Circle | The circle of fifths, major and minor, with the chords of each key |
+| Circle | The circle of fifths, major and minor, with the chords of each key. Its second page has common chord progressions, in any key |
 | Quiz | Play the answer on the keys, or choose one of four |
 | Ear | Name the interval, chord or scale you hear |
 | Identify | Play some notes, and it names them |
@@ -33,6 +33,10 @@ lessons, questions and sounds, made from the same source.
 **Steps.** W is a whole step, two keys up, and H a half step, the very next key. W W H W W W H is major from any note, and the
 same steps begun in another place make Dorian, Mixolydian and the other modes. Learn shows the steps of each scale. The quiz
 topic SCALE STEPS asks for them both ways, and has you play them.
+
+**Chord progressions.** Choose Circle again for its second page: the pop loop I V vi IV, the 50s loop, ii V I, the 12-bar blues, the
+full circle and others, and in minor keys their own. Each chord lights up on the circle and the keys as it plays, with a song
+or a style to know it by.
 
 **The key** is the same in every mode, major or minor. Quiz questions are in random keys, or stay in yours: Settings, QUIZ
 KEYS. In a minor key the chord on the 5th note is asked for as V, major. Circle also shows the minor v.
@@ -61,7 +65,7 @@ so that you can play it upwards: an octave on a phone, two on a wider screen.
 | Answer a question with four choices | Tap one | 1 to 4 |
 | Hear it | Hear | Space |
 | Go on, show the answer, turn a chord over | The coloured button | Enter |
-| The one before or after: chord, page, question, key by fifths | ‹ and › | Left and right |
+| The one before or after: chord, page, question, key by fifths, progression | ‹ and › | Left and right |
 
 A MIDI keyboard works too, in browsers with Web MIDI, such as Chrome and Edge: **Connect a MIDI keyboard**, on the first
 screen and in Settings.
@@ -87,8 +91,8 @@ Every mode has its own button, in the order of the panel:
 | --- | --- |
 | FX | Explore |
 | SEL | Learn |
-| ENV | Circle |
-| LFO | Identify |
+| ENV | Circle. ENV again: its chord progressions, and back |
+| LFO | Identify, always from its first page |
 | GLO | Settings. GLO again: help for the mode you are in |
 | HOME | The menu, and back |
 | SAVE | Progress. Nothing needs saving by hand |
@@ -113,7 +117,8 @@ The rest depends on the mode. The bottom row of the screen says what matters mos
 | --- | --- | --- |
 | Explore | K1 root, which is the key; K2 chord or scale; K3 or SELECT shape; K4 inversion | PLAY hear it |
 | Learn | K1 key, K3 lesson, SELECT page | EDIT next page, PLAY hear it |
-| Circle | K1 or SELECT the key, by fifths; K2 chord in the key; K3 relative key; K4 parallel key | PLAY hear it |
+| Circle | K1 or SELECT the key, by fifths; K2 chord in the key; K3 relative key; K4 parallel key | PLAY hear it, ENV progressions |
+| Circle, progressions | K1 key, K2 progression, SELECT chord by chord, K3 relative key, K4 parallel key | PLAY hear it, ENV the first page |
 | Quiz & Ear | K1 or SELECT choose an answer, K2 history, K3 topic, K4 level 1-3 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
 | Identify | | Hold notes, or send them over MIDI; PLAY hear them, REC clear |
 | Progress | | Hold REC two seconds to start over |

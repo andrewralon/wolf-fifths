@@ -183,3 +183,76 @@ void keys_range(const uint8_t *m, int n, uint8_t r[2])
     }
     r[1] = (uint8_t)(r[1] < r[0] + 12 ? r[0] + 12 : r[1]);
 }
+
+/* major: I ii iii IV V vi vii are 0..6; minor: i ii III iv v V VI VII vii are 0..8 */
+static const progression_t MAJOR_PG[] = {
+    {"POP LOOP", {"Despacito,", "from vi on"}, 4, {0, 4, 5, 3}},
+    {"50s LOOP", {"Duke of Earl", ""}, 4, {0, 5, 3, 4}},
+    {"THREE CHORDS", {"Rock, blues", "and country"}, 3, {0, 3, 4}},
+    {"JAZZ", {"Afternoon", "in Paris"}, 3, {1, 4, 0}},
+    {"TURNAROUND", {"Jazz, and back", "to the start"}, 4, {0, 5, 1, 4}},
+    {"CANON", {"Pachelbel", ""}, 8, {0, 4, 5, 2, 3, 0, 3, 4}},
+    {"FULL CIRCLE", {"Bach, Mozart", ""}, 8, {0, 3, 6, 2, 5, 1, 4, 0}},
+    {"12-BAR BLUES", {"Blues and early", "rock"}, 12, {0, 0, 0, 0, 3, 3, 0, 0, 4, 3, 0, 0}},
+}, MINOR_PG[] = {
+    {"ANDALUSIAN", {"Hit the Road", "Jack"}, 4, {0, 7, 6, 5}},
+    {"POP LOOP", {"Despacito", ""}, 4, {0, 6, 2, 7}},
+    {"ROCK LOOP", {"Stairway to", "Heaven"}, 4, {0, 7, 6, 7}},
+    {"THREE CHORDS", {"The plainest", "in minor"}, 3, {0, 3, 5}},
+    {"JAZZ", {"Jazz in minor", "keys"}, 3, {1, 5, 0}},
+    {"FULL CIRCLE", {"I Will Survive", ""}, 8, {0, 3, 7, 2, 6, 1, 5, 0}},
+};
+int progressions(mkey_t k) { return k.minor ? (int)(sizeof MINOR_PG / sizeof MINOR_PG[0]) : (int)(sizeof MAJOR_PG / sizeof MAJOR_PG[0]); }
+const progression_t *progression(mkey_t k, int i)
+{
+    i = i < 0 || i >= progressions(k) ? 0 : i;
+    return k.minor ? &MINOR_PG[i] : &MAJOR_PG[i];
+}
+static int apart(int a, int b) { return a < b ? b - a : a - b; }
+int progression_chord(mkey_t k, int i, int step, note_t *root, uint8_t m[TH_MAX])
+{
+    const progression_t *p = progression(k, i);
+    int j, c = 0, inv, n, first = 0;
+    step = step < 0 ? 0 : step >= p->n ? p->n - 1 : step;
+    for (j = 0; j <= step; j++) {                   /* each as near as it can be to the one before, as hands move, but not wandering off */
+        uint8_t was[3], t[TH_MAX + 1];
+        int best = 9999, up;
+        c = key_chord(k, p->chord[j], 0, root);
+        if (!j) {
+            example(&CHORDS[c], *root, 0, 0, t);
+            first = t[0];
+            m[0] = t[0], m[1] = t[1], m[2] = t[2];
+            continue;
+        }
+        was[0] = m[0], was[1] = m[1], was[2] = m[2];
+        for (inv = 0; inv < 3; inv++)
+            for (up = -12; up <= 12; up += 12) {
+                int cost = 0;
+                example(&CHORDS[c], *root, inv, 0, t);
+                for (n = 0; n < 3; n++)
+                    cost += 2 * apart(t[n] + up, was[n]);
+                cost += apart(t[0] + up, first);
+                if (t[0] + up >= 53 && t[2] + up <= 79 && cost < best)
+                    for (best = cost, n = 0; n < 3; n++)
+                        m[n] = (uint8_t)(t[n] + up);
+            }
+    }
+    return c;
+}
+int progression_play(mkey_t k, int i, sound_t out[PLAY_MAX])
+{
+    int j, n, c = 0;
+    note_t r;
+    uint8_t m[TH_MAX];
+    for (j = 0; j < progression(k, i)->n; j++) {
+        progression_chord(k, i, j, &r, m);
+        for (n = 0; n < 3 && c < PLAY_MAX; n++, c++)
+            out[c].note = m[n], out[c].at = (uint16_t)(j * PG_STEP), out[c].len = PG_STEP - 60;
+    }
+    return c;
+}
+int circle_place(int chord, note_t root, int *inner)
+{
+    *inner = chord == 1;
+    return chord > 1 ? -1 : (root - (*inner ? 3 : 0) + 24) % 12;
+}

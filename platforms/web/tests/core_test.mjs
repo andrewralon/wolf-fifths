@@ -149,7 +149,25 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
       }
     });
   }
+  const pitch = (name) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[name[0]] + name.split("#").length - name.slice(1).split("b").length + 12) % 12;
+  /* the progressions: every chord in reach, its place, and the whole of it played */
+  for (const k of info.keys) {
+    core.key(k.signature, !!k.minor);
+    const { names } = study.progression(0, 0);
+    check(names.length === (k.minor ? 6 : 8), `${k.name}: its progressions`);
+    names.forEach((name, i) => {
+      const { chords, low, high } = study.progression(i, 0);
+      chords.forEach((c, d) => {
+        const p = study.progression(i, d), circle = study.circle(0), at = `${k.name}, ${name}, chord ${d}`, mask = p.one.reduce((m, [n]) => m | 1 << n % 12, 0);
+        check(p.name === name && p.step === d && p.at === i && p.lit === mask && p.low === low && p.high === high, at);
+        check(p.play.length === 3 * chords.length && p.play.every(([n]) => n >= low && n <= high) && high - low <= 16, `${at}: in reach`);
+        check(c.name.endsWith("dim") ? p.place < 0 : pitch(circle.keys[p.place][p.inner ? "minor" : "major"]) === pitch(c.name) && !!p.inner === c.name.endsWith("m"), `${at}: on the circle, ${c.name}`);
+      });
+    });
+  }
   core.key(0, false);
+  check(study.progression(0, 0).chords.map((c) => `${c.degree} ${c.name}`).join(" ") === "I C V G vi Am IV F", "the pop loop");
+  check(study.progression(99, 99).at === 0, "a progression there isn't");
   check(study.shape(false, 0, 9).line === "ROOT POSITION", "an inversion there isn't");
   check(study.circle(0).chords.map((c) => c.degree).join(" ") === "I ii iii IV V vi vii°", "the numerals");
   core.relativeKey();
