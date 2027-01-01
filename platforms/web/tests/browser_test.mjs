@@ -474,7 +474,7 @@ try {
   await until("window.peak() < .001", 6000);
   await finger("#hear");
   const steps_ = [], pressed = `[...document.querySelectorAll("#chords button")].findIndex((b) => b.getAttribute("aria-pressed") === "true")`;
-  for (const t = Date.now(); Date.now() - t < 4200; await sleep(60)) { const now = `${await run(pressed)} ${await run(`document.querySelector("#ring .now text")?.textContent`)}`; if (now !== steps_.at(-1)) steps_.push(now); }
+  for (const t = Date.now(); Date.now() - t < 4200; await sleep(60)) { const now = await run(`${pressed} + " " + document.querySelector("#ring .now text")?.textContent`); if (now !== steps_.at(-1)) steps_.push(now); }
   check(steps_.join(", ") === "0 C, 1 G, 2 Am, 3 F, 0 C", "each chord in its turn, on the circle too: " + steps_);
   await finger("#chords button:nth-child(3)");
   check((await run(pressed)) === 2 && await loud(400) > .02, "a tap on a chord plays it");

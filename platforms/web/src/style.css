@@ -163,7 +163,7 @@ body:not([data-view="quiz"], [data-view="ear"], [data-view="try"]) #controls:has
   .question { min-height: 4rem; }
   .card, .wheel, .record { flex-basis: 150px; } .record { gap: 8px; }
   #chords:is(.nine, .eight) { grid-template-columns: 1fr 1fr; gap: 2px; } :is(.nine, .eight) .chord { flex-direction: column; justify-content: center; gap: 0; padding: 0; font-size: 1rem; } :is(.nine, .eight) .chord small { width: auto; font-size: .8rem; line-height: 1; text-align: center; }
-  #app { gap: 6px; } .won { gap: 3px; font-size: 1.15rem; } .won img { flex-basis: 90px; min-height: 24px; } #pun { font-size: 1.5rem; }
+  #app { gap: 6px; } .won { flex-basis: 170px; gap: 3px; font-size: 1.15rem; } .won img { flex-basis: 90px; min-height: 24px; } #pun { font-size: 1.3rem; } #won p { line-height: 1.15; }
   #menu img { width: 56px; height: 56px; } #menu { gap: 8px; } #modes { gap: 8px; } #modes button { padding: 6px 4px; }
   .card { gap: 5px; } #lines { font-size: 1.1rem; line-height: 1.25; } #title.long { font-size: 1.4rem; }
 }
