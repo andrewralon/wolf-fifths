@@ -65,7 +65,7 @@ static void ask(flow_t *f)
 {
     ask_t a;
     int last = f->q.topic, all, n, t, topics_n = 0;
-    a.topics = (uint8_t)(f->lesson >= 0 ? 1u << T_SCALE : f->drill >= 0 ? 1u << f->drill : f->topics);
+    a.topics = (uint8_t)(f->lesson >= 0 ? 1u << T_SCALE | 1u << T_STEPS : f->drill >= 0 ? 1u << f->drill : f->topics);
     a.level = f->level;
     a.ear = f->ear;
     a.in_key = (uint8_t)(f->lesson < 0 && f->in_key);
@@ -81,7 +81,7 @@ static void ask(flow_t *f)
         f->won = WON_ALL;
         f->won_n = (int16_t)all;
         f->won_topic = (int8_t)(f->drill >= 0 ? f->drill : -1);
-    } else if (topics_n > 1 && (a.topics >> last & 1u) && !(f->told >> last & 1u)
+    } else if (f->lesson < 0 && topics_n > 1 && (a.topics >> last & 1u) && !(f->told >> last & 1u)
                && !quiz_left(&a, &f->asked, 1u << last, &all) && all) {
         f->told |= (uint8_t)(1u << last);
         f->won = WON_TOPIC;
@@ -268,14 +268,14 @@ void flow_detail(const flow_t *f, char out[40])
     out[0] = 0;
     if (!f->live)
         return;
-    if (f->q.form == Q_EAR && f->state != QS_ASK)
+    if ((f->q.form == Q_EAR || (f->q.topic == T_STEPS && f->q.form == Q_BUILD)) && f->state != QS_ASK)
         quiz_heard(&f->q, out);
     if (!out[0])
         text_add(out, f->q.prompt[1][0] ? f->q.prompt[1] : SAID_LISTEN);
 }
 const char *flow_said(const flow_t *f)
 {
-    return f->state == QS_RIGHT ? SAID_RIGHT : f->state == QS_WRONG ? f->shown ? SAID_SHOWN : SAID_SLIP : f->missed ? SAID_MISS : SAID_PLAY;
+    return f->state == QS_RIGHT ? SAID_RIGHT : f->state == QS_WRONG ? f->shown ? SAID_SHOWN : SAID_SLIP : f->missed ? SAID_MISS : f->q.ordered ? SAID_UP : SAID_PLAY;
 }
 void flow_won_what(const flow_t *f, char out[48])
 {
@@ -304,6 +304,13 @@ void flow_won_score(const flow_t *f, char out[48])
 }
 int flow_hear(const flow_t *f, sound_t out[PLAY_MAX])
 {
-    int t = f->q.topic;
-    return !f->live ? 0 : play_line(f->q.midi, f->q.midi_n, t == T_SCALE ? 280 : t == T_INTERVAL ? 520 : 200, t != T_SCALE, out);
+    int t = f->q.topic, scale = t == T_SCALE || t == T_STEPS;
+    return !f->live ? 0 : play_line(f->q.midi, f->q.midi_n, scale ? 280 : t == T_INTERVAL ? 520 : 200, !scale, out);
 }
+void flow_range(const flow_t *f, uint8_t r[2])
+{
+    int secret = (f->state == QS_ASK || (f->state == QS_RIGHT && f->q.answer == A_PLAY))     /* (not under the player's fingers) */
+                 && (f->ear || f->q.topic == T_KEYSIG || f->q.topic == T_DIATONIC);
+    keys_range(f->q.midi, f->live && !secret ? f->q.midi_n : 0, r);
+}
+int flow_start_key(const flow_t *f) { return f->live && f->q.ordered && f->state == QS_ASK ? f->q.midi[0] : -1; }

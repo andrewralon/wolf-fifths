@@ -73,4 +73,8 @@ void flow_detail(const flow_t *f, char out[40]);    /* the line under it; by ear
 const char *flow_said(const flow_t *f);             /* under a question played on the keys: how it goes */
 void flow_won_what(const flow_t *f, char out[48]);  /* a celebration: "SCALES, LEVEL 2" */
 void flow_won_score(const flow_t *f, char out[48]); /* "ALL 13 DONE.  SCORE 12/13" */
+/* the keys to have in reach, as MIDI notes: from the lowest note on, so that it can be played upwards. Where that would give
+ * the answer away, C and up */
+void flow_range(const flow_t *f, uint8_t from_to[2]);
+int flow_start_key(const flow_t *f);                /* the key a scale is played from, lit while it is asked; -1 none */
 int flow_hear(const flow_t *f, sound_t out[PLAY_MAX]);  /* the question's notes, with their times; returns how many */

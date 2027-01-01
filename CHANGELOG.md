@@ -2,6 +2,23 @@
 
 Each version is tagged, and its commit is the source it was built from.
 
+## 1.1.0
+
+For the web app and the FM-1 alike. Saved settings and progress carry over.
+
+- **Steps.** Each lesson shows its scale's whole and half steps, such as W W H W W W H for major, and how the modes are the same
+  steps begun in another place. A new quiz topic, SCALE STEPS, asks which scale has these steps, which steps make this scale,
+  and to play steps from a note.
+- **The piano in the web app begins where the scale or the chord does**, so that it can be played upwards in order. It was always
+  C to C. The key a scale starts from is lit, on the FM-1 too.
+- **No more hints.** A wrong note doesn't light the keys to play. The setting HINTS is gone. The answer can still be shown.
+- **More tunes**: two or three for each scale, the traditional ones checked against a score.
+- **A button for every mode on the FM-1**: FX Explore, SEL Learn, ENV Circle, LFO Identify, GLO Settings and then help, SAVE
+  Progress, ARP Ear, SEQ Quiz. Help was on ARP, the key on GLO, and SAVE saved, which it does by itself. The key is now a row in
+  Settings. In Explore K2 chooses chords or scales, and in Circle K3 is the relative key and K4 the parallel one.
+- **Touch**, a new setting: keys from soft to loud, or all the same.
+- A lesson ends with six questions. It was four.
+
 ## 1.0.0 (`v1.0.0`)
 
 The first full release. It is test build 13 with a new version number; nothing else has changed.

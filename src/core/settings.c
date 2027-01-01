@@ -7,10 +7,11 @@ void settings_defaults(settings_t *s)
     s->magic = SET_MAGIC;
     s->level = 1;
     s->sound = SOUND_ORDER[0];
-    s->hints = 1;
+    s->touch = 1;
     s->topics = (1u << T_N) - 1u;
     s->tonic = 0;
-    s->minor = s->in_key = s->spare = 0;
+    s->minor = s->in_key = 0;
+    s->since = 1;
     s->learned = 0;
 }
 int settings_load(settings_t *s, const void *saved, int bytes)
@@ -20,7 +21,10 @@ int settings_load(settings_t *s, const void *saved, int bytes)
     if (bytes == SETTINGS_OLD || bytes == (int)sizeof *s) {      /* the old ones are the first 8 bytes */
         for (i = 0; i < bytes; i++)
             ((uint8_t *)s)[i] = ((const uint8_t *)saved)[i];
-        if (s->magic == SET_MAGIC && s->level >= 1 && s->level <= 3 && s->sound < NSOUND && s->hints < 2 && s->topics
+        if (bytes == SETTINGS_OLD || !s->since)                  /* the new topic is on */
+            s->topics |= 1u << T_STEPS, s->touch = 1;
+        s->since = 1;
+        if (s->magic == SET_MAGIC && s->level >= 1 && s->level <= 3 && s->sound < NSOUND && s->touch < 2 && s->topics
             && !(s->topics >> T_N) && s->in_key < 2 && key_ok(settings_key(s)))
             return 1;
         settings_defaults(s);
@@ -30,14 +34,21 @@ int settings_load(settings_t *s, const void *saved, int bytes)
 
 const char *setting_name(int row)
 {
-    static const char *const NAME[SR_TOPICS] = {"LEVEL", "SOUND", "QUIZ KEYS", "HINTS"};
+    static const char *const NAME[SR_TOPICS] = {"LEVEL", "SOUND", "TOUCH", "KEY", "QUIZ KEYS"};
     return row < SR_TOPICS ? NAME[row] : TOPIC_NAME[row - SR_TOPICS];
 }
 const char *setting_value(const settings_t *s, int row)
 {
     static const char *const LEVEL[4] = {"", "1", "2", "3"};
+    static char k[16];
+    if (row == SR_KEY) {
+        key_name(settings_key(s), k);
+        return k;
+    }
+    if (row == SR_TOUCH)
+        return s->touch ? "SOFT TO LOUD" : "ALL THE SAME";
     return row == SR_LEVEL ? LEVEL[s->level] : row == SR_SOUND ? SOUND_NAME[s->sound] : row == SR_KEYS ? s->in_key ? "MY KEY" : "RANDOM"
-           : (row == SR_HINTS ? s->hints : s->topics >> (row - SR_TOPICS) & 1) ? "ON" : "OFF";
+           : (s->topics >> (row - SR_TOPICS) & 1) ? "ON" : "OFF";
 }
 int setting_turn(settings_t *s, int row, int e)
 {
@@ -47,8 +58,10 @@ int setting_turn(settings_t *s, int row, int e)
         s->sound = sound_next(s->sound, e);
     } else if (row == SR_KEYS) {
         s->in_key ^= 1u;
-    } else if (row == SR_HINTS) {
-        s->hints ^= 1u;
+    } else if (row == SR_TOUCH) {
+        s->touch ^= 1u;
+    } else if (row == SR_KEY) {
+        settings_set_key(s, key_up(settings_key(s), e));
     } else {
         uint8_t t = (uint8_t)(s->topics ^ 1u << (row - SR_TOPICS));
         if (!t)
@@ -57,9 +70,18 @@ int setting_turn(settings_t *s, int row, int e)
     }
     return 1;
 }
-int setting_next(settings_t *s, int row) { return setting_turn(s, row, row == SR_LEVEL && s->level == 3 ? -2 : 1); }
-int setting_switch(int row) { return row != SR_LEVEL && row != SR_SOUND; }
+int setting_next(settings_t *s, int row)
+{
+    if (row == SR_KEY) {
+        settings_set_key(s, key_parallel(settings_key(s)));
+        return 1;
+    }
+    return setting_turn(s, row, row == SR_LEVEL && s->level == 3 ? -2 : 1);
+}
+int setting_asks(const settings_t *s, int row) { return row == SR_KEY ? s->in_key : row != SR_SOUND && row != SR_TOUCH; }
+int setting_switch(int row) { return row != SR_LEVEL && row != SR_SOUND && row != SR_KEY; }
 mkey_t settings_key(const settings_t *s) { mkey_t k; k.tonic = s->tonic; k.minor = s->minor; return k; }
+int settings_vel(const settings_t *s, int vel) { return s->touch ? vel : EVEN_VEL; }
 void settings_set_key(settings_t *s, mkey_t k) { k = key_near(k); s->tonic = k.tonic; s->minor = k.minor; }
 void settings_quiz(const settings_t *s, flow_t *f)
 {

@@ -172,3 +172,14 @@ void notes_name(const uint8_t *m, int n, heard_t *h)
     if (n == 2 && m[1] - m[0] > 12)
         add(h->line, "PLUS AN OCTAVE OR MORE");
 }
+void keys_range(const uint8_t *m, int n, uint8_t r[2])
+{
+    int i;
+    r[0] = n ? 127 : 60;
+    r[1] = n ? 0 : 72;
+    for (i = 0; i < n; i++) {
+        r[0] = m[i] < r[0] ? m[i] : r[0];
+        r[1] = m[i] > r[1] ? m[i] : r[1];
+    }
+    r[1] = (uint8_t)(r[1] < r[0] + 12 ? r[0] + 12 : r[1]);
+}

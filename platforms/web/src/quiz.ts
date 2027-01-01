@@ -97,14 +97,15 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
     show(mode) { begin(mode === "ear", -1); },
     lesson(i) { page.view("try"); begin(false, i); },
     done: () => !!v.won,
-    /* any octave counts, so a note lights in each: the answer once there is one, or help after a slip */
+    /* any octave counts, so a note lights in each: the answer once there is one. While a scale is asked, where it starts */
     look(note): Look {
       const bit = 1 << note % 12, asking = v.state === ASK;
       if (v.badKey === note) return "bad";
       if (!v.live) return "";
-      if (asking) return v.got & bit ? "good" : v.hints && v.missed && v.wanted & bit ? "hint" : "";
+      if (asking) return v.got & bit ? "good" : v.startKey === note ? "root" : "";
       return (v.byKeys && v.wanted || v.midi.reduce((m, n) => m | 1 << n % 12, 0)) & bit ? "good" : "";
     },
+    range: () => v,
     secret: () => !!v.live && v.state === ASK,
     changed: update,
     press(note) { quiz.note(note); update(); },

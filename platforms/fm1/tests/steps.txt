@@ -1,0 +1,63 @@
+# SCALE STEPS, its three kinds of question; where a scale starts is lit, and nothing else, also after a mistake
+wait 1500
+go QUIZ
+turn K3 7
+wait 50
+expect topic 6
+run_to_play
+wait 1500
+expect topic 6
+expect start >52
+expect lit 1
+shot steps-play.png
+answer wrong
+wait 300
+expect state 0
+expect lit <3
+wait 2000
+expect lit <3
+shot steps-miss.png
+tap REC
+wait 100
+expect state 2
+expect start -1
+expect lit >4
+shot steps-shown.png
+tap EDIT
+wait 50
+run_to_play
+wait 50
+answer right
+wait 100
+expect state 1
+shot steps-right.png
+# from four choices: the scale of these steps, and the steps of a scale
+go QUIZ
+turn K3 0
+turn K4 2
+wait 1500
+shot steps-a.png
+answer right
+tap EDIT
+wait 100
+shot steps-b.png
+answer right
+tap EDIT
+wait 100
+shot steps-c.png
+answer right
+tap EDIT
+wait 100
+shot steps-d.png
+# a chord: nothing is lit before its answer
+turn K3 -5
+wait 50
+expect topic 1
+run_to_play
+wait 1500
+expect lit 0
+expect start -1
+answer wrong
+wait 2000
+expect lit <2
+expect foot_w <237

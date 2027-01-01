@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEXT = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'|`((?:[^`\\$]|\\.)*)`')
 # the same word for something else: the FM-1's own help, and what its buttons and rows are called
-FINE = {"platforms/fm1/app.c": {"chords", "scales", "quiz", "topic", "sound", "level", "octave"}, "platforms/web/src/study.ts": {"chords", "scales"},
+FINE = {"platforms/fm1/app.c": {"chords", "scales", "quiz", "topic", "sound", "level", "octave", "progress"}, "platforms/web/src/study.ts": {"chords", "scales"},
         "platforms/web/src/sound.ts": {"sound"}, "platforms/web/src/worklet.ts": {"sound"}}      # (messages between the two)
 
 

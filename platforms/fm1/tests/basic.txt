@@ -26,7 +26,7 @@ wait 4000
 expect voices 0
 expect peak_db_min -30
 expect peak_db_max -1
-tap SEL
+turn K2 1
 wait 50
 turn K3 3
 wait 1500
@@ -157,18 +157,25 @@ turn SELECT 1
 turn K1 1
 wait 50
 expect sound 0
-turn SELECT 1
+turn SELECT 3
 turn K1 1
 wait 50
 expect in_key 1
 tap EDIT
 wait 50
 expect in_key 0
-turn SELECT 2
+turn SELECT 1
 turn K1 1
 wait 50
-expect topics 62
+expect topics 126
 shot settings.png
+# the keys soft to loud, or all the same
+turn SELECT -3
+expect touch 1
+tap EDIT
+wait 50
+expect touch 0
+shot settings-touch.png
 tap SAVE
 wait 100
 expect dirty 0
@@ -176,13 +183,14 @@ reboot
 wait 1500
 expect over 1
 expect sound 0
-expect topics 62
+expect topics 126
+expect touch 0
 expect level 3
 expect best 1
 expect seen >2
 # all the topics cannot be turned off
 go SETTINGS
-turn SELECT 5
+turn SELECT 6
 turn K1 1
 turn SELECT 1
 turn K1 1
@@ -193,7 +201,17 @@ turn K1 1
 turn SELECT 1
 turn K1 1
 wait 50
+expect topics 64
+turn K1 1
+turn SELECT 1
+turn K1 1
+wait 50
 expect topics 32
+turn SELECT -1
+turn K1 1
+wait 50
+expect topics 32
+shot settings-end.png
 # only CHORDS IN KEYS: nothing to ask by ear, and it says so
 go EAR
 wait 100

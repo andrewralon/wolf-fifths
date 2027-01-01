@@ -32,7 +32,7 @@ static int item_n(int t)
     switch (t) {
     case T_INTERVAL: return IV_ITEM_N;
     case T_CHORD: return CHORD_N;
-    case T_SCALE: return SCALE_N;
+    case T_SCALE: case T_STEPS: return SCALE_N;
     case T_DIATONIC: return 15;                  /* the 7 chords of a major key, then 8 of a minor key: not its v */
     default: return 30;                          /* keys by signature, 7 flats .. 7 sharps: major, then minor */
     }
@@ -44,7 +44,7 @@ static int item_level(int t, int i)
     switch (t) {
     case T_INTERVAL: return i < 5 ? 1 : 2;
     case T_CHORD: return CHORDS[i].level;
-    case T_SCALE: return SCALES[i].level;
+    case T_SCALE: case T_STEPS: return SCALES[i].level;
     case T_DIATONIC: return i < 7 ? 1 : 2;
     default:
         f = i % 15 < 7 ? 7 - i % 15 : i % 15 - 7;
@@ -93,9 +93,12 @@ int progress_valid(const progress_t *p)
 
 int progress_load(progress_t *p, const void *saved, int bytes)
 {
-    /* build 1 to 10: the same, with 24 items a topic. The items have kept their numbers */
-    struct old { uint32_t version; uint8_t box[T_N][24], miss[T_N][24]; uint16_t seen[T_N], hit[T_N], streak, best; };
-    typedef char old_size[sizeof(struct old) == PROGRESS_OLD ? 1 : -1];
+    /* build 1 to 10: the same, with 24 items a topic; then up to 1.0.0 with 30. Both had six topics. The topics and the
+     * items have kept their numbers */
+    enum { WAS = 6 };
+    struct old { uint32_t version; uint8_t box[WAS][24], miss[WAS][24]; uint16_t seen[WAS], hit[WAS], streak, best; };
+    struct old2 { uint32_t version; uint8_t box[WAS][30], miss[WAS][30]; uint16_t seen[WAS], hit[WAS], streak, best; };
+    typedef char old_size[sizeof(struct old) == PROGRESS_OLD && sizeof(struct old2) == PROGRESS_1_0 ? 1 : -1];
     const uint8_t *from = saved;
     uint8_t *to = (uint8_t *)p;
     int i, t;
@@ -108,7 +111,7 @@ int progress_load(progress_t *p, const void *saved, int bytes)
         for (i = 0; i < bytes; i++)
             ((uint8_t *)&o)[i] = from[i];
         progress_reset(p);
-        for (t = 0; t < T_N; t++) {
+        for (t = 0; t < WAS; t++) {
             for (i = 0; i < 24; i++) {
                 p->box[t][i] = o.box[t][i];
                 p->miss[t][i] = o.miss[t][i];
@@ -119,6 +122,22 @@ int progress_load(progress_t *p, const void *saved, int bytes)
         p->streak = o.streak;
         p->best = o.best;
         p->version = o.version == 1u ? QUIZ_VERSION : 0;
+    } else if (bytes == PROGRESS_1_0) {
+        struct old2 o;
+        for (i = 0; i < bytes; i++)
+            ((uint8_t *)&o)[i] = from[i];
+        progress_reset(p);
+        for (t = 0; t < WAS; t++) {
+            for (i = 0; i < 30; i++) {
+                p->box[t][i] = o.box[t][i];
+                p->miss[t][i] = o.miss[t][i];
+            }
+            p->seen[t] = o.seen[t];
+            p->hit[t] = o.hit[t];
+        }
+        p->streak = o.streak;
+        p->best = o.best;
+        p->version = o.version == 2u ? QUIZ_VERSION : 0;
     } else {
         p->version = 0;
     }
@@ -129,6 +148,7 @@ int progress_load(progress_t *p, const void *saved, int bytes)
 }
 
 /* ---- making a question ---- */
+#define V_STEPS 2                                /* T_STEPS: whose are they; which are its; then, played from a root */
 #define V_ROOTS 18                               /* roots Cb (-7) .. A# (10): variant = root + 7, and V_ROOTS more when named */
 static int acc_ok(note_t n) { int a = note_acc(n); return a >= -1 && a <= 1; }
 variants_t quiz_variants(const ask_t *a, int t, int item)
@@ -169,7 +189,7 @@ variants_t quiz_variants(const ask_t *a, int t, int item)
     for (r = -7; r <= 10; r++) {
         if (a->in_key) {                         /* a scale from the tonic; chords and intervals from the key's notes */
             f = r - key_sig(a->key);
-            if (t == T_SCALE ? r != a->key.tonic : f < -1 || f > 5)
+            if (t == T_SCALE || t == T_STEPS ? r != a->key.tonic : f < -1 || f > 5)
                 continue;
         } else if (r < lo || r > hi) {
             continue;
@@ -177,6 +197,10 @@ variants_t quiz_variants(const ask_t *a, int t, int item)
         if (t == T_INTERVAL ? !acc_ok((note_t)(r + INTERVALS[IV_ITEMS[item]].fifths))
                             : shape_max_acc(t == T_CHORD ? &CHORDS[item] : &SCALES[item], (note_t)r) > 1)
             continue;
+        if (t == T_STEPS) {
+            v |= 3u | (variants_t)1 << (r + 7 + V_STEPS);
+            continue;
+        }
         v |= (variants_t)(a->ear ? 0u : 1u) << (r + 7) | (variants_t)1 << (r + 7 + V_ROOTS);
     }
     return v;
@@ -202,11 +226,12 @@ static void note_list(char *d, const char *end, const shape_t *s, note_t root)
     }
 }
 
+static void nm_steps(int i, char *d, const char *e) { char t[40]; scale_steps(&SCALES[i], t); cat(d, e, t); }
 /* four choices, the right one among them, no two reading the same */
 static void add_choices(question_t *q, void (*name)(int, char *, const char *), int right, int first, int n, int level,
                         uint32_t *rng)          /* from n items, `first` on */
 {
-    int i, j, tries;
+    int i, j, tries, steps = name == nm_steps;
     q->answer = A_CHOICE;
     q->right = (uint8_t)quiz_rnd(rng, 4);
     q->choice[q->right][0] = 0;
@@ -217,8 +242,8 @@ static void add_choices(question_t *q, void (*name)(int, char *, const char *), 
         for (tries = 0;; tries++) {
             int c = first + (int)quiz_rnd(rng, (uint32_t)n), dup = 0;
             /* first from what the level knows; if that has too few, from everything */
-            if (tries < 40 && item_level(q->topic, c) > level)
-                continue;
+            if (tries < 40 && (steps ? SCALES[c].n != SCALES[right].n : item_level(q->topic, c) > level))
+                continue;                        /* (steps: as many of them, or counting would do) */
             q->choice[i][0] = 0;
             name(c, q->choice[i], q->choice[i] + sizeof q->choice[0] - 1);
             for (j = 0; j < 4; j++) {
@@ -338,6 +363,8 @@ int quiz_next(question_t *q, const progress_t *p, const ask_t *a, asked_t *k, ui
             if (!pass) {
                 total += weight;
             } else if (r < weight) {
+                if (t == T_STEPS && (w & 3u) && quiz_rnd(rng, 2))
+                    w &= 3u;                     /* as often about the steps as played from one of the many roots */
                 for (n = (int)quiz_rnd(rng, (uint32_t)bits(w)), v = 0; !(w >> v & 1u) || n--; v++)
                     ;
                 return quiz_make(q, a, t, i, v, rng);
@@ -350,6 +377,16 @@ int quiz_next(question_t *q, const progress_t *p, const ask_t *a, asked_t *k, ui
     }
 }
 
+static void in_order(question_t *q, const shape_t *s)     /* a scale: upwards, and home to the octave */
+{
+    int i;
+    q->mask = shape_mask(s, q->root);
+    q->ordered = 1;
+    q->seq_n = (uint8_t)(s->n + 1);
+    for (i = 0; i < s->n; i++)
+        q->seq[i] = (uint8_t)note_pc(shape_note(s, q->root, i));
+    q->seq[s->n] = q->seq[0];
+}
 int quiz_make(question_t *q, const ask_t *a, int t, int item, int variant, uint32_t *rng)
 {
     int f, i, level = a->level, ear = a->ear;
@@ -395,15 +432,10 @@ int quiz_make(question_t *q, const ask_t *a, int t, int item, int variant, uint3
             PUT(q->prompt[0], nm);
             PUT(q->prompt[0], t == T_CHORD ? "" : " ");
             PUT(q->prompt[0], t == T_CHORD ? s->symbol : s->name);
-            PUT(q->prompt[1], t == T_CHORD ? s->name : "PLAY IT IN ORDER");
+            PUT(q->prompt[1], t == T_CHORD ? s->name : "PLAY IT UPWARDS");
             q->mask = shape_mask(s, q->root);
-            if (t == T_SCALE) {                  /* in order, and home to the octave */
-                q->ordered = 1;
-                q->seq_n = (uint8_t)(s->n + 1);
-                for (i = 0; i < s->n; i++)
-                    q->seq[i] = (uint8_t)note_pc(shape_note(s, q->root, i));
-                q->seq[s->n] = q->seq[0];
-            }
+            if (t == T_SCALE)
+                in_order(q, s);
         } else {
             PUT(q->prompt[0], t == T_CHORD ? "WHICH CHORD?" : "WHICH SCALE?");
             if (!ear)
@@ -454,6 +486,24 @@ int quiz_make(question_t *q, const ask_t *a, int t, int item, int variant, uint3
             PUT(q->prompt[1], k.minor ? "ITS RELATIVE MAJOR?" : "ITS RELATIVE MINOR?");
             add_choices(q, nm_key, (item + 15) % 30, k.minor ? 0 : 15, 15, level, rng);
         }
+    } else if (t == T_STEPS) {                   /* a scale by its steps: W W H W W W H */
+        const shape_t *s = &SCALES[item];
+        char steps[40];
+        scale_steps(s, steps);
+        q->root = (note_t)(variant >= V_STEPS ? variant - V_STEPS - 7 : a->in_key ? a->key.tonic : 0);
+        q->form = variant >= V_STEPS ? Q_BUILD : Q_NAME;
+        sound_shape(q, s);
+        q->midi[q->midi_n++] = (uint8_t)(q->midi[0] + 12);
+        PUT(q->prompt[0], variant == 1 ? s->name : steps);
+        if (q->form == Q_BUILD) {
+            note_name(q->root, nm);
+            PUT(q->prompt[1], "PLAY THESE STEPS FROM ");
+            PUT(q->prompt[1], nm);
+            in_order(q, s);
+        } else {
+            PUT(q->prompt[1], variant ? "WHICH STEPS MAKE IT?" : "THE STEPS OF WHICH SCALE?");
+            add_choices(q, variant ? nm_steps : nm_scale, item, 0, SCALE_N, level, rng);
+        }
     } else {                                     /* T_DIATONIC: a chord of a key, by its numeral */
         int seventh = variant >= V_ROOTS;
         k.tonic = q->root;
@@ -470,7 +520,8 @@ int quiz_make(question_t *q, const ask_t *a, int t, int item, int variant, uint3
         q->mask = shape_mask(s2, q->root);
     }
     if (q->form == Q_BUILD) {                    /* the notes wanted, spelled, for the screen */
-        const shape_t *s = t == T_SCALE ? &SCALES[q->item] : &CHORDS[t == T_CHORD ? q->item : 0];
+        int scale = t == T_SCALE || t == T_STEPS;
+        const shape_t *s = scale ? &SCALES[q->item] : &CHORDS[t == T_CHORD ? q->item : 0];
         if (t == T_INTERVAL) {
             q->want[q->want_n++] = (note_t)(q->root + INTERVALS[IV_ITEMS[q->item]].fifths);
         } else if (t == T_KEYSIG) {
@@ -482,7 +533,7 @@ int quiz_make(question_t *q, const ask_t *a, int t, int item, int variant, uint3
             s = t == T_DIATONIC ? s2 : s;
             for (i = 0; i < s->n; i++)
                 q->want[q->want_n++] = shape_note(s, q->root, i);
-            if (t == T_SCALE)
+            if (scale)
                 q->want[q->want_n++] = q->root;
         }
     }
@@ -500,6 +551,12 @@ void quiz_heard(const question_t *q, char out[40])
         cat(out, e, " UP TO ");
         note_name((note_t)(q->root + INTERVALS[IV_ITEMS[q->item]].fifths), nm);
         cat(out, e, nm);
+    } else if (q->topic == T_STEPS) {
+        char nm[8];
+        note_name(q->root, nm);
+        cat(out, e, nm);
+        cat(out, e, " ");
+        cat(out, e, SCALES[q->item].name);
     } else {
         note_list(out, e, q->topic == T_CHORD ? &CHORDS[q->item] : &SCALES[q->item], q->root);
     }
@@ -507,11 +564,12 @@ void quiz_heard(const question_t *q, char out[40])
 
 void item_name(int t, int i, char *o)
 {
-    const char *e = o + 19;
+    const char *e = o + ITEM_NAME - 1;
     *o = 0;
     if (t == T_INTERVAL) nm_interval(i, o, e);
     else if (t == T_CHORD) nm_chord(i, o, e);
     else if (t == T_SCALE) nm_scale(i, o, e);
+    else if (t == T_STEPS) { nm_scale(i, o, e); cat(o, e, " STEPS"); }
     else if (t == T_DIATONIC) { char r[12]; key_roman(key_make(0, i >= 7), diatonic(i), 0, r); cat(o, e, r); cat(o, e, i < 7 ? " IN MAJOR" : " IN MINOR"); }
     else { nm_key(i, o, e); cat(o, e, t == T_KEYSIG ? " SIG" : " CIRCLE"); }
 }

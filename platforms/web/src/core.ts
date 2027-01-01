@@ -7,6 +7,8 @@ export const ASK = 0, RIGHT = 1, WRONG = 2;                        // View.state
 export const STOP = 2, HEAR = 8, SCORED = 16, NEW = 32, VERDICT = 64, WON = 128;   // Quiz.out(): src/core/flow.h FLOW_*
 export const ALL_DONE = 2;                                        // View.won: everything; 1: a topic, and others go on
 
+/** The keys to have on the screen, as MIDI notes. */
+export interface Range { low: number; high: number }
 /** Notes to play: [MIDI note, when, how long], in milliseconds. */
 export type Notes = [number, number, number][];
 
@@ -16,26 +18,27 @@ export interface Info {                                           // core.c app_
   topics: string[]; allTopics: string; earTopics: number;
   hold: string; review: string; noReview: string; streak: string; best: string;
   keys: { name: string; signature: number; minor: Flag }[];
-  chords: string[]; scales: string[]; lessons: string[]; pages: string[];
+  chords: string[]; scales: string[]; lessons: string[];
   sounds: { name: string; id: number }[];
   fanfare: { play: Notes };
 }
 export interface Settings {                                       // core.c settings_view
-  rows: { name: string; value: string; isSwitch: Flag }[];
+  rows: { name: string; value: string; isSwitch: Flag; onPage: Flag; forMidi: Flag }[];
   level: number; sound: number; inKey: Flag; learned: number;     // learned: lessons as bits
   key: string; signature: number; minor: Flag; about: string; relative: string; parallel: string;
 }
-export interface View {                                           // core.c quiz_view
+export interface View extends Range {                                    // core.c quiz_view
   prompt: string; detail: string; said: string; again: string;
   won: number; wonWhat?: string; wonScore?: string;
   live: Flag; ear: Flag; state: number; topic: number; byKeys: Flag;
-  right: number; chosen: number; missed: Flag; shown: Flag; canReveal: Flag; hideCount: Flag; hints: Flag;
+  right: number; chosen: number; missed: Flag; shown: Flag; canReveal: Flag; hideCount: Flag;
+  startKey: number;                                               // a scale is played from here: a MIDI note or -1
   wanted: number; got: number; badKey: number;                    // pitch classes as bits; a MIDI note or -1
   done: number; score: number; streak: number; best: number; level: number; drill: number; lesson: number;
   answered: number; at: number; inHistory: Flag; canGoBack: Flag;
   choices: string[]; notes: { name: string; got: Flag }[]; midi: number[]; play: Notes;
 }
-export interface Shape {                                          // core.c study_shape, study_identify
+export interface Shape extends Range {                                   // core.c study_shape, study_identify
   title: string; name: string; line: string;
   root: number; lit: number;                                      // a pitch class (-1 none); pitch classes as bits
   notes: { name: string; degree: string }[]; midi: number[]; play: Notes;
@@ -44,7 +47,10 @@ export interface Circle extends Shape {                           // core.c stud
   signature: number; minor: Flag; degree: number;
   keys: { major: string; minor: string }[]; chords: { degree: string; name: string }[];
 }
-export interface Lesson extends Shape { lines: string[]; learned: Flag }                  // core.c study_lesson
+export interface Lesson extends Shape {                           // core.c study_lesson
+  lines: string[]; learned: Flag; pages: number;                  // what the page has besides its lines:
+  showNotes: Flag; showSteps: Flag; isTune: Flag;
+}
 export interface Totals { topics: { seen: number; percent: number; color: string }[]; streak: number; best: number; review: string[] }
 
 interface Exports {
@@ -64,6 +70,7 @@ interface Exports {
   set_turn(row: number, e: number, now: number): number;
   set_level(level: number, now: number): void;
   set_sound(sound: number): void;
+  key_velocity(velocity: number): number;
   key_choose(signature: number, minor: number, now: number): void;
   key_other(parallel: number, now: number): void;
   key_go(e: number, now: number): void;
@@ -110,6 +117,8 @@ export class Core {
   turn(row: number, e: number): boolean { return !!this.c.set_turn(row, e, now()); }
   level(level: number) { this.c.set_level(level, now()); }
   sound(id: number) { this.c.set_sound(id); }
+  /** How hard a note sounds, 1 to 127, for a key hit this hard: the setting TOUCH. */
+  velocity(hit: number): number { return this.c.key_velocity(hit); }
   key(signature: number, minor: boolean) { this.c.key_choose(signature, minor ? 1 : 0, now()); }
   relativeKey() { this.c.key_other(0, now()); }
   parallelKey() { this.c.key_other(1, now()); }

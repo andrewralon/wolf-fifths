@@ -1,35 +1,42 @@
-# the key: one for every mode, changed on its own screen or where it is shown; minor keys; the quiz in it; kept
+# the key: one for every mode, changed in the settings or where it is shown; minor keys; the quiz in it; kept
 wait 1500
-tap GLO
-wait 50
-expect over 2
-shot key.png
+go SETTINGS
+turn SELECT 3
 turn K1 9
 wait 50
 expect root 1
 expect minor 0
-tap FX
+shot key.png
+# EDIT: major or minor
+tap EDIT
+wait 50
+expect root 1
+expect minor 1
+tap EDIT
+wait 50
+expect minor 0
+# only MY KEY in the quizzes
+turn SELECT 1
+turn K1 1
+wait 50
+expect in_key 1
+tap HOME
+wait 50
+expect over 0
+# the circle: K3 the relative key, K4 the parallel one
+go CIRCLE
+turn K3 1
 wait 50
 expect root 4
 expect minor 1
 expect fifths 1
-shot key-e-minor.png
-tap SEL
+shot circle-minor.png
+turn K4 1
 wait 50
 expect root 4
 expect minor 0
 expect fifths 4
-tap SEL
-turn K3 1
-wait 50
-expect in_key 1
-tap EDIT
-wait 50
-expect over 0
-go CIRCLE
-wait 50
-expect minor 1
-shot circle-minor.png
+turn K4 1
 turn K1 1
 wait 50
 expect fifths 2
@@ -41,12 +48,12 @@ tap PLAY
 wait 300
 expect voices >0
 # to major: seven chords, not nine
-tap FX
+turn K3 1
 wait 50
 expect minor 0
 expect deg 0
 expect root 2
-tap SEL
+turn K4 1
 wait 50
 expect minor 1
 expect fifths -1
@@ -58,12 +65,15 @@ expect in_key 1
 answer right
 wait 50
 # another key, from the quiz: another question, and the count goes on
+mark
 tap GLO
+turn SELECT -1
 turn K1 1
 wait 50
-tap EDIT
+tap HOME
 wait 50
 expect over 0
+expect same 0
 expect done 1
 expect live 1
 wait 15000

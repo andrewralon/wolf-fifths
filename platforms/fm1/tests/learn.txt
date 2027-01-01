@@ -1,4 +1,4 @@
-# LEARN: the pages, the tune, the four questions, learned and kept, the next lesson
+# LEARN: the pages, the steps, the tunes, the six questions, learned and kept, the next lesson
 wait 1500
 go LEARN
 wait 50
@@ -17,6 +17,10 @@ turn SELECT 1
 wait 600
 expect page 2
 expect voices 0
+shot learn-steps.png
+turn SELECT 1
+wait 50
+expect page 3
 tap PLAY
 wait 2500
 expect voices >0
@@ -27,7 +31,7 @@ turn K3 3
 wait 50
 expect root 1
 expect lesson 3
-expect page 2
+expect page 3
 turn K3 -4
 wait 50
 expect lesson 13
@@ -35,7 +39,7 @@ turn K3 1
 turn SELECT 9
 wait 50
 expect lesson 0
-expect page 4
+expect page 7
 shot learn-try.png
 tap EDIT
 wait 100
@@ -52,7 +56,7 @@ win
 wait 200
 expect won 2
 expect learned 1
-expect right 4
+expect right 6
 expect voices >0
 shot learn-won.png
 wait 6000

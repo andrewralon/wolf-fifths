@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // What the parts of the page share.
+import type { Range } from "./core.js";
 import type { Sound } from "./sound.js";
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -12,10 +13,10 @@ export const make = (tag: string, cls: string, s = "") => {
 };
 /** For a screen reader. */
 export const say = (s: string) => text($("said"), s);
-/** The core's words are in capitals: "MAJOR 7" is "Major 7" in a menu. */
-export const calm = (s: string) => s[0] + s.slice(1).toLowerCase();
+/** The core's words are in capitals: "MAJOR 7" is "Major 7" in a menu, "MAJOR (IONIAN)" "Major (Ionian)". */
+export const calm = (s: string) => s.toLowerCase().replace(/^.|\(./g, (c) => c.toUpperCase());
 
-export type Look = "" | "root" | "tone" | "good" | "bad" | "hint";
+export type Look = "" | "root" | "tone" | "good" | "bad";
 
 /** A mode, or two alike, while it is on the page. */
 export interface Panel {
@@ -24,6 +25,8 @@ export interface Panel {
   leave?(): void;
   /** How a key looks when it isn't held. */
   look(note: number): Look;
+  /** The keys to have on the screen. */
+  range?(): Range;
   /** A question is open: what sounds must not light up. */
   secret?(): boolean;
   /** The key of the music, or another setting, was changed. */

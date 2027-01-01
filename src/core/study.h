@@ -16,6 +16,7 @@ int example(const shape_t *s, note_t root, int inv, int scale, uint8_t m[TH_MAX 
 typedef struct { uint8_t note; uint16_t at, len; } sound_t;
 int play_line(const uint8_t *m, int n, int step, int together, sound_t out[PLAY_MAX]);   /* one by one, and then together */
 int play_shape(const shape_t *s, note_t root, int inv, int scale, sound_t out[PLAY_MAX]);
+void keys_range(const uint8_t *m, int n, uint8_t from_to[2]);    /* an octave up from the lowest, or to the highest; none: from C */
 #define PLAY_HELD 190                               /* the step for held notes */
 void scale_steps(const shape_t *s, char out[40]);   /* "W W H W W W H" */
 void chord_label(const shape_t *s, note_t root, int inv, char out[24]);        /* "Dmaj7/F#" */

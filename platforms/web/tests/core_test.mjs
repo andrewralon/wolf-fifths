@@ -12,7 +12,7 @@ const quizOf = (seed) => new Quiz(new Core(module, seed));
 check(!WebAssembly.Module.imports(module).length, "it asks nothing of the page");
 
 /* every topic, level and mode: the view is sound JSON, and what it calls right is right */
-for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (let topic = -1; topic < (ear ? 3 : 6); topic++) {
+for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (let topic = -1; topic < (ear ? 3 : 7); topic++) {
   const quiz = quizOf(1 + level * 100 + topic);
   quiz.start(ear);
   quiz.core.level(level);
@@ -25,6 +25,9 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
     check(v.live && v.state === ASK && v.prompt && (topic < 0 || v.topic === topic) && v.level === level, `${at}: asked`);
     check(v.midi.length >= 2 && v.midi.every((n) => n >= 48 && n <= 96) && v.play.length >= v.midi.length, `${at}: it sounds`);
     check(v.byKeys ? !v.choices.length && v.notes.length : v.choices.length === 4 && new Set(v.choices).size === 4, `${at}: answers`);
+    check(v.high >= v.low + 12 && v.midi.every((n) => v.topic === 3 || v.topic === 5 || ear || n >= v.low && n <= v.high), `${at}: in reach`);
+    check(!ear && v.topic !== 3 && v.topic !== 5 || v.low === 60 && v.high === 72, `${at}: the keys don't give it away`);
+    check((v.startKey >= 0) === (!!v.byKeys && (v.topic === 2 || v.topic === 6)) && (v.startKey < 0 || v.startKey === v.low && v.wanted === 1 << v.low % 12), `${at}: where it starts`);
     check(!ear || !v.byKeys && v.detail === "LISTEN", `${at}: by ear, nothing is given away`);
     if (v.byKeys) {
       for (let n = 0; n < 20 && v.state === ASK; n++) { quiz.note(60 + pcs(v.wanted & ~v.got)[0]); v = quiz.view(); }
@@ -45,7 +48,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   let v = quiz.view();
   quiz.note(60 + pcs(~v.wanted & 0xfff)[0]);
   v = quiz.view();
-  check(v.missed && v.canReveal && v.badKey >= 60 && quiz.out() & SCORED, "a slip");
+  check(!("hints" in v) && v.missed && v.canReveal && v.badKey >= 60 && quiz.out() & SCORED, "a slip");
   quiz.reveal();
   check(quiz.view().state === WRONG && quiz.view().shown && quiz.out() & HEAR, "shown, and heard");
   quiz.goOn();
@@ -91,19 +94,27 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   const old = new Uint8Array(320), at = new DataView(old.buffer);  // build 10: 24 items a topic
   at.setUint32(0, 1, true); at.setUint16(4 + 2 * 6 * 24, 12, true); at.setUint16(4 + 2 * 6 * 24 + 12, 9, true); at.setUint16(318, 7, true);
   check(core.restoreProgress(old) && b.totals().best === 7 && b.totals().topics[0].seen === 12 && b.totals().topics[0].percent === 75, "build 10's progress");
+  const hints = quizOf(4).core.savedSettings;                      // 1.0.0: six topics, and HINTS, here off, where TOUCH is now
+  hints[hints.length - 5] = 0; hints[6] = 0; hints[7] = 3;
+  const c = quizOf(4).core;
+  check(c.restoreSettings(hints) && c.settings.rows[2].value === "SOFT TO LOUD" && c.settings.rows.slice(5).map((r) => r.value).join(" ") === "ON ON OFF OFF OFF OFF ON", "1.0.0's settings: " + c.settings.rows.map((r) => r.value));
 }
 
 /* the settings: every row turns, and comes round */
 {
   const core = quizOf(6).core, { rows } = core.settings;
-  check(rows.length === 10 && rows.every((r) => r.name && r.value), "the rows");
+  check(rows.length === 12 && rows.every((r) => r.name && r.value), "the rows");
   rows.forEach((r, i) => {
     const seen = new Set();
     for (let n = 0; n < 40 && !seen.has(core.settings.rows[i].value); n++) { seen.add(core.settings.rows[i].value); core.turn(i, 0); }
-    check(seen.size === (r.isSwitch ? 2 : i ? core.info.sounds.length : 3) && core.settings.rows[i].value === r.value, `${r.name}: ${[...seen]}`);
+    check(seen.size === (r.isSwitch || r.name === "KEY" ? 2 : i ? core.info.sounds.length : 3) && core.settings.rows[i].value === r.value, `${r.name}: ${[...seen]}`);
   });
-  for (let i = 4; i < 9; i++) check(core.turn(i, 0), "a topic off");
-  check(!core.turn(9, 0) && core.settings.rows[9].value === "ON", "the last one stays");
+  for (let i = 5; i < 11; i++) check(core.turn(i, 0), "a topic off");
+  check(!core.turn(11, 0) && core.settings.rows[11].value === "ON", "the last one stays");
+  check(rows[3].onPage && rows[2].forMidi && rows.filter((r) => r.onPage || r.forMidi).length === 2, "which rows the page shows");
+  check(core.velocity(20) === 20 && core.velocity(127) === 127, "soft to loud");
+  core.turn(2, 0);
+  check(core.velocity(20) === core.velocity(127) && core.settings.rows[2].value === "ALL THE SAME", "all the same");
 }
 
 /* what every platform shares, and the study modes: every shape in every key, every lesson, and names for what is held */
@@ -119,6 +130,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
       const s = study.shape(scale, i, 1), bits = s.midi.reduce((m, n) => m | 1 << n % 12, 0);
       check(s.name === name && s.title.startsWith(tonic) && s.lit === bits && s.lit >> s.root & 1, `${tonic} ${name}`);
       check(s.midi.every((n, j) => !j || n > s.midi[j - 1]) && s.play.length === s.midi.length * (scale ? 1 : 2), `${tonic} ${name}: upwards`);
+      check(s.low === s.midi[0] && s.high >= s.midi[s.midi.length - 1] && s.high >= s.low + 12, `${tonic} ${name}: in reach, from its first note`);
       check(scale ? s.line.includes("W") : s.line === "1ST INVERSION" && s.title.includes("/"), `${tonic} ${name}: ${s.line}`);
     });
     for (let d = 0; d < (k.minor ? 9 : 7); d++) {
@@ -127,9 +139,13 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
       check(c.title === (k.minor ? here.minor.slice(0, -1) + " MINOR" : here.major + " MAJOR"), `${k.name} is in its place`);
     }
     info.lessons.forEach((name, i) => {
-      for (let page = 0; page < 5; page++) {
-        const l = study.lesson(i, page);
-        check(l.title === `${tonic} ${name}` && l.name && l.play.length > 4 && !l.learned && (l.lines.length > 0) === [0, 3, 4].includes(page), `${k.name}, lesson ${name}, page ${page}`);
+      const { pages } = study.lesson(i, 0);
+      check(pages === 7 || pages === 8, `${name}: two or three tunes`);
+      for (let page = 0; page < pages; page++) {
+        const l = study.lesson(i, page), at = `${k.name}, lesson ${name}, page ${page}`, tune = page > 2 && page < pages - 2;
+        check(l.title === `${tonic} ${name}` && l.name && l.play.length > 4 && !l.learned && l.pages === pages, at);
+        check(!!l.isTune === tune && !!l.showNotes === (page === 1) && !!l.showSteps === (page === 2) && (l.lines.length > 0) === (!tune && page !== 1), `${at}: what is on it`);
+        check(/^[WH+ ]+$/.test(l.line) === (page === 1 || page === 2) && l.play.every(([n]) => n >= l.low && n <= l.high), `${at}: its steps, in reach`);
       }
     });
   }
@@ -160,13 +176,13 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
   quiz.start(true);
   quiz.pick((quiz.view().right + 1) % 4);
   let t = quiz.totals();
-  check(t.topics.length === 6 && t.topics.reduce((n, x) => n + x.seen, 0) === 1 && t.review.length === 1, "a miss is there to review");
+  check(t.topics.length === 7 && t.topics.reduce((n, x) => n + x.seen, 0) === 1 && t.review.length === 1, "a miss is there to review");
   quiz.forget();
   t = quiz.totals();
   check(!t.review.length && t.topics.every((x) => !x.seen), "forgotten");
 }
 
-/* a lesson: four right, and it is learned */
+/* a lesson: six right, and it is learned */
 {
   const quiz = quizOf(8), study = new Study(quiz.core);
   quiz.start(false, 3);
@@ -176,7 +192,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 3; level++) for (l
     quiz.goOn();
     v = quiz.view();
   }
-  check(n === 4 && v.wonScore === "LEARNED" && v.wonWhat === quiz.core.info.lessons[3], "four questions: " + v.wonWhat);
+  check(n === 6 && v.wonScore === "LEARNED" && v.wonWhat === quiz.core.info.lessons[3], "six questions: " + v.wonWhat);
   quiz.out();
   check(study.lesson(3, 0).learned && !study.lesson(2, 0).learned, "learned");
 }

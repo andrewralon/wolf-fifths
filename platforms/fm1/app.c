@@ -17,10 +17,10 @@ static const uint8_t ANS_BTN[4] = {B_FX, B_SEL, B_ENV, B_LFO};
 static const char *const ANS_NAME[4] = {"FX", "SEL", "ENV", "LFO"};
 /* these are the same everywhere: */
 #define B_ENTER B_EDIT
-#define B_KEY B_GLO
 #define B_MENU B_HOME
-#define B_HELP B_ARP
-#define B_QUIZ B_SEQ
+/* and a button for every mode, in the order of MODES; the answers' buttons only outside a question */
+static const uint8_t MODE_BTN[M_N] = {B_FX, B_SEL, B_ENV, B_SEQ, B_ARP, B_LFO, B_SAVE, B_GLO};
+static const char *const MODE_KEY[M_N] = {"FX", "SEL", "ENV", "SEQ", "ARP", "LFO", "SAVE", "GLO"};
 
 #define RGBX(c) RGB((c) >> 16 & 255u, (c) >> 8 & 255u, (c) & 255u)      /* a colour of common.h */
 #define K_ROOT RGBX(C_ROOT)
@@ -39,7 +39,7 @@ static uint8_t set_dirty, prog_dirty;
 static uint32_t prog_saved_at, set_saved_at;
 
 /* ---- the screen's state ---- */
-enum { O_NONE, O_MENU, O_KEY, O_HELP };
+enum { O_NONE, O_MENU, O_SET, O_HELP };             /* O_SET: SETTINGS lies over the mode, so a quiz goes on after it */
 static struct {
     uint8_t mode, redraw;
     uint32_t keys, btn, touched_at;
@@ -51,7 +51,7 @@ static struct {
     uint8_t scale_on, chord, scale, inv;            /* explore */
     uint8_t lesson, page, trying;                   /* learn; trying: its questions */
     uint8_t deg;                                    /* circle: the chord of the key */
-    uint8_t row;                                    /* settings */
+    uint8_t row, ask_new;                           /* settings; ask_new: a change that wants another question */
     uint16_t held[2];                               /* identify: last shown reading's notes (count, bass) */
     uint8_t id_n, id_note[8];
 } ui;
@@ -70,7 +70,7 @@ static void midi_in(void)
     while (plat_midi_in(&pkt, &port)) {
         uint32_t st = (pkt >> 8) & 0xF0u, d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu, i;
         if (st == 0x90u && d2) {
-            voice_on((int32_t)d1, d2);
+            voice_on((int32_t)d1, (uint32_t)settings_vel(&set, (int)d2));
             midi_held[d1 >> 5] |= 1u << (d1 & 31u);
             if (inq_w - inq_r < sizeof inq) {
                 inq[inq_w % sizeof inq] = (uint8_t)d1;
@@ -356,13 +356,32 @@ static void quiz_start(int ear, int lesson)
     flow_start(&qz, ear, plat_ms());
     q_do();
 }
+static void over_close(void)
+{
+    int asked = ui.over == O_SET || ui.over == O_HELP;
+    ui.over = O_NONE;
+    if (asked)
+        autosave(1);
+    if (is_quiz() && ui.ask_new && qz.lesson < 0)
+        q_new();
+    else if (is_quiz())
+        flow_resume(&qz, plat_ms());
+    ui.ask_new = 0;
+}
 static void mode_go(uint32_t m)
 {
     pl_stop();
+    if (m == M_SETTINGS) {
+        ui.over = O_SET;
+        ui.redraw = 1;
+        if (ann_on())
+            ann_say(MODES[m].name, 0, ANN_NOW);
+        return;
+    }
     autosave(1);
     ui.mode = (uint8_t)m;
     ui.over = O_NONE;
-    ui.trying = 0;
+    ui.trying = ui.ask_new = 0;
     ui.msg_until = 0;
     ui.redraw = 1;
     if (ann_on())
@@ -370,35 +389,44 @@ static void mode_go(uint32_t m)
     if (is_quiz())
         quiz_start(m == M_EAR, -1);
 }
+static const shape_t *lesson_shape(void) { return &SCALES[scale_find(LESSONS[ui.lesson].scale)]; }
 static void lesson_say(void)
 {
     const lesson_t *l = &LESSONS[ui.lesson];
-    const char *const *text = lesson_lines(l, ui.page);
+    const char *const *text = lesson_lines(l, lesson_page(l, ui.page, 0));
+    char t[40];
     int i;
     if (!ann_on())
         return;
     ann_say(l->scale, 0, ANN_NOW);
-    ann_say(LESSON_PAGE[ui.page], 0, 0);
-    if (ui.page == LP_TUNE)
-        ann_say(l->tune, 0, 0);
+    ann_say(lesson_title(l, ui.page), 0, 0);
+    if (lesson_page(l, ui.page, 0) == LP_STEPS) {
+        scale_steps(lesson_shape(), t);
+        ann_say(t, 0, 0);
+    }
     for (i = 0; i < LESSON_LINES && text[i]; i++)
         ann_say(text[i], 0, 0);
 }
 static void lesson_go(int32_t lesson, int32_t page)
 {
     pl_stop();
-    ui.lesson = wrap(lesson, LESSON_N);
-    ui.page = (uint8_t)clamp(page, 0, LP_N - 1);
+    if (wrap(lesson, LESSON_N) != ui.lesson) {      /* the same kind of page: they have more or fewer tunes */
+        int32_t kind = page ? lesson_page(&LESSONS[ui.lesson], page, 0) : 0;
+        ui.lesson = wrap(lesson, LESSON_N);
+        for (page = 0; lesson_page(&LESSONS[ui.lesson], page, 0) != kind; page++)
+            ;
+    }
+    ui.page = (uint8_t)clamp(page, 0, lesson_pages(&LESSONS[ui.lesson]) - 1);
     ui.trying = 0;
     ui.redraw = 1;
     lesson_say();
 }
-static const shape_t *lesson_shape(void) { return &SCALES[scale_find(LESSONS[ui.lesson].scale)]; }
 static void lesson_hear(void)
 {
-    if (ui.page == LP_TUNE) {
+    const tune_t *tune = 0;
+    if (lesson_page(&LESSONS[ui.lesson], ui.page, &tune) == LP_TUNE) {
         pl_stop();
-        pl_go(tune_notes(&LESSONS[ui.lesson], key().tonic, pl.s));
+        pl_go(tune_notes(tune, key().tonic, pl.s));
     } else {
         hear_shape(lesson_shape(), key().tonic, 0, 1);
     }
@@ -411,8 +439,6 @@ static void key_set(mkey_t k)
     set_changed();
     if (ui.deg >= key_chords(key()))
         ui.deg = 0;
-    if (is_quiz() && set.in_key && qz.lesson < 0)
-        q_new();
     key_name(key(), t);
     if (ann_on())
         ann_later(t, ANN_NOW, 250, plat_ms());
@@ -428,6 +454,9 @@ static void setting_step(int32_t row, int32_t e)     /* e: 0 the next, and round
     if (!(e ? setting_turn(&set, row, e) : setting_next(&set, row)))
         app_say("KEEP ONE", "TOPIC ON");
     set_changed();
+    if (ui.deg >= key_chords(key()))
+        ui.deg = 0;
+    ui.ask_new |= (uint8_t)setting_asks(&set, row);
     if (ann_on())
         ann_later(setting_value(&set, row), ANN_NOW, 200, plat_ms());
 }
@@ -445,20 +474,21 @@ static void drill_step(int32_t e)
 #define HELP_ALL M_N                                /* the page of the controls that never change */
 typedef struct { const char *control, *does, *foot; } help_t;
 static const help_t HELP[M_N + 1][HELP_ROWS] = {
-    {{"K1", "ROOT = THE KEY", 0}, {"K2", "CHORD OR SCALE", 0}, {"K3 SELECT", "SHAPE", "K3 SHAPE"}, {"K4", "INVERSION", 0},
-     {"FX", "CHORDS", 0}, {"SEL", "SCALES", 0}, {"PLAY", "HEAR IT", "PLAY HEAR"}},
+    {{"K1", "ROOT = THE KEY", 0}, {"K2", "CHORD OR SCALE", "K2 SCALES"}, {"K3 SELECT", "SHAPE", "K3 SHAPE"}, {"K4", "INVERSION", 0},
+     {"PLAY", "HEAR IT", 0}},
     {{"K1", "KEY", 0}, {"K3", "LESSON", "K3 LESSON"}, {"SELECT", "PAGE", 0}, {"EDIT", "NEXT PAGE", "EDIT NEXT"},
-     {"PLAY", "HEAR IT", "PLAY HEAR"}},
-    {{"K1 SELECT", "KEY, BY FIFTHS", "K1 KEY"}, {"K2", "CHORD IN THE KEY", "K2 CHORD"}, {"FX", "RELATIVE KEY", 0},
-     {"SEL", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT", "PLAY HEAR"}},
+     {"PLAY", "HEAR IT", 0}},
+    {{"K1 SELECT", "KEY, BY FIFTHS", "K1 KEY"}, {"K2", "CHORD IN THE KEY", "K2 CHORD"}, {"K3", "RELATIVE KEY", 0},
+     {"K4", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT", "PLAY HEAR"}},
     {{"K1 SELECT", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-3", 0},
      {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT AGAIN", 0}, {"REC", "SHOW ANSWER", 0}},
     {{0}},                                          /* EAR: on the page of QUIZ */
     {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM", "PLAY HEAR"}, {"REC", "CLEAR", "REC CLEAR"}},
     {{"HOLD REC", "START OVER", "HOLD REC TO START OVER"}},
-    {{"SELECT", "ROW", "SELECT ROW"}, {"K1", "CHANGE", "K1 CHANGE"}, {"EDIT", "CHANGE", 0}},
-    {{"PRESETS", "SOUND", 0}, {"EDIT", "ENTER", 0}, {"GLO", "THE KEY", 0}, {"HOME", "MENU, AND BACK", 0}, {"SAVE", "SAVE NOW", 0},
-     {"ARP", "HELP", 0}, {"SEQ", "QUIZ", 0}, {"OCT- OCT+", "MOVE THE KEYS", 0}},
+    {{"SELECT", "ROW", "SELECT ROW"}, {"K1", "CHANGE", "K1 CHANGE"}, {"EDIT", "CHANGE. KEY: MINOR", 0}, {"GLO", "HELP", 0}, {"HOME", "BACK", 0}},
+    {{"PRESETS", "SOUND", 0}, {"FX SEL", "EXPLORE, LEARN", 0}, {"ENV LFO", "CIRCLE, IDENTIFY", 0}, {"EDIT", "ENTER", 0},
+     {"GLO", "SETTINGS, HELP", 0}, {"HOME", "MENU, AND BACK", 0}, {"SAVE", "PROGRESS", 0}, {"ARP SEQ", "EAR, QUIZ", 0},
+     {"OCT- OCT+", "MOVE THE KEYS", 0}},
 };
 static uint8_t help_of(uint32_t mode) { return (uint8_t)(mode == M_EAR ? M_QUIZ : mode); }
 static const char *help_name(void)
@@ -500,13 +530,13 @@ static void turned(uint32_t enc, int32_t e)
             ann_later(MODES[ui.menu_at].name, ANN_NOW, 200, plat_ms());
         return;
     }
-    if (ui.over == O_KEY) {
-        if (enc == EN_K2)
-            key_set(key_parallel(key()));
-        else if (enc == EN_K3)
-            setting_step(SR_KEYS, 1);
+    if (ui.over == O_SET) {
+        if (main_knob)
+            ui.row = (uint8_t)clamp(ui.row + e, 0, SETTING_N - 1);
         else
-            key_set(key_up(key(), e));
+            setting_step(ui.row, e > 0 ? 1 : -1);
+        if (main_knob && ann_on())
+            ann_later(setting_name(ui.row), ANN_NOW, 200, plat_ms());
         return;
     }
     if (is_quiz()) {
@@ -568,41 +598,22 @@ static void turned(uint32_t enc, int32_t e)
             key_set(key_fifth(key(), e > 0 ? 1 : -1));
         } else if (enc == EN_K2) {
             ui.deg = wrap(ui.deg + e, key_chords(key()));
+        } else if (enc == EN_K3 || enc == EN_K4) {
+            ui.deg = 0;
+            key_set(enc == EN_K3 ? key_relative(key()) : key_parallel(key()));
         }
-        break;
-    case M_SETTINGS:
-        if (main_knob)
-            ui.row = (uint8_t)clamp(ui.row + e, 0, SETTING_N - 1);
-        else
-            setting_step(ui.row, e > 0 ? 1 : -1);
         break;
     default:
         break;
     }
 }
 
-static void over_close(void)
-{
-    ui.over = O_NONE;
-    if (is_quiz())
-        flow_resume(&qz, plat_ms());
-}
 static void pressed(uint32_t b)
 {
     uint32_t m, pick = 4;
     ui.redraw = 1;
     ui.msg_until = 0;
-    if (ui.over == O_HELP) {                        /* any button leaves it, and does nothing else */
-        over_close();
-        return;
-    }
-    if (b == B_HELP) {
-        ui.help_page = ui.over ? HELP_ALL : help_of(ui.mode);
-        ui.over = O_HELP;
-        help_speak();
-        return;
-    }
-    if (b == B_MENU) {                              /* the menu; from there, or from the key, back */
+    if (b == B_MENU) {                              /* the menu; from there, the settings or the help, back */
         if (ui.over) {
             over_close();
         } else {
@@ -613,20 +624,25 @@ static void pressed(uint32_t b)
         }
         return;
     }
-    if (b == B_KEY) {
-        if (ui.over == O_KEY) {
-            over_close();
+    if (b == MODE_BTN[M_SETTINGS]) {                /* the settings; then the help of the mode below; and round */
+        if (ui.over == O_SET) {
+            ui.help_page = help_of(ui.mode);
+            ui.over = O_HELP;
+            help_speak();
         } else {
-            char t[16];
-            ui.over = O_KEY;
-            key_name(key(), t);
-            if (ann_on())
-                ann_say("KEY. ", t, ANN_NOW);
+            mode_go(M_SETTINGS);
         }
         return;
     }
-    if (b == B_SAVE) {
-        app_say(save_all() ? "SAVE FAILED" : "SAVED", "");
+    for (m = 0; m < 4u; m++)
+        pick = ANS_BTN[m] == b ? m : pick;
+    for (m = 0; m < M_N && MODE_BTN[m] != b; m++)
+        ;
+    if (m < M_N && (ui.over || pick == 4u || !is_quiz())) {  /* (in a question FX SEL ENV LFO are the answers) */
+        if (m != ui.mode || ui.trying)
+            mode_go(m);
+        else if (ui.over)                           /* it goes on as it was: a slip would lose the count and the history */
+            over_close();
         return;
     }
     if (b == B_OCTDN || b == B_OCTUP) {
@@ -638,13 +654,6 @@ static void pressed(uint32_t b)
         app_say("OCTAVE", t);
         return;
     }
-    if (b == B_QUIZ) {
-        if (ui.mode == M_QUIZ)                      /* (a slip would lose the count and the history) */
-            ui.over ? over_close() : (void)0;
-        else
-            mode_go(M_QUIZ);
-        return;
-    }
     if (ui.over == O_MENU) {                        /* the mode it was opened from goes on as it was */
         if (b == B_ENTER && ui.menu_at == ui.mode && !ui.trying)
             over_close();
@@ -652,13 +661,13 @@ static void pressed(uint32_t b)
             mode_go(ui.menu_at);
         return;
     }
-    for (m = 0; m < 4u; m++)
-        pick = ANS_BTN[m] == b ? m : pick;
-    if (ui.over == O_KEY) {
+    if (ui.over == O_SET) {
         if (b == B_ENTER)
-            over_close();
-        else if (pick < 2u)
-            key_set(pick ? key_parallel(key()) : key_relative(key()));
+            setting_step(ui.row, 0);
+        return;
+    }
+    if (ui.over) {                                  /* the help: EDIT, PLAY and REC close it, too */
+        over_close();
         return;
     }
     if (is_quiz()) {
@@ -679,13 +688,11 @@ static void pressed(uint32_t b)
     case M_EXPLORE:
         if (b == B_PLAY)
             hear_shape(ex_shape(), key().tonic, ui.inv, ui.scale_on);
-        else if (pick < 2u)
-            ui.scale_on = (uint8_t)pick;
         break;
     case M_LEARN:
         if (b == B_PLAY)
             lesson_hear();
-        else if (b == B_ENTER && ui.page < LP_TRY)
+        else if (b == B_ENTER && lesson_page(&LESSONS[ui.lesson], ui.page, 0) != LP_TRY)
             lesson_go(ui.lesson, ui.page + 1);
         else if (b == B_ENTER)
             ui.trying = 1, quiz_start(0, scale_find(LESSONS[ui.lesson].scale));
@@ -696,9 +703,6 @@ static void pressed(uint32_t b)
             note_t r;
             circle_chord(&s, &r);
             hear_shape(s, r, 0, 0);
-        } else if (pick < 2u) {
-            ui.deg = 0;
-            key_set(pick ? key_parallel(key()) : key_relative(key()));
         }
         break;
     case M_IDENT:
@@ -708,10 +712,6 @@ static void pressed(uint32_t b)
         } else if (b == B_REC) {
             ui.id_n = 0;
         }
-        break;
-    case M_SETTINGS:
-        if (b == B_ENTER)
-            setting_step(ui.row, 0);
         break;
     default:
         break;
@@ -753,7 +753,7 @@ static void input(void)
         uint32_t bit = 1u << k, v;
         if ((keys & bit) && !(ui.keys & bit)) {
             ui.note[k] = (uint8_t)(53 + (int32_t)k + 12 * ui.octave);
-            v = touch_vel(k);
+            v = (uint32_t)settings_vel(&set, (int)touch_vel(k));
             synth_on(ui.note[k], v);
             plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)ui.note[k] << 16 | v << 24, TO_USB);
             q_note(ui.note[k]);
@@ -847,7 +847,9 @@ static void key_colours(void)
     int asking = is_quiz() && !ui.over;
     if (ui.over == O_MENU || ui.over == O_HELP) {
         ;
-    } else if (ui.over == O_KEY) {                  /* the key's own notes */
+    } else if (ui.over == O_SET) {                  /* the key's own notes, while it is being chosen */
+        if (ui.row != SR_KEY)
+            goto keys;
         root = note_pc(key().tonic);
         mask = shape_mask(&SCALES[key().minor], key().tonic);
     } else if (ui.mode == M_EXPLORE) {
@@ -871,6 +873,7 @@ static void key_colours(void)
         for (k = 0; k < n; k++)
             m[k] = ui.id_note[k];
     }
+keys:
     for (k = 0; k < NKEYS; k++) {
         int32_t note = 53 + (int32_t)k + shift, live = 53 + (int32_t)k + 12 * ui.octave;
         uint32_t i;
@@ -886,15 +889,15 @@ static void key_colours(void)
             uint32_t pc = (uint32_t)(live + 24) % 12u;
             if (qz.state != QS_ASK) {               /* the answer, where it sounds */
                 for (i = 0; i < qz.q.midi_n; i++)
-                    if (qz.q.answer == A_CHOICE || qz.q.topic == T_CHORD || qz.q.topic == T_SCALE || qz.q.topic == T_DIATONIC)
+                    if (qz.q.answer == A_CHOICE || qz.q.topic == T_CHORD || qz.q.topic == T_SCALE || qz.q.topic == T_STEPS || qz.q.topic == T_DIATONIC)
                         kc[k] = qz.q.midi[i] == 53u + k ? K_GOOD : kc[k];
                 if (qz.q.answer == A_PLAY && !kc[k] && (qz.q.mask >> pc & 1u))
                     kc[k] = K_GOOD;
             } else if (qz.q.answer == A_PLAY) {
                 if (qz.q.ordered ? 0 : (qz.a.got >> pc & 1u))
                     kc[k] = K_GOOD;
-                else if (set.hints && qz.missed && (qz.q.ordered ? qz.q.seq[qz.a.at] == pc : (qz.q.mask >> pc & 1u)))
-                    kc[k] = K_TONE;
+                else if (flow_start_key(&qz) == (int32_t)(53u + k))
+                    kc[k] = K_ROOT;                 /* where a scale begins: as far down as it fits going up */
                 if (qz.bad_key == live && now < qz.bad_until)
                     kc[k] = K_BAD;
             }
@@ -908,9 +911,8 @@ static void key_colours(void)
 static void lights(void)
 {
     /* the ones that always work glow; bright: where you are, and what a question or the screen offers */
-    uint32_t k, on = 0, dim = 0, btn = 0, use = 1u << B_ENTER | 1u << B_KEY | 1u << B_MENU | 1u << B_SAVE | 1u << B_HELP | 1u << B_QUIZ
-                                                 | 1u << B_OCTDN | 1u << B_OCTUP;
-    int scale = ui.over == O_KEY || (ui.mode == M_EXPLORE && ui.scale_on) || (ui.mode == M_LEARN && !ui.trying);
+    uint32_t k, on = 0, dim = 0, btn = 0, use = 1u << B_ENTER | 1u << B_MENU | 1u << B_OCTDN | 1u << B_OCTUP;
+    int asking = is_quiz() && !ui.over, scale = ui.over == O_SET || (ui.mode == M_EXPLORE && ui.scale_on) || (ui.mode == M_LEARN && !ui.trying);
     for (k = 0; k < NKEYS; k++) {
         if (!kc[k])
             continue;
@@ -919,25 +921,23 @@ static void lights(void)
         else
             on |= 1u << k;
     }
-    if (ui.over) {
-        btn = 1u << (ui.over == O_MENU ? B_MENU : ui.over == O_KEY ? B_KEY : B_HELP);
-        use |= ui.over == O_KEY ? 1u << B_FX | 1u << B_SEL : 0;
-    } else if (is_quiz()) {
+    for (k = 0; k < M_N; k++)
+        use |= asking && k != M_SETTINGS && (1u << MODE_BTN[k] & (1u << B_FX | 1u << B_SEL | 1u << B_ENV | 1u << B_LFO)) ? 0 : 1u << MODE_BTN[k];
+    if (ui.over == O_MENU)
+        btn = 1u << B_MENU;
+    else if (ui.over)
+        btn = 1u << MODE_BTN[M_SETTINGS];
+    else if (!asking || ui.mode != M_LEARN)         /* (in a lesson's questions SEL is an answer) */
+        btn = 1u << MODE_BTN[ui.mode];
+    if (asking) {
         use |= 1u << B_PLAY | (flow_can_reveal(&qz) ? 1u << B_REC : 0);
         for (k = 0; k < 4u && qz.live && qz.q.answer == A_CHOICE; k++)   /* to choose from; then the right one */
             if (qz.state == QS_ASK || k == qz.q.right)
                 btn |= 1u << ANS_BTN[k];
-    } else {
-        use |= ui.mode == M_PROGRESS || ui.mode == M_SETTINGS ? 0 : 1u << B_PLAY;
+    } else if (!ui.over) {
+        use |= ui.mode == M_PROGRESS ? 0 : 1u << B_PLAY;
         use |= ui.mode == M_IDENT || ui.mode == M_PROGRESS ? 1u << B_REC : 0;
-        use |= ui.mode == M_EXPLORE || ui.mode == M_CIRCLE ? 1u << B_FX | 1u << B_SEL : 0;
-        if (ui.mode == M_EXPLORE)
-            btn |= 1u << ANS_BTN[ui.scale_on];
     }
-    if (ui.mode == M_QUIZ)
-        btn |= 1u << B_QUIZ;
-    if (set_dirty || prog_dirty)
-        btn |= 1u << B_SAVE;
     plat_lights(btn | ui.btn, on, use, dim, 1);
 }
 
@@ -1159,7 +1159,7 @@ static void draw_progress(void)
     int32_t i, y = 0;
     char t[48];
     int tp, it;
-    for (i = 0; i < T_N; i++, y += 17) {
+    for (i = 0; i < T_N; i++, y += 15) {
         uint32_t pct = prog.seen[i] ? prog.hit[i] * 100u / prog.seen[i] : 0;
         cv_text(6, y, &FONT_XS, TOPIC_NAME[i], prog.seen[i] ? C_WHITE : C_GRAY);
         cv_rect(112, y + 4, 84, 7, K_PANEL);
@@ -1193,15 +1193,19 @@ static void draw_progress(void)
 
 static void draw_settings(void)
 {
+    enum { ROWS = 9 };                              /* as many as fit: it scrolls */
+    static int32_t top;
     int32_t i;
-    for (i = 0; i < SETTING_N; i++) {
+    top = clamp(top, ui.row - ROWS + 1, ui.row);
+    cv_rect(237, top * 144 / SETTING_N, 3, ROWS * 144 / SETTING_N, C_DIM);
+    for (i = top; i < top + ROWS; i++) {
         const char *t = setting_value(&set, i);
-        int32_t y = i * 14;
+        int32_t y = (i - top) * 16;
         int on = i == ui.row;
         if (on)
-            cv_rect(0, y + 1, 240, 14, K_PICK);
+            cv_rect(0, y, 236, 16, K_PICK);
         cv_text(6, y, &FONT_S, setting_name(i), on ? C_WHITE : C_GRAY);
-        cv_text(234 - text_w(&FONT_B, t), y, &FONT_B, t, on ? C_WHITE : K_TONE);
+        cv_text(230 - text_w(&FONT_B, t), y, &FONT_B, t, on ? C_WHITE : K_TONE);
     }
 }
 
@@ -1209,9 +1213,11 @@ static void draw_learn(void)
 {
     const lesson_t *l = &LESSONS[ui.lesson];
     const shape_t *s = lesson_shape();
-    const char *const *lines = lesson_lines(l, ui.page);
+    const tune_t *tune = 0;
+    int kind = lesson_page(l, ui.page, &tune);
+    const char *const *lines = lesson_lines(l, kind);
     char t[48];
-    int32_t i, w;
+    int32_t i, w, pages = lesson_pages(l), top = kind == LP_STEPS ? 78 : 50;
     if (ui.trying) {
         draw_quiz();
         return;
@@ -1223,18 +1229,21 @@ static void draw_learn(void)
     text_mid(0, 240, 1, &FONT_B, t, MODE_RGB(M_LEARN));
     if (set.learned >> ui.lesson & 1u)
         check_mark(124 + w / 2, 3);
-    for (i = 0; i < LP_N; i++)                      /* which page */
-        cv_rect(85 + i * 15, 20, 11, 3, i == ui.page ? MODE_RGB(M_LEARN) : RGB(56, 60, 74));
-    text_mid(0, 240, 26, &FONT_S, ui.page == LP_TUNE ? l->tune : LESSON_PAGE[ui.page], C_WHITE);
+    for (i = 0; i < pages; i++)                     /* which page */
+        cv_rect(122 - pages * 15 / 2 + i * 15, 20, 11, 3, i == ui.page ? MODE_RGB(M_LEARN) : RGB(56, 60, 74));
+    text_mid(0, 240, 26, &FONT_S, lesson_title(l, ui.page), C_WHITE);
     for (i = 0; i < LESSON_LINES && lines[i]; i++)
-        text_mid(0, 240, 50 + i * 18, &FONT_S, lines[i], K_PAPER);
-    if (ui.page == LP_SCALE) {
+        text_mid(0, 240, top + i * 16, &FONT_S, lines[i], K_PAPER);
+    if (kind == LP_SCALE) {
         note_row(58, s, key().tonic);
         scale_steps(s, t);
         text_mid(0, 240, 112, &FONT_S, t, C_GRAY);
-    } else if (ui.page == LP_TUNE) {                /* the tune as it goes up and down */
+    } else if (kind == LP_STEPS) {
+        scale_steps(s, t);
+        text_fit(48, t, K_TONE);
+    } else if (kind == LP_TUNE) {                /* the tune as it goes up and down */
         sound_t m[PLAY_MAX];
-        int32_t n = tune_notes(l, key().tonic, m), all = m[n - 1].at + m[n - 1].len, lo = 127, hi = 0;
+        int32_t n = tune_notes(tune, key().tonic, m), all = m[n - 1].at + m[n - 1].len, lo = 127, hi = 0;
         for (i = 0; i < n; i++)
             lo = m[i].note < lo ? m[i].note : lo, hi = m[i].note > hi ? m[i].note : hi;
         for (i = 0; i < n; i++) {
@@ -1242,11 +1251,12 @@ static void draw_learn(void)
             cv_rect(6 + m[i].at * 228 / all, 128 - (m[i].note - lo) * 74 / (hi - lo), 1 + m[i].len * 228 / all, 5,
                     now ? C_WHITE : m[i].note % 12 == note_pc(key().tonic) ? K_ROOT : K_TONE);
         }
-    } else if (ui.page == LP_TRY) {
-        text_mid(0, 240, 108, &FONT_B, "EDIT TO START", MODE_RGB(M_LEARN));
+    } else if (kind == LP_TRY) {
+        text_mid(0, 240, 112, &FONT_B, "EDIT TO START", MODE_RGB(M_LEARN));
     }
 }
 
+#define MENU_X 114
 static void draw_menu(void)
 {
     int32_t i;
@@ -1255,33 +1265,9 @@ static void draw_menu(void)
         cv_rect(0, i * 18, 4, 17, MODE_RGB(i));
         if (on)
             cv_rect(4, i * 18, 236, 17, K_PICK);
-        cv_text(12, i * 18, &FONT_B, MODES[i].name, on ? C_WHITE : MODE_RGB(i));
-        cv_text(96, i * 18 + 1, &FONT_XS, MODES[i].about, on ? C_WHITE : C_GRAY);
-    }
-}
-
-static void draw_key(void)
-{
-    static const char *const WHAT[2] = {"RELATIVE", "PARALLEL"};
-    mkey_t k = key(), other[2];
-    int32_t i;
-    char t[24];
-    other[0] = key_relative(k);
-    other[1] = key_parallel(k);
-    key_name(k, t);
-    text_mid(0, 240, 8, &FONT_L, t, K_ROOT);
-    key_about(k, t);
-    text_mid(0, 240, 44, &FONT_S, t, C_GRAY);
-    for (i = 0; i < 3; i++) {
-        int32_t y = 70 + i * 23;
-        cv_rect(4, y, 38, 21, RGB(56, 60, 74));
-        text_mid(4, 38, y + 2, &FONT_B, i < 2 ? ANS_NAME[i] : "K3", K_ROOT);
-        cv_text(50, y + 2, &FONT_S, i < 2 ? WHAT[i] : setting_name(SR_KEYS), C_GRAY);
-        if (i < 2)
-            key_name(other[i], t);
-        else
-            t[0] = 0, text_cat(t, setting_value(&set, SR_KEYS));
-        cv_text(234 - text_w(&FONT_B, t), y + 2, &FONT_B, t, C_WHITE);
+        text_mid(6, 30, i * 18 + 1, &FONT_XS, MODE_KEY[i], on ? C_WHITE : C_GRAY);      /* its own button */
+        cv_text(40, i * 18, &FONT_B, MODES[i].name, on ? C_WHITE : MODE_RGB(i));
+        cv_text(MENU_X, i * 18 + 1, &FONT_XS, MODES[i].about, on ? C_WHITE : C_GRAY);
     }
 }
 
@@ -1295,26 +1281,26 @@ static void draw_help(void)
 }
 
 /* the bottom row: what to do here, the most important first; on the right, always, the way out and the help */
-#define FOOT_RIGHT "HOME MENU  ARP HELP"
+#define FOOT_RIGHT (ui.over ? "HOME BACK" : "HOME MENU  GLO SETTINGS")
 static void foot_text(char t[64])
 {
     const char *say = 0;
     uint32_t i;
     t[0] = 0;
     if (ui.over == O_MENU)
-        say = "SELECT TURN  EDIT OPEN";
-    else if (ui.over == O_KEY)
-        say = "K1 KEY  EDIT DONE";
+        say = "SELECT TURN  EDIT OPEN, OR ITS BUTTON";
+    else if (ui.over == O_SET)
+        say = ui.row == SR_KEY ? "K1 KEY  EDIT MAJOR/MINOR  GLO HELP" : "SELECT ROW  K1 CHANGE  GLO HELP";
     else if (ui.over == O_HELP)
-        say = "K1 MORE PAGES  EDIT CLOSE";
+        say = "K1 MORE PAGES  GLO SETTINGS";
     else if (is_quiz())
         say = flow_in_history(&qz) ? "EDIT BACK  K2 HISTORY"
               : qz.won ? qz.lesson >= 0 ? "EDIT NEXT LESSON" : qz.won == WON_TOPIC ? "EDIT GO ON  K3 TOPIC" : "EDIT START OVER  K4 LEVEL"
               : !qz.live ? "K3 TOPIC"
               : qz.state != QS_ASK ? "EDIT NEXT  PLAY HEAR"
-              : flow_can_reveal(&qz) ? "PLAY KEYS  REC ANSWER"
+              : flow_can_reveal(&qz) ? "PLAY HEAR  REC ANSWER"
               : qz.q.answer == A_CHOICE ? qz.lesson >= 0 ? "EDIT ENTER" : "EDIT ENTER  K4 LEVEL"
-              : qz.lesson >= 0 ? "PLAY KEYS" : "PLAY KEYS  K4 LEVEL";
+              : qz.lesson >= 0 ? "PLAY HEAR" : "PLAY HEAR  K4 LEVEL";
     if (say) {
         text_cat(t, say);
         return;
@@ -1330,12 +1316,12 @@ static int32_t foot_w;
 static void draw(void)
 {
     static void (*const BODY[M_N])(void) = {draw_explore, draw_learn, draw_circle, draw_quiz, draw_quiz, draw_ident,
-                                            draw_progress, draw_settings};
+                                            draw_progress, draw_settings};     /* (the last over the others: O_SET) */
     char t[64] = "";
     key_colours();
     lights();
     cv_begin(240, 28, C_BLACK);
-    cv_rect(0, 25, 240, 2, ui.over == O_MENU || ui.over == O_KEY ? K_ROOT : MODE_RGB(ui.mode));
+    cv_rect(0, 25, 240, 2, ui.over == O_MENU ? K_ROOT : MODE_RGB(ui.over == O_SET ? M_SETTINGS : ui.mode));
     if (plat_ms() < ui.msg_until) {
         int32_t x = cv_text(6, 4, &FONT_B, ui.msg[0], C_WHITE);
         cv_text(x + 8, 4, &FONT_B, ui.msg[1], K_ROOT);
@@ -1343,10 +1329,10 @@ static void draw(void)
         int32_t x = cv_text(6, 4, &FONT_B, "HELP", C_WHITE);
         cv_text(x + 8, 4, &FONT_B, help_name(), ui.help_page < M_N ? MODE_RGB(ui.help_page) : K_ROOT);
     } else {
-        cv_text(6, 4, &FONT_B, ui.over == O_MENU ? "WOLF FIFTHS" : ui.over == O_KEY ? "KEY" : MODES[ui.mode].name,
-                ui.over ? K_ROOT : MODE_RGB(ui.mode));
-        if (ui.over == O_KEY) {
-            text_cat(t, "FOR EVERY MODE");
+        cv_text(6, 4, &FONT_B, ui.over == O_MENU ? "WOLF FIFTHS" : MODES[ui.over == O_SET ? M_SETTINGS : ui.mode].name,
+                ui.over == O_MENU ? K_ROOT : MODE_RGB(ui.over == O_SET ? M_SETTINGS : ui.mode));
+        if (ui.over == O_SET) {
+            text_cat(t, "VERSION " APP_VERSION);
         } else if (is_quiz() && !ui.over && flow_in_history(&qz)) {
             text_cat(t, "HISTORY ");
             text_num(t, qz.hist_at + 1u);
@@ -1369,12 +1355,11 @@ static void draw(void)
                 text_cat(t, " ");
                 text_num(t, prog.streak);
             }
-        } else if (ui.mode == M_SETTINGS && !ui.over) {
-            text_cat(t, "VERSION 1.0.0");
-        } else {                                    /* the key: in the same place everywhere it counts */
+        } else if (ui.over == O_MENU || ui.mode == M_CIRCLE) {       /* the key, where major or minor counts. (D MAJOR over D DORIAN
+                                                     * would only confuse) */
             key_name(key(), t);
         }
-        cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, ui.over == O_KEY || is_quiz() || ui.mode == M_SETTINGS ? C_GRAY : K_ROOT);
+        cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, ui.over == O_SET || is_quiz() ? C_GRAY : K_ROOT);
     }
     cv_blit(0, 0);
     cv_begin(240, 144, C_BLACK);
@@ -1382,8 +1367,8 @@ static void draw(void)
         draw_help();
     else if (ui.over == O_MENU)
         draw_menu();
-    else if (ui.over == O_KEY)
-        draw_key();
+    else if (ui.over == O_SET)
+        draw_settings();
     else
         BODY[ui.mode]();
     cv_blit(0, 28);
@@ -1427,7 +1412,7 @@ void app_frame(void)
         ui.redraw = 1;
     }
     if (ann_on() && ann_where()) {
-        ann_say(APP_NAME ". ", ui.over == O_MENU ? "MENU" : MODES[ui.mode].name, ANN_NOW);
+        ann_say(APP_NAME ". ", ui.over == O_MENU ? "MENU" : MODES[ui.over == O_SET ? M_SETTINGS : ui.mode].name, ANN_NOW);
         if (is_quiz() && qz.live)
             q_speak();
     }
@@ -1486,15 +1471,19 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "learn_w") || !strcmp(what, "pun_w") || !strcmp(what, "help_w") || !strcmp(what, "head_w")) {
         int k, w, j;                                /* the widest line of the lessons; pun; help; "C# DIMINISHED .." */
         *got = 0;
-        for (k = 0; *what == 'l' && k < LESSON_N; k++) for (j = 0; j < 2 * LESSON_LINES; j++) {
-            const char *l = j < LESSON_LINES ? LESSONS[k].what[j] : LESSONS[k].tips[j - LESSON_LINES];
+        for (k = 0; *what == 'l' && k < LESSON_N; k++) for (j = 0; j < 3 * LESSON_LINES + LP_N + TUNES; j++) {
+            const char *l = j < LESSON_LINES ? LESSONS[k].what[j] : j < 2 * LESSON_LINES ? LESSONS[k].tips[j - LESSON_LINES]
+                            : j < 3 * LESSON_LINES ? LESSONS[k].steps[j - 2 * LESSON_LINES] : lesson_title(&LESSONS[k], j - 3 * LESSON_LINES);
             w = l ? text_w(&FONT_S, l) : 0, *got = w > *got ? w : *got;
         }
         for (k = 0; *what == 'p' && k < PUN_N; k++) w = text_w(&FONT_B, PUNS[k]), *got = w > *got ? w : *got;
         for (k = 0; !strcmp(what, "help_w") && k <= M_N; k++) for (j = 0; j < HELP_ROWS && HELP[k][j].control; j++)
             w = 108 + text_w(&FONT_S, HELP[k][j].does), *got = w > *got ? w : *got;
-        for (k = 0; !strcmp(what, "head_w") && k < M_N; k++) w = 96 + text_w(&FONT_XS, MODES[k].about), *got = w > *got ? w : *got;
+        for (k = 0; !strcmp(what, "head_w") && k < M_N; k++) w = MENU_X + text_w(&FONT_XS, MODES[k].about), *got = w > *got ? w : *got;
     }
+    else if (!strcmp(what, "touch")) *got = set.touch;
+    else if (!strcmp(what, "start")) *got = flow_start_key(&qz);
+    else if (!strcmp(what, "lit")) { uint32_t k; for (*got = 0, k = 0; k < NKEYS; k++) *got += kc[k] != 0; }
     else if (!strcmp(what, "deg")) *got = ui.deg;
     else if (!strcmp(what, "chord")) *got = ui.chord;
     else if (!strcmp(what, "inv")) *got = ui.inv;
@@ -1519,7 +1508,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             ;
         if (i == M_N)
             return 0;
-        if (ui.over != O_MENU)
+        while (ui.over != O_MENU)
             pressed(B_MENU);
         turned(EN_SELECT, i - ui.menu_at);
         pressed(B_ENTER);
@@ -1530,10 +1519,21 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         static union { uint32_t version; uint8_t b[PROGRESS_OLD]; uint16_t h[PROGRESS_OLD / 2]; } p;
         p.version = 1;
         p.b[4 + 3] = 4;
-        p.h[(4 + 2 * T_N * 24) / 2] = 12;
-        p.h[(4 + 2 * T_N * 24) / 2 + T_N] = 10;
-        p.h[(4 + 2 * T_N * 24) / 2 + 2 * T_N] = 5;
-        p.h[(4 + 2 * T_N * 24) / 2 + 2 * T_N + 1] = 9;
+        p.h[(4 + 2 * 6 * 24) / 2] = 12;
+        p.h[(4 + 2 * 6 * 24) / 2 + 6] = 10;
+        p.h[(4 + 2 * 6 * 24) / 2 + 2 * 6] = 5;
+        p.h[(4 + 2 * 6 * 24) / 2 + 2 * 6 + 1] = 9;
+        if (!strcmp(a, "1.0")) {                    /* or as 1.0.0 would: the same, and the key of D, hints off, a lesson learned */
+            static const uint8_t t[16] = {0x31, 0x54, 0x49, 0x46, 2, 5, 0, 3, 2, 0, 0, 0, 4};
+            static union { uint32_t version; uint8_t b[PROGRESS_1_0]; uint16_t h[PROGRESS_1_0 / 2]; } o;
+            o.version = 2;
+            o.b[4 + 3] = 4;
+            o.h[(4 + 2 * 6 * 30) / 2] = 12;
+            o.h[(4 + 2 * 6 * 30) / 2 + 6] = 10;
+            o.h[(4 + 2 * 6 * 30) / 2 + 12] = 5;
+            o.h[(4 + 2 * 6 * 30) / 2 + 13] = 9;
+            return !plat_store_save(OBJ_SETTINGS, t, sizeof t) && !plat_store_save(OBJ_PROGRESS, &o, sizeof o);
+        }
         return !plat_store_save(OBJ_SETTINGS, s, sizeof s) && !plat_store_save(OBJ_PROGRESS, &p, sizeof p);
     }
     if (!strcmp(cmd, "win")) {                      /* answer everything there is right, up to the end of the set */

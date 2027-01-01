@@ -34,7 +34,7 @@ export class Sound {
   }
 
   choose(sound: number) { this.sound = sound; this.node?.port.postMessage({ type: "sound", sound }); }
-  on(note: number) { this.node?.port.postMessage({ type: "on", note }); }
+  on(note: number, velocity: number) { this.node?.port.postMessage({ type: "on", note, velocity }); }
   off(note: number) { this.node?.port.postMessage({ type: "off", note }); }
   stop() { this.node?.port.postMessage({ type: "play", notes: [] }); }
 

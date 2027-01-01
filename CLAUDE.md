@@ -42,7 +42,8 @@ Before you write a text or a rule in `platforms/`, ask whether the other platfor
 ## Code
 
 - `src/core/` is portable C without platform code: `theory` (notes, chords, scales, keys), `study` (what the study modes
-  show and play), `quiz` (questions), `flow` (the course of a quiz), `common` (modes, colours, words), `learn` (lessons),
+  show and play), `quiz` (questions), `flow` (the course of a quiz), `common` (modes, colours, words), `learn` (lessons: pages by kind, `LP_*`, with two
+  or three tunes each),
   `settings` (after the synth, whose sounds it lists). `src/synth/` has the sounds. `platforms/fm1/` is the
   FM-1 app, `platforms/web/` the web app.
 - `platforms/web/core.c` is the web app's C: the page and the audio worklet each run a copy. The page draws from
@@ -77,13 +78,16 @@ Before you write a text or a rule in `platforms/`, ask whether the other platfor
 - Look at the screenshots after a drawing change. Text that runs off the screen fails no test.
 - Four-choice answers use colour and a checkmark, not words such as CORRECT. That was tried and removed.
 - Keep on-screen text short.
-- EDIT, GLO, HOME, SAVE, ARP and SEQ on the FM-1 do the same in every mode. Menus and documentation follow the order of
-  `MODES` and of the panel.
+- On the FM-1 every mode has its own button (`MODE_BTN`), which does the same everywhere. Only in a question are FX, SEL, ENV and
+  LFO the answers. Settings (GLO) and help (GLO again) lie over a mode and never end a quiz. Menus and documentation follow the
+  order of `MODES` and of the panel.
+- In README.md and on the front page the web app comes first, and both versions are covered.
+- Nothing may give a question's answer away: not the lit keys, and not which keys the web app shows (`flow_range()`).
 - A tune in a lesson must be free to use: traditional and checked against a score, or our own.
 
 ## Making a release
 
-1. Raise the number in `"VERSION x.y.z"` (`platforms/fm1/app.c`) and in README.md, and add the version to
+1. Raise the number in `APP_VERSION` (`platforms/fm1/app.h`) and in README.md, and add the version to
    CHANGELOG.md.
 2. Run `tests/run.sh`, then build the device and browser versions.
 3. Commit, and tag it `vx.y.z`: y for new features, z for fixes. The GitHub release is a full one, not a

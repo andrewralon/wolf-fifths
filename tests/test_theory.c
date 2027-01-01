@@ -44,7 +44,7 @@ static int any(question_t *q, const progress_t *p, unsigned topics, int level, i
     memset(&none, 0, sizeof none);
     return quiz_next(q, p, &a, &none, rng);
 }
-static uint8_t was[PROGRESS_OLD];                /* progress as build 10 saved it */
+static uint8_t was[PROGRESS_1_0];                /* progress as build 10 saved it */
 static void old_put16(int at, unsigned v) { was[at] = (uint8_t)v; was[at + 1] = (uint8_t)(v >> 8); }
 
 int main(void)
@@ -211,7 +211,7 @@ int main(void)
         checks += (int)made;
         /* and every question there is, one by one, in every key too; the same numbers make the same question */
         for (lv = 1; lv <= 3; lv++) for (int ear = 0; ear < 2; ear++) for (int ky = -1; ky < 30; ky++) {
-            ask_t a = {63, (uint8_t)lv, (uint8_t)ear, (uint8_t)(ky >= 0), {0, 0}, -1};
+            ask_t a = {(1u << T_N) - 1u, (uint8_t)lv, (uint8_t)ear, (uint8_t)(ky >= 0), {0, 0}, -1};
             int count = 0, all;
             static asked_t none;
             if (ky >= 0) a.key = key_make(ky % 15 - 7, ky >= 15);
@@ -226,10 +226,10 @@ int main(void)
                     for (j = 0; j < q.midi_n; j++) bad |= q.midi[j] < 53 || q.midi[j] > 79;
                     if (bad) CHECK(0, "bad: lv%d ear%d key%d topic%d item%d v%d [%s|%s]", lv, ear, ky, t, i, b, q.prompt[0], q.prompt[1]);
                 } }
-            CHECK(quiz_left(&a, &none, 63, &all) == count && all == count && count, "counted %d", count);
+            CHECK(quiz_left(&a, &none, (1u << T_N) - 1u, &all) == count && all == count && count, "counted %d", count);
         }
         { /* level 1 key signatures: nine questions. In a key: its own chords, its own notes */
-            ask_t a = {63, 1, 0, 0, {0, 0}, -1}; static asked_t none; int all;
+            ask_t a = {(1u << T_N) - 1u, 1, 0, 0, {0, 0}, -1}; static asked_t none; int all;
             quiz_left(&a, &none, 1u << T_KEYSIG, &all); CHECK(all == 9, "%d", all);
             a.in_key = 1; a.key = key_make(0, 1);
             quiz_left(&a, &none, 1u << T_DIATONIC, &all); CHECK(all == 8, "A minor's chords, also at level 1: %d", all);
@@ -248,6 +248,11 @@ int main(void)
             { progress_t again; CHECK(progress_load(&again, &n, sizeof n) && !memcmp(&again, &n, sizeof n), "and is kept"); }
             was[0] = 7; CHECK(!progress_load(&n, was, PROGRESS_OLD) && !n.best, "nonsense is not");
             CHECK(!progress_load(&n, was, 100), "nor another size");
+            /* and by 1.0.0, with 30 items a topic */
+            memset(was, 0, sizeof was); was[0] = 2; was[4 + 30 * T_DIATONIC + 14] = 3; was[4 + 180 + 30 * T_CIRCLE + 29] = 9;
+            old_put16(364 + 2 * T_DIATONIC, 50); old_put16(376 + 2 * T_DIATONIC, 40); old_put16(388, 3); old_put16(390, 8);
+            CHECK(progress_load(&n, was, PROGRESS_1_0) && n.box[T_DIATONIC][14] == 3 && n.miss[T_CIRCLE][29] == 9 && n.seen[T_DIATONIC] == 50 && n.hit[T_DIATONIC] == 40
+                  && n.streak == 3 && n.best == 8 && !n.seen[T_STEPS] && !n.box[T_STEPS][0], "1.0.0's progress");
         }
         for (t = 0; t < T_N; t++) for (i = 0; i < topic_items(t, 3); i++) CHECK(seen[t][topic_item(t, 3, i)], "never asked: topic %d item %d", t, i);
         CHECK(!any(&q, &p, 1u << T_KEYSIG, 1, 1, &rng), "ear quiz with nothing to hear");
@@ -263,23 +268,54 @@ int main(void)
         { answer_t a = {0}; question_t w; memset(&w, 0, sizeof w); w.mask = 1u << 0 | 1u << 4 | 1u << 7;
           CHECK(answer_note(&a, &w, 60) == ANS_MORE && answer_note(&a, &w, 61) == ANS_WRONG && answer_note(&a, &w, 64) == ANS_MORE && answer_note(&a, &w, 79) == ANS_DONE && a.wrong == 1, "played answer"); }
     }
-    { /* the lessons: every scale has one, and a tune keeps to its scale (Greensleeves also has the natural 7th going down) */
+    { /* the lessons: every scale has one, with two tunes or more that keep to it (two also have minor notes going down) */
         int s2, used = 0;
         for (i = 0; i < LESSON_N; i++) {
             const lesson_t *l = &LESSONS[i];
             sound_t m[PLAY_MAX];
             uint16_t in;
+            int page, tunes = 0;
             s2 = scale_find(l->scale); CHECK(s2 >= 0 && !(used >> s2 & 1), "lesson %s", l->scale); used |= 1 << s2;
-            CHECK(l->n <= PLAY_MAX && l->what[0] && l->tips[0], "lesson %s", l->scale);
-            for (t = -7; t <= 10; t++) {
-                int n = tune_notes(l, (note_t)t, m), k;
-                in = shape_mask(&SCALES[s2], (note_t)t);
-                if (!strcmp(l->scale, "MELODIC MINOR")) in |= (uint16_t)(1u << note_pc((note_t)(t - 2)));
-                for (k = 0; k < n; k++) CHECK(m[k].note >= 53 && m[k].note <= 79 && (in >> m[k].note % 12 & 1u) && m[k].len && (!k || m[k].at > m[k - 1].at), "%s in %d: note %d is %d", l->tune, t, k, m[k].note);
-                CHECK(m[n - 1].note % 12 == note_pc((note_t)t) || !strcmp(l->tune, "AMAZING GRACE") || !strcmp(l->tune, "GOD REST YE MERRY"), "%s comes home", l->tune);
+            CHECK(l->what[0] && l->steps[0] && l->tips[0], "lesson %s", l->scale);
+            CHECK(lesson_page(l, 0, 0) == LP_WHAT && lesson_page(l, 2, 0) == LP_STEPS && lesson_page(l, lesson_pages(l) - 2, 0) == LP_TIPS && lesson_page(l, lesson_pages(l) - 1, 0) == LP_TRY, "pages %s", l->scale);
+            for (page = 0; page < lesson_pages(l); page++) {
+                const tune_t *u = 0;
+                if (lesson_page(l, page, &u) != LP_TUNE) { CHECK(!u, "no tune"); continue; }
+                tunes++;
+                CHECK(u && u->n <= PLAY_MAX && !strcmp(lesson_title(l, page), u->name), "tune %s", l->scale);
+                for (t = -7; t <= 10; t++) {
+                    int n = tune_notes(u, (note_t)t, m), k;
+                    in = shape_mask(&SCALES[s2], (note_t)t);
+                    if (!strcmp(l->scale, "MELODIC MINOR")) in |= (uint16_t)(1u << note_pc((note_t)(t - 2)));
+                    if (!strncmp(u->name, "BOURREE", 7)) in |= (uint16_t)(1u << note_pc((note_t)(t - 4)));
+                    for (k = 0; k < n; k++) CHECK(m[k].note >= 53 && m[k].note <= 79 && (in >> m[k].note % 12 & 1u) && m[k].len && (!k || m[k].at > m[k - 1].at), "%s in %d: note %d is %d", u->name, t, k, m[k].note);
+                    CHECK(m[n - 1].note % 12 == note_pc((note_t)t) || !strcmp(u->name, "AMAZING GRACE") || !strcmp(u->name, "GOD REST YE MERRY"), "%s comes home", u->name);
+                }
             }
+            CHECK(tunes >= 2, "%s: %d tunes", l->scale, tunes);
         }
         CHECK(LESSON_N == SCALE_N, "a lesson for each scale");
+    }
+    { /* the steps, by hand, and their questions in all three ways */
+        static const char *const STEP[][2] = {{"MAJOR (IONIAN)", "W W H W W W H"}, {"MINOR (AEOLIAN)", "W H W W H W W"}, {"MAJOR PENTATONIC", "W W W+H W W+H"},
+            {"MINOR PENTATONIC", "W+H W W W+H W"}, {"DORIAN", "W H W W W H W"}, {"MIXOLYDIAN", "W W H W W H W"}, {"HARMONIC MINOR", "W H W W H W+H H"},
+            {"BLUES", "W+H W H H W+H W"}, {"PHRYGIAN", "H W W W H W W"}, {"LYDIAN", "W W W H W W H"}, {"LOCRIAN", "H W W H W W W"},
+            {"MELODIC MINOR", "W H W W W W H"}, {"WHOLE TONE", "W W W W W W"}, {"DIMINISHED (W-H)", "W H W H W H W H"}};
+        ask_t a = {1u << T_STEPS, 3, 0, 0, {0, 0}, -1}; question_t q; uint32_t rng = 5; char o[40]; uint8_t r[2];
+        CHECK((int)(sizeof STEP / sizeof STEP[0]) == SCALE_N, "all of them");
+        for (i = 0; i < SCALE_N; i++) {
+            scale_steps(&SCALES[i], o); CHECK(!strcmp(SCALES[i].name, STEP[i][0]) && !strcmp(o, STEP[i][1]), "%s: %s", SCALES[i].name, o);
+            quiz_make(&q, &a, T_STEPS, i, 0, &rng); CHECK(q.answer == A_CHOICE && !strcmp(q.prompt[0], STEP[i][1]) && !strcmp(q.choice[q.right], STEP[i][0]), "%s", q.prompt[0]);
+            quiz_make(&q, &a, T_STEPS, i, 1, &rng); CHECK(q.answer == A_CHOICE && !strcmp(q.prompt[0], STEP[i][0]) && !strcmp(q.choice[q.right], STEP[i][1]), "%s", q.prompt[0]);
+            for (j = 0; j < 4; j++) { int k, real = 0; for (k = 0; k < SCALE_N; k++) real |= !strcmp(q.choice[j], STEP[k][1]); CHECK(real, "a real scale's steps: %s", q.choice[j]); }
+        }
+        quiz_make(&q, &a, T_STEPS, 4, 2 + 7 + 2, &rng);
+        CHECK(q.answer == A_PLAY && q.ordered && q.root == 2 && !strcmp(q.prompt[0], "W H W W W H W") && !strcmp(q.prompt[1], "PLAY THESE STEPS FROM D") && q.mask == 2741, "%s %s", q.prompt[0], q.prompt[1]);
+        quiz_heard(&q, o); CHECK(!strcmp(o, "D DORIAN"), "%s", o);
+        keys_range(q.midi, q.midi_n, r); CHECK(r[0] == 62 && r[1] == 74, "D to D: %d %d", r[0], r[1]);
+        { uint8_t n[2] = {60, 74}; keys_range(n, 2, r); CHECK(r[0] == 60 && r[1] == 74, "a 9th"); keys_range(n, 0, r); CHECK(r[0] == 60 && r[1] == 72, "nothing"); }
+        for (i = t = 0; i < 2000; i++) { static const progress_t p0; any(&q, &p0, 1u << T_STEPS, 1, 0, &rng); t += q.answer == A_CHOICE; }
+        CHECK(t > 900 && t < 1300, "half of them about the steps themselves: %d", t);
     }
     printf("%d checks, %d failures\n", checks, fails);
     return fails != 0;

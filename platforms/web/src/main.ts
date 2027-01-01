@@ -60,29 +60,44 @@ function run(wasm: ArrayBuffer) {
   let panel: Panel | undefined;                                   // none yet: the menu
 
   /* ---- the piano ---- */
-  const keys = new Map<number, HTMLElement>();
-  for (let note = 60; note <= 84; note++) {
-    const black = [1, 3, 6, 8, 10].includes(note % 12);
-    const key = make("div", `key ${black ? "black" : "white"}${note > 72 ? " wide" : ""}`, note % 12 ? "" : "C");
+  /* It begins where the scale or the chord does, so that it can be played upwards: an octave on a phone, two where there
+   * is room, and always up to the highest note. */
+  const LOWEST = 48, HIGHEST = 108, MIDDLE_C = 60;
+  const isBlack = (note: number) => [1, 3, 6, 8, 10].includes(note % 12);
+  const keys = new Map<number, HTMLElement>(), twoOctaves = window.matchMedia("(min-width: 600px)");
+  for (let note = LOWEST; note <= HIGHEST; note++) {
+    const key = make("div", `key ${isBlack(note) ? "black" : "white"}`, note % 12 ? "" : "C");
     key.dataset["note"] = String(note);
-    if (black) {                                                  // on the line between the white keys beside it
-      const before = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][note % 12]! + 1 + 7 * Math.floor((note - 60) / 12);
-      key.style.left = `calc((${before} - .31) * 100% / var(--whites))`;
-    }
     keys.set(note, key);
     $("piano").append(key);
   }
+  let low = 0, high = 0, whites: number[] = [];                   // what is on the screen; its white keys from the left
+  function fitPiano() {
+    const r = panel?.range?.() ?? { low: MIDDLE_C, high: MIDDLE_C + 12 };
+    const from = r.low - Number(isBlack(r.low)), end = Math.max(r.high, twoOctaves.matches ? from + 24 : 0), to = end + Number(isBlack(end));
+    if (from === low && to === high) return;
+    low = from; high = to; whites = [];
+    for (const [note, key] of keys) {
+      key.hidden = note < low || note > high;
+      if (key.hidden) continue;
+      if (isBlack(note)) key.style.left = `calc((${whites.length} - .31) * 100% / var(--whites))`;      // on the line between two white ones
+      else whites.push(note);
+    }
+    $("piano").style.setProperty("--whites", String(whites.length));
+  }
+  twoOctaves.addEventListener("change", () => drawKeys());
   /* the example that is playing lights the piano too: its own key, or where the note is on this piano */
-  const playing = new Map<number, number>();
-  const shown = (note: number) => { while (note < 60) note += 12; while (note > 60 && !keys.get(note)?.getClientRects().length) note -= 12; return note; };
+  const playing = new Set<number>();
+  const shown = (note: number) => { while (note < low) note += 12; while (note > high) note -= 12; return note; };
   sound.onplay = (note, on) => {
     if (note < 0) playing.clear();
-    else if (on) playing.set(note, shown(note));
+    else if (on) playing.add(note);
     else playing.delete(note);
     drawKeys();
   };
   function drawKeys() {
-    const down = new Set(held.values()), lit = new Set(panel?.secret?.() ? [] : playing.values());
+    fitPiano();
+    const down = new Set(held.values()), lit = new Set(panel?.secret?.() ? [] : [...playing.keys()].map(shown));
     for (const [note, key] of keys) {
       key.dataset["look"] = panel?.look(note) ?? "";
       key.classList.toggle("down", down.has(note));
@@ -90,11 +105,11 @@ function run(wasm: ArrayBuffer) {
     }
   }
   const isMidi = (id: number | string) => typeof id === "string" && id.startsWith("midi");
-  function press(id: number | string, note: number) {
+  function press(id: number | string, note: number, velocity = 96) {
     if (!panel || held.get(id) === note) return;
     release(id);
     held.set(id, note);
-    sound.on(note);
+    sound.on(note, core.velocity(velocity));
     panel.press?.(note, isMidi(id));
     drawKeys();
   }
@@ -119,7 +134,7 @@ function run(wasm: ArrayBuffer) {
 
   /* a MIDI keyboard: asked for once, by a tap; after that it connects by itself */
   const midi = () => {
-    connectMidi((note) => press(`midi ${note}`, note), (note) => release(`midi ${note}`),
+    connectMidi((note, velocity) => press(`midi ${note}`, note, velocity), (note) => release(`midi ${note}`),
       (n) => text($("midi"), n ? "MIDI keyboard connected" : "Plug in a MIDI keyboard"))
       .catch(() => text($("midi"), "MIDI is not allowed here"));
   };
@@ -222,10 +237,14 @@ function run(wasm: ArrayBuffer) {
   drawVolume();
 
   /* a computer's keyboard: 1 to 4, Enter, the arrows, Space, and two rows as a piano */
-  const PIANO = "awsedftgyhujk";
+  const WHITE = "asdfghjkl;'", BLACK = "wertyuiop[";              // the white keys on the screen from the left; the black one after each
+  const keyOf = (typed: string) => {
+    const white = whites[WHITE.indexOf(typed)], before = whites[BLACK.indexOf(typed)];
+    return white ?? (before !== undefined && isBlack(before + 1) && before < high ? before + 1 : -1);
+  };
   window.addEventListener("keydown", (e) => {
     if (!panel || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLSelectElement) return;
-    const note = PIANO.indexOf(e.key.toLowerCase());
+    const note = keyOf(e.key.toLowerCase());
     if (e.target instanceof HTMLInputElement && note < 0) return;     // the volume has the arrows
     const button = e.target instanceof HTMLButtonElement && !e.target.classList.contains("answer");
     if (e.key >= "1" && e.key <= "4") { if ($("answers").getClientRects().length) $("answers").querySelectorAll("button")[Number(e.key) - 1]?.click(); }
@@ -233,7 +252,7 @@ function run(wasm: ArrayBuffer) {
     else if (e.key === "ArrowLeft") panel.step(-1);
     else if (e.key === "ArrowRight") panel.step(1);
     else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); panel.hear(); }
-    else if (note >= 0) press(e.code, 60 + note);
+    else if (note >= 0) { e.preventDefault(); press(e.code, note); }
   });
   window.addEventListener("keyup", (e) => release(e.code));
   window.addEventListener("blur", () => { for (const id of [...held.keys()]) release(id); });

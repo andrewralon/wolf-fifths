@@ -3,7 +3,7 @@
 
 const mode_info_t MODES[M_N] = {
     {"EXPLORE", "Chords and scales", 0x50BEFFu},
-    {"LEARN", "A scale, its sound and a tune", 0xFFE066u},
+    {"LEARN", "Scales, steps and tunes", 0xFFE066u},
     {"CIRCLE", "Keys and their chords", 0xFFB040u},
     {"QUIZ", "Play it, or choose", 0x78DC82u},
     {"EAR", "Name what you hear", 0xC88CFFu},
@@ -11,10 +11,10 @@ const mode_info_t MODES[M_N] = {
     {"PROGRESS", "What to review", 0x6EDCD2u},
     {"SETTINGS", "Level, sound and topics", 0xAAAAB4u},
 };
-const char *const TOPIC_NAME[T_N] = {"INTERVALS", "CHORDS", "SCALES", "KEY SIGNATURES", "CIRCLE", "CHORDS IN KEYS"};
+const char *const TOPIC_NAME[T_N] = {"INTERVALS", "CHORDS", "SCALES", "KEY SIGNATURES", "CIRCLE", "CHORDS IN KEYS", "SCALE STEPS"};
 
 const char SAID_RIGHT[] = "CORRECT", SAID_SHOWN[] = "THAT IS THE ANSWER", SAID_SLIP[] = "FOUND IT, WITH A SLIP",
-           SAID_MISS[] = "NOT THAT ONE. KEEP GOING", SAID_PLAY[] = "ANY OCTAVE",
+           SAID_MISS[] = "NOT THAT ONE. KEEP GOING", SAID_PLAY[] = "ANY OCTAVE", SAID_UP[] = "UP FROM THE LIT KEY",
            SAID_AGAIN[] = "IT WILL COME BACK SOON", SAID_LISTEN[] = "LISTEN", SAID_NONE[] = "NO EAR TOPICS ARE ON";
 const char SAID_HOLD[] = "HOLD SOME NOTES", SAID_LEARNED[] = "LEARNED", SAID_REVIEW[] = "REVIEW", SAID_NO_REVIEW[] = "NOTHING TO REVIEW YET",
            SAID_STREAK[] = "STREAK", SAID_BEST[] = "BEST", SAID_ALL[] = "ALL TOPICS";

@@ -9,7 +9,7 @@ export async function midiAllowed(): Promise<boolean> {
 }
 
 /** Listens to every input, also those plugged in later. `inputs` is told how many there are. */
-export async function connectMidi(on: (note: number) => void, off: (note: number) => void, inputs: (n: number) => void) {
+export async function connectMidi(on: (note: number, velocity: number) => void, off: (note: number) => void, inputs: (n: number) => void) {
   const access = await navigator.requestMIDIAccess();
   const held = new Map<string, Set<number>>();                    // by input: one unplugged lets its notes go
   const listen = () => {
@@ -25,7 +25,7 @@ export async function connectMidi(on: (note: number) => void, off: (note: number
         const [status = 0, note = 0, velocity = 0] = data ?? [];
         const notes = held.get(input.id) ?? new Set<number>();
         held.set(input.id, notes);
-        if ((status & 0xf0) === 0x90 && velocity) { notes.add(note); on(note); }
+        if ((status & 0xf0) === 0x90 && velocity) { notes.add(note); on(note, velocity); }
         else if ((status & 0xf0) === 0x90 || (status & 0xf0) === 0x80) { notes.delete(note); off(note); }
       };
     }

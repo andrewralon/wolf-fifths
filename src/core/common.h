@@ -18,7 +18,7 @@ extern const char *const TOPIC_NAME[T_N];
 #define C_PAPER 0xD6D6DCu
 #define C_HELD 0xFFEB78u
 
-extern const char SAID_RIGHT[], SAID_SHOWN[], SAID_SLIP[], SAID_MISS[], SAID_PLAY[], SAID_AGAIN[], SAID_LISTEN[], SAID_NONE[];
+extern const char SAID_RIGHT[], SAID_SHOWN[], SAID_SLIP[], SAID_MISS[], SAID_PLAY[], SAID_UP[], SAID_AGAIN[], SAID_LISTEN[], SAID_NONE[];
 extern const char SAID_HOLD[], SAID_LEARNED[], SAID_REVIEW[], SAID_NO_REVIEW[], SAID_STREAK[], SAID_BEST[], SAID_ALL[];
 uint32_t score_rgb(uint32_t percent);               /* good, fair, poor */
 

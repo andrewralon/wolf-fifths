@@ -31,7 +31,7 @@ h1 { color: #ffb040; font-size: clamp(2.8rem, 11vw, 4.6rem); margin: 6px 0 8px; 
 .top p { margin: 0 auto; max-width: 34rem; font-size: 1.2rem; } .top a { color: #ffb040; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 24px 0 18px; }
 .button { min-width: 250px; padding: 13px 22px; border-radius: 10px; background: #ffb040; border: 2px solid #ffb040; font-weight: 700; font-size: 1.35rem; text-decoration: none; }
-.top .button { color: #000; } .top .button.second { background: none; color: #ffb040; }
+.button { display: inline-block; text-align: center; } .button:not(.second) { color: #000; } .top .button.second { background: none; color: #ffb040; }
 .button small { display: block; font: 500 .95rem/1.3 "Barlow", sans-serif; }
 :focus-visible { outline: 3px solid #50beff; outline-offset: 3px; }
 main { max-width: 68rem; margin: 0 auto; padding: 14px 16px 40px; }
@@ -63,32 +63,35 @@ footer { border-top: 1px solid var(--edge); font-size: .95rem; color: var(--soft
 <h2>What you learn</h2>
 <ul class="learn">
 <li>The notes in every chord, spelled right</li>
-<li>Major, minor, the modes and more, each with a tune that uses it</li>
+<li>Major, minor, the modes and more, each with tunes that use it</li>
+<li>The whole and half steps of each scale, to play it from any note</li>
 <li>Key signatures, major and minor</li>
 <li>Which chords belong to a key</li>
 <li>To name intervals, chords and scales by ear</li>
 <li>To find it all on the keys, not only on paper</li>
 </ul>
-<h2>On the FM-1</h2>
+<h2>The web app</h2>
+<div class="web">
+<figure><img src="pictures/web-learn.png" width="520" height="1013" alt="The web app on a phone: a lesson, with its tune drawn as notes that go up and down, over a piano" loading="lazy"></figure>
+<figure><img src="pictures/web-circle.png" width="520" height="1013" alt="The web app on a phone: the circle of fifths in A minor, with the key's chords, over a piano" loading="lazy"></figure>
+<div><p>Lessons, quizzes and a circle of fifths that you can play, on a phone or a computer. The piano begins where the scale does.</p>
+<p>Play it on the screen, on the computer's keys, or with a MIDI keyboard. Add it to your home screen, and it works
+without a network, too.</p>
+<p>It's free, without ads or an account. Your progress stays in your browser.</p>
+<p><a class="button" href="app/">Open the web app</a></p></div>
+</div>
+<h2>On the M-VAVE FM-1</h2>
+<p>The same modes, lessons, questions and sounds, as custom firmware for a pocket synth.
+<a href="play/">Try it in a simulated FM-1</a>, or <a href="https://thefirmwarehub.com/firmware/wolffifths/">install it from The Firmware Hub</a>.</p>
 <div class="screens">
-<figure><img src="pictures/fm1-menu.png" width="240" height="240" alt="The menu: a list of the modes" loading="lazy"><figcaption>Everything is one button away: HOME.</figcaption></figure>
+<figure><img src="pictures/fm1-menu.png" width="240" height="240" alt="The menu: a list of the modes" loading="lazy"><figcaption>Every mode has its own button.</figcaption></figure>
 <figure><img src="pictures/fm1-explore.png" width="240" height="240" alt="Explore: a chord with its notes on the keys" loading="lazy"><figcaption><b>Explore</b> any chord or scale, on any note.</figcaption></figure>
-<figure><img src="pictures/fm1-learn.png" width="240" height="240" alt="Learn: the notes of a scale and their degrees" loading="lazy"><figcaption><b>Learn</b> each scale: what it is, a tune, how to spot it.</figcaption></figure>
+<figure><img src="pictures/fm1-learn.png" width="240" height="240" alt="Learn: the notes of a scale and their degrees" loading="lazy"><figcaption><b>Learn</b> each scale: what it is, its steps, tunes, how to spot it.</figcaption></figure>
 <figure><img src="pictures/fm1-circle.png" width="240" height="240" alt="Circle: the circle of fifths in A minor, with the key's nine chords" loading="lazy"><figcaption><b>Circle</b>: every key, major and minor, and its chords.</figcaption></figure>
 <figure><img src="pictures/fm1-ear.png" width="240" height="240" alt="Ear: a question with four answers, the right one marked with a checkmark" loading="lazy"><figcaption><b>Ear</b>: name what you hear.</figcaption></figure>
 <figure><img src="pictures/fm1-won.png" width="240" height="240" alt="Quiz: the logo and a pun, after a finished set" loading="lazy"><figcaption><b>Quiz</b>: what you know doesn't come back. Finish a set and hear about it.</figcaption></figure>
 <figure><img src="pictures/fm1-identify.png" width="240" height="240" alt="Identify: the name and notes of the chord that is held" loading="lazy"><figcaption><b>Identify</b>: hold some notes, and it names them.</figcaption></figure>
 <figure><img src="pictures/fm1-progress.png" width="240" height="240" alt="Progress: a bar for each topic" loading="lazy"><figcaption><b>Progress</b>: what sticks, and what to review.</figcaption></figure>
-</div>
-<h2>On your phone</h2>
-<div class="web">
-<figure><img src="pictures/web-learn.png" width="520" height="1013" alt="The web app on a phone: a lesson, with its tune drawn as notes that go up and down, over a piano" loading="lazy"></figure>
-<figure><img src="pictures/web-circle.png" width="520" height="1013" alt="The web app on a phone: the circle of fifths in A minor, with the key's chords, over a piano" loading="lazy"></figure>
-<div><p>The web app has the same modes, questions and sounds.</p>
-<p>Play it on the screen, on the computer's keys, or with a MIDI keyboard. Add it to your home screen, and it works
-without a network, too.</p>
-<p>It's free, without ads or an account. Your progress stays in your browser.</p>
-<p><a href="app/">Open it</a></p></div>
 </div>
 </main>
 <footer><div>

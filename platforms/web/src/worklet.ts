@@ -17,7 +17,8 @@ interface Synth {
   synth_choose(sound: number): void;
 }
 type Message =
-  | { type: "on" | "off"; note: number }
+  | { type: "on"; note: number; velocity: number }
+  | { type: "off"; note: number }
   | { type: "sound"; sound: number }
   | { type: "volume"; gain: number }
   | { type: "play"; notes: { note: number; at: number; length: number }[] };   // milliseconds
@@ -49,7 +50,7 @@ class SynthProcessor extends AudioWorkletProcessor {
       if (this.gain < 0) this.gain = m.gain;
     }
     else if (m.type !== "play") {
-      if (m.type === "on") this.c.synth_note_on(m.note, 96);
+      if (m.type === "on") this.c.synth_note_on(m.note, m.velocity);
       else this.c.synth_note_off(m.note);
     } else {                                                      // a new example, or none, ends the one before
       for (const note of this.playing) this.c.synth_note_off(note);

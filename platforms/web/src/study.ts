@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Explore, Learn, Circle, Identify, Progress and Settings.
 import type { Core, Lesson, Quiz, Shape, Study } from "./core.js";
+import { hasMidi } from "./midi.js";
 import { $, calm, type Look, make, type Page, type Panel, say, text } from "./page.js";
 import type { QuizPanel } from "./quiz.js";
 
@@ -53,6 +54,7 @@ export function explorePanel(core: Core, study: Study, page: Page): Panel {
     show() { steps("The one before", "The next one", "Invert"); draw(); },
     changed() { draw(); hear(); },
     look: (note) => lit(s, note),
+    range: () => s,
     hear,
     step(e) {
       kind.selectedIndex = (kind.selectedIndex + e + kind.options.length) % kind.options.length;
@@ -73,24 +75,26 @@ const svg = (tag: string, attributes: Record<string, string | number>) => {
 
 /** A lesson for each scale: a few pages, a tune, and its questions, which are the quiz's. */
 export function learnPanel(core: Core, study: Study, page: Page, quiz: QuizPanel): Panel {
-  const { info } = core, last = info.pages.length - 1, lesson = $<HTMLSelectElement>("lesson");
+  const { info } = core, lesson = $<HTMLSelectElement>("lesson");
   info.lessons.forEach((n, i) => lesson.append(new Option(calm(n), String(i))));
   let at = 0, trying = false, s: Lesson = study.lesson(0, 0);
+  const last = () => s.pages - 1;
 
   function draw() {
     const i = Number(lesson.value), { learned } = core.settings;
     s = study.lesson(i, at);
-    const title = s.title, notes = at === 1 ? s.notes : [];
+    const title = s.title, notes = s.showNotes ? s.notes : [];
     card({ ...s, notes });
     $("title").classList.toggle("learned", !!s.learned);
-    $("dots").replaceChildren(...info.pages.map((_, k) => make("i", k === at ? "here" : "")));
+    $("dots").replaceChildren(...Array.from({ length: s.pages }, (_, k) => make("i", k === at ? "here" : "")));
     $("lines").replaceChildren(...s.lines.map((l) => make("span", "", l + " ")));
-    if (at === 2) tune();
+    $("line").classList.toggle("steps", !!s.showSteps);
+    if (s.isTune) tune();
     info.lessons.forEach((n, k) => text(lesson.options[k]!, `${learned >> k & 1 ? "✓ " : ""}${calm(n)}`));
     $<HTMLButtonElement>("back").disabled = !at;
-    $<HTMLButtonElement>("forward").disabled = at === last;
-    text($("main"), at === last ? "Start" : "Next");
-    say(`${title}. ${s.name}. ${s.lines.join(" ")}${notes.map((n) => n.name).join(" ")}`);
+    $<HTMLButtonElement>("forward").disabled = at === last();
+    text($("main"), at === last() ? "Start" : "Next");
+    say(`${title}. ${s.name}. ${s.showSteps ? s.line : ""} ${s.lines.join(" ")}${notes.map((n) => n.name).join(" ")}`);
     page.keys();
   }
   function tune() {                                               // it goes up and down as the notes do
@@ -106,15 +110,18 @@ export function learnPanel(core: Core, study: Study, page: Page, quiz: QuizPanel
     page.sound.stop();
     if (trying) page.view("learn");
     trying = false;
-    at = Math.max(0, Math.min(last, to));
+    s = study.lesson(Number(lesson.value), 0);                       // (not every lesson has as many pages)
+    at = Math.max(0, Math.min(last(), to));
     steps("The page before", "The next page", "Next");
     draw();
   }
   lesson.addEventListener("change", () => go(0));
   return {
     show() { trying = false; go(at); },
+    leave() { $("line").classList.remove("steps"); },
     changed() { if (trying) quiz.changed?.(); else draw(); },
     look: (note) => trying ? quiz.look(note) : lit(s, note),
+    range: () => trying ? quiz.range!() : s,
     secret: () => trying && !!quiz.secret?.(),
     press(note, midi) { if (trying) quiz.press?.(note, midi); },
     hear() { if (trying) quiz.hear(); else page.sound.play(s.play); },
@@ -124,7 +131,7 @@ export function learnPanel(core: Core, study: Study, page: Page, quiz: QuizPanel
         lesson.selectedIndex = (lesson.selectedIndex + 1) % lesson.options.length;
         go(0);
       } else if (trying) quiz.main?.();
-      else if (at < last) go(at + 1);
+      else if (at < last()) go(at + 1);
       else { trying = true; page.sound.stop(); quiz.lesson(Number(lesson.value)); }
     },
     tick(holding) { if (trying) quiz.tick?.(holding); },
@@ -191,6 +198,7 @@ export function circlePanel(core: Core, study: Study, page: Page): Panel {
     show() { steps("A 5th down", "A 5th up", ""); draw(); },
     changed() { chord(0); },
     look: (note) => lit(c, note),
+    range: () => c,
     hear,
     step(e) { core.nextKey(e); page.changed(); },
   };
@@ -263,7 +271,7 @@ export function settingsPanel(core: Core, page: Page): Panel {
     if (!core.turn(row, e)) say("One topic stays on");
     page.changed();
   };
-  const rows = core.settings.rows.map(({ name, isSwitch }, i) => {
+  const rows = core.settings.rows.map(({ name, isSwitch, onPage, forMidi }, i) => {
     const row = make("div", "setting"), value = make("button", "value");
     value.addEventListener("click", () => turn(i, 0));
     row.append(make("span", "", calm(name)));
@@ -275,7 +283,7 @@ export function settingsPanel(core: Core, page: Page): Panel {
     };
     if (isSwitch) row.append(value);
     else row.append(arrow("‹", -1, "the one before"), value, arrow("›", 1, "the next one"));
-    $("rows").append(row);
+    if (!onPage && (!forMidi || hasMidi())) $("rows").append(row);
     return value;
   });
   const draw = () => core.settings.rows.forEach(({ name, value }, i) => {
