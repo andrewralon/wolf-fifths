@@ -1370,7 +1370,7 @@ static void draw(void)
                 text_num(t, prog.streak);
             }
         } else if (ui.mode == M_SETTINGS && !ui.over) {
-            text_cat(t, "TEST BUILD 13");
+            text_cat(t, "VERSION 1.0.0");
         } else {                                    /* the key: in the same place everywhere it counts */
             key_name(key(), t);
         }

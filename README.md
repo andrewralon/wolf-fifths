@@ -18,7 +18,7 @@ first.
 
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
-**Status: test build 13.** Builds 1 and 5 to 12 have been run on an FM-1.
+**Version 1.0.0.** It is test build 13, which has been run on an FM-1, with a new version number.
 
 ## Modes
 
@@ -93,7 +93,7 @@ To try the browser version, run `python3 -m http.server 8000` in `platforms/fm1/
 [The Firmware Hub](https://thefirmwarehub.com/firmware/wolffifths/). It makes no backup, so make one first if you have
 anything to keep.
 
-**From a file**: download the `.fwsc` file of the newest build from
+**From a file**: download the `.fwsc` file of the newest version from
 [Releases](https://github.com/andrewralon/wolf-fifths/releases), or build it yourself.
 Then use [M-Flasher](https://github.com/tidelands/m-flasher): connect the FM-1 with a USB data cable, choose **Install
 firmware (.fwsc)** and pick the file. It saves a backup of the whole flash before its first write. Installing
@@ -138,7 +138,8 @@ compiler.
 | `tools/make_art.py`, `tools/make_pictures.sh` | The logo (its other finalists are in `art/finalists/`), and the pictures of the screens |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
-[CHANGELOG.md](CHANGELOG.md) lists what each build changed; each is tagged `build-1` to `build-13`.
+[CHANGELOG.md](CHANGELOG.md) lists what each version changed. Versions are tagged `v1.0.0` and so on, the test builds before them
+`build-1` to `build-13`.
 [docs/FM-1_CFW.md](docs/FM-1_CFW.md) explains how to make your own FM-1 firmware.
 
 At the tags up to `build-7`, `base` isn't a submodule yet: the tag only names fm1-base's commit, in `BASE_COMMIT`. To

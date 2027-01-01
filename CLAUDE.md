@@ -81,11 +81,12 @@ Before you write a text or a rule in `platforms/`, ask whether the other platfor
   `MODES` and of the panel.
 - A tune in a lesson must be free to use: traditional and checked against a score, or our own.
 
-## Making a build
+## Making a release
 
-1. Raise the number in `"TEST BUILD n"` (`platforms/fm1/app.c`) and in README.md, and add the build to
+1. Raise the number in `"VERSION x.y.z"` (`platforms/fm1/app.c`) and in README.md, and add the version to
    CHANGELOG.md.
 2. Run `tests/run.sh`, then build the device and browser versions.
-3. Commit, and tag it `build-n`.
+3. Commit, and tag it `vx.y.z`: y for new features, z for fixes. The GitHub release is a full one, not a
+   pre-release. `build-1` to `build-13` were test builds.
 
 The simulator can't tell you how the screen or the sound is on a real FM-1. Say what was only simulated.

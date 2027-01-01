@@ -1,6 +1,10 @@
 # Changelog
 
-Each build is tagged, and its commit is the source it was built from.
+Each version is tagged, and its commit is the source it was built from.
+
+## 1.0.0 (`v1.0.0`)
+
+The first full release. It is test build 13 with a new version number; nothing else has changed.
 
 ## Test build 13 (`build-13`)
 
