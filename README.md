@@ -116,15 +116,15 @@ These are the same everywhere, too:
 
 The rest depends on the mode. The bottom row of the screen says what matters most. The mode's own button is bright,
 and the other buttons that do something on the page glow. HOME, OCT and the other modes' buttons work everywhere, though
-they are dark.
+they are dark. The key is at the top right: D is D major, Dm D minor.
 
 | Mode | Knobs | Buttons |
 | --- | --- | --- |
-| Explore | SELECT or K3 shape; K1 root, which is the key; K2 chord or scale; K4 inversion | PLAY hear it |
-| Learn | SELECT lesson, K1 key, K3 page | EDIT next page, PLAY hear it |
-| Circle | SELECT or K1 the key, by fifths; K2 chord in the key; K3 relative key; K4 parallel key | PLAY hear it, ENV progressions |
-| Circle, progressions | SELECT chord by chord, K1 key, K2 progression, K3 relative key, K4 parallel key | PLAY hear it, ENV the first page |
-| Quiz & Ear | SELECT or K1 choose an answer, K2 history, K3 topic, K4 level 1-3 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
+| Explore | SELECT or K3 shape; K1 key, which is the root; ALGORITHM relative key; K2 chord or scale; K4 inversion | PLAY hear it |
+| Learn | SELECT lesson, K1 key, ALGORITHM relative key, K3 page | EDIT next page, PLAY hear it |
+| Circle | SELECT or K1 the key, by fifths; ALGORITHM relative key; K2 chord in the key; K4 parallel key | PLAY hear it, ENV progressions |
+| Circle, progressions | SELECT chord by chord, K1 key, ALGORITHM relative key, K2 progression, K4 parallel key | PLAY hear it, ENV the first page |
+| Quiz & Ear | SELECT choose an answer, K1 key and ALGORITHM relative key (with QUIZ KEYS on MY KEY), K2 history, K3 topic, K4 level 1-3 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
 | Identify | | Hold notes, or send them over MIDI; PLAY hear them, REC clear |
 | Progress | | Hold REC two seconds to start over |
 | Settings | SELECT row, K1 change | EDIT change; on KEY, major or minor |

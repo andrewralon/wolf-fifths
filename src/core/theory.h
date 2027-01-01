@@ -50,6 +50,7 @@ mkey_t key_make(int sig, int minor);
 mkey_t key_near(mkey_t k);                          /* spelled so that its signature exists: G# major is Ab major */
 mkey_t key_relative(mkey_t k);                      /* the same signature: C major, A minor */
 mkey_t key_parallel(mkey_t k);                      /* the same tonic: C major, C minor */
+void key_short(mkey_t k, char *out);                /* "D", "Dm"; out: 8 bytes or more */
 void key_name(mkey_t k, char *out);                 /* "C MAJOR"; out: 12 bytes or more */
 /* The chords in use in a key. Minor has two on its 5th (v V) and two on its 7th (VII vii dim): the raised 7th */
 #define KEY_CHORDS 9

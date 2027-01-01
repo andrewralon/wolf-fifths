@@ -506,13 +506,13 @@ static void drill_step(int32_t e)
 #define HELP_ALL M_N                                /* the page of the controls that never change */
 typedef struct { const char *control, *does, *foot; } help_t;
 static const help_t HELP[M_N + 1][HELP_ROWS] = {
-    {{"SELECT K3", "SHAPE", "SELECT SHAPE"}, {"K1", "ROOT = THE KEY", 0}, {"K2", "CHORD OR SCALE", "K2 SCALES"}, {"K4", "INVERSION", 0},
+    {{"SELECT K3", "SHAPE", "SELECT SHAPE"}, {"ALGORITHM", "RELATIVE KEY", 0}, {"K1", "KEY: THE ROOT", 0}, {"K2", "CHORD OR SCALE", "K2 SCALES"}, {"K4", "INVERSION", 0},
      {"PLAY", "HEAR IT, STOP", "PLAY HEAR"}},
-    {{"SELECT", "LESSON", "SELECT LESSON"}, {"K1", "KEY", 0}, {"K3", "PAGE", 0}, {"EDIT", "NEXT PAGE", "EDIT NEXT"},
+    {{"SELECT", "LESSON", "SELECT LESSON"}, {"ALGORITHM", "RELATIVE KEY", 0}, {"K1", "KEY", 0}, {"K3", "PAGE", 0}, {"EDIT", "NEXT PAGE", "EDIT NEXT"},
      {"PLAY", "HEAR IT, STOP", "PLAY HEAR"}},
-    {{"SELECT", "KEY, NEXT CHORD", "SELECT KEY"}, {"K1", "KEY, BY FIFTHS", 0}, {"K2", "CHORD", "K2 CHORD"}, {"K3", "RELATIVE KEY", 0},
+    {{"SELECT", "KEY, NEXT CHORD", "SELECT KEY"}, {"ALGORITHM", "RELATIVE KEY", 0}, {"K1", "KEY, BY FIFTHS", 0}, {"K2", "CHORD", "K2 CHORD"},
      {"K4", "PARALLEL KEY", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"ENV", "PROGRESSIONS", "ENV MORE"}},
-    {{"SELECT K1", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-3", 0},
+    {{"SELECT", "CHOOSE ANSWER", 0}, {"ALGORITHM", "RELATIVE KEY", 0}, {"K1", "KEY, IF MY KEY", 0}, {"K2", "HISTORY", 0}, {"K3 K4", "TOPIC, LEVEL", 0},
      {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"REC", "SHOW ANSWER", 0}},
     {{0}},                                          /* EAR: on the page of QUIZ */
     {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM, STOP", "PLAY HEAR"}, {"REC LFO", "CLEAR", "REC CLEAR"}},
@@ -572,7 +572,7 @@ static void turned(uint32_t enc, int32_t e)
         return;
     }
     if (is_quiz()) {
-        if (main_knob || enc == EN_K1) {
+        if (main_knob) {
             if (flow_turn(&qz, e) && ann_on())
                 ann_later(qz.q.choice[qz.pick], ANN_NOW, 200, plat_ms());
             q_do();
@@ -581,7 +581,14 @@ static void turned(uint32_t enc, int32_t e)
             q_do();
         } else if (qz.lesson >= 0) {
             ;                                       /* a lesson has its own topic and level */
-        } else if (enc == EN_K3 || enc == EN_ALGO) {
+        } else if (enc == EN_K1 || enc == EN_ALGO) {     /* the key, where the questions are in it */
+            if (set.in_key) {
+                key_set(enc == EN_K1 ? key_up(key(), e) : key_relative(key()));
+                q_new();
+            } else {
+                app_say(setting_name(SR_KEYS), setting_value(&set, SR_KEYS));
+            }
+        } else if (enc == EN_K3) {
             drill_step(e);
         } else if (enc == EN_K4) {
             uint8_t was = set.level;
@@ -596,8 +603,8 @@ static void turned(uint32_t enc, int32_t e)
     }
     switch (ui.mode) {
     case M_EXPLORE:
-        if (enc == EN_K1) {
-            key_set(key_up(key(), e));
+        if (enc == EN_K1 || enc == EN_ALGO) {
+            key_set(enc == EN_K1 ? key_up(key(), e) : key_relative(key()));
         } else if (enc == EN_K2) {
             ui.scale_on ^= 1u;
         } else if (enc == EN_K3 || main_knob) {
@@ -618,8 +625,8 @@ static void turned(uint32_t enc, int32_t e)
         }
         break;
     case M_LEARN:
-        if (enc == EN_K1)
-            key_set(key_up(key(), e));
+        if (enc == EN_K1 || enc == EN_ALGO)
+            key_set(enc == EN_K1 ? key_up(key(), e) : key_relative(key()));
         else if (main_knob)
             lesson_go(ui.lesson + e, ui.page);
         else if (enc == EN_K3)
@@ -644,9 +651,9 @@ static void turned(uint32_t enc, int32_t e)
             key_set(key_fifth(key(), e > 0 ? 1 : -1));
         } else if (enc == EN_K2) {
             ui.deg = wrap(ui.deg + e, key_chords(key()));
-        } else if (enc == EN_K3 || enc == EN_K4) {
+        } else if (enc == EN_ALGO || enc == EN_K4) {
             ui.deg = 0;
-            key_set(enc == EN_K3 ? key_relative(key()) : key_parallel(key()));
+            key_set(enc == EN_ALGO ? key_relative(key()) : key_parallel(key()));
         }
         break;
     default:
@@ -1465,17 +1472,16 @@ static void draw(void)
             text_num(t, qz.done);
             text_cat(t, "   ");
             if (qz.lesson < 0 && set.in_key) {
-                key_name(key(), t + text_len(t));
+                key_short(key(), t + text_len(t));
             } else {
                 text_cat(t, SAID_STREAK);
                 text_cat(t, " ");
                 text_num(t, prog.streak);
             }
-        } else if (ui.over == O_MENU || ui.mode == M_CIRCLE) {       /* the key, where major or minor counts. (D MAJOR over D DORIAN
-                                                     * would only confuse) */
-            key_name(key(), t);
+        } else if (ui.over == O_MENU || ui.mode == M_CIRCLE || ui.mode == M_EXPLORE || ui.mode == M_LEARN) {
+            key_short(key(), t);                    /* (D MAJOR over D DORIAN would only confuse) */
         }
-        cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, ui.over == O_SET || is_quiz() ? C_GRAY : K_ROOT);
+        cv_text(234 - text_w(&FONT_XS, t), 6, &FONT_XS, t, ui.over == O_SET || is_quiz() || (!ui.over && ui.mode != M_CIRCLE) ? C_GRAY : K_ROOT);
     }
     cv_blit(0, 0);
     cv_begin(240, 144, C_BLACK);

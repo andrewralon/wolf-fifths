@@ -176,6 +176,8 @@ int main(void)
             CHECK(key_ok(k) && key_sig(k) == i && key_sig(key_relative(k)) == i && key_relative(key_relative(k)).tonic == k.tonic, "key %d %d", i, j);
             CHECK(key_ok(key_parallel(k)) && note_pc(key_parallel(k).tonic) == note_pc(k.tonic), "parallel %d %d", i, j);
         }
+        key_short(key_make(-5, 1), o); CHECK(!strcmp(o, "Bbm"), "%s", o);
+        key_short(key_make(2, 0), o); CHECK(!strcmp(o, "D"), "%s", o);
         key_name(key_relative(key_make(0, 0)), o); CHECK(!strcmp(o, "A MINOR"), "%s", o);
         key_name(key_parallel(key_make(0, 0)), o); CHECK(!strcmp(o, "C MINOR") && key_sig(key_parallel(key_make(0, 0))) == -3, "%s", o);
         key_name(key_parallel(key_make(4, 1)), o); CHECK(!strcmp(o, "C# MAJOR"), "%s", o);

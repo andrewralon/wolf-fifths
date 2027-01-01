@@ -171,6 +171,11 @@ static char *join(char *d, const char *s)
         d++;
     return d;
 }
+void key_short(mkey_t k, char *o)
+{
+    note_name(k.tonic, o);
+    join(o, k.minor ? "m" : "");
+}
 void key_name(mkey_t k, char *o)
 {
     note_name(k.tonic, o);

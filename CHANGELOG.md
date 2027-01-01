@@ -15,7 +15,10 @@ For the web app and the FM-1 alike. Saved settings and progress carry over.
 - **More tunes**: two or three for each scale, the traditional ones checked against a score.
 - **A button for every mode on the FM-1**: FX Explore, SEL Learn, ENV Circle, LFO Identify, GLO Settings and then help, SAVE
   Progress, ARP Ear, SEQ Quiz. Help was on ARP, the key on GLO, and SAVE saved, which it does by itself. The key is now a row in
-  Settings. In Explore K2 chooses chords or scales, and in Circle K3 is the relative key and K4 the parallel one.
+  Settings. In Explore K2 chooses chords or scales, and in Circle K4 is the parallel key.
+- **The key on the same knobs everywhere on the FM-1**: K1 the key, ALGORITHM its relative minor or major, in Explore, Learn,
+  Circle and, with QUIZ KEYS on MY KEY, the quizzes, where K1 used to choose an answer, as SELECT does. The key is at the top
+  right, as D or Dm.
 - **Chord progressions**, a second page in Circle: eight for major keys and six for minor ones, in every key. Each chord lights up
   on the circle and on the keys as it plays.
 - **On the FM-1 only the buttons that do something on the page are lit**, beside the mode's own. The menu lights every mode's.

@@ -68,7 +68,7 @@ expect voices 0
 tap PLAY
 wait 1000
 expect step 1
-turn K3 1
+turn ALGO 1
 wait 50
 expect minor 1
 expect prog 0
@@ -105,7 +105,7 @@ wait 50
 expect prog -1
 # the key in the settings, with a progression the other kind doesn't have
 tap ENV
-turn K3 1
+turn ALGO 1
 turn K2 2
 wait 50
 expect prog 7

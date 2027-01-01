@@ -55,7 +55,6 @@ expect glow EDIT+PLAY
 # played on the keys: REC after a wrong note, EDIT when it is over
 go QUIZ
 run_to_play
-turn K1 1
 wait 50
 expect bright SEQ
 expect glow PLAY
