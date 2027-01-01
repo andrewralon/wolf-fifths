@@ -24,7 +24,7 @@ lessons, questions and sounds, made from the same source.
 | Explore | Any chord or scale, its notes on the keys, and how it sounds |
 | Learn | A lesson for each scale: what it is, its notes, its steps, two or three tunes, how to remember it, and six questions |
 | Circle | The circle of fifths, major and minor, with the chords of each key. Its second page has common chord progressions, in any key |
-| Quiz | Play the answer on the keys, or choose one of four |
+| Quiz | Play the answer on the keys, or choose it |
 | Ear | Name the interval, chord or scale you hear |
 | Identify | Play some notes, and it names them |
 | Progress | How much is complete: each level in each key. Then accuracy by topic, streak, what to review |
@@ -76,7 +76,7 @@ so that you can play it upwards: an octave on a phone, two on a wider screen.
 | To | On the screen | On a computer's keyboard |
 | --- | --- | --- |
 | Play notes | The piano | A to ' for the white keys, from the left, and W to [ for the black ones |
-| Answer a question with four choices | Tap one | 1 to 4 |
+| Answer a question with choices | Tap one | 1 to 4 |
 | Hear it; while it plays, stop it | Hear, Stop | Space |
 | Go on, show the answer, turn a chord over | The coloured button | Enter |
 | The one before or after: chord, page, question, key by fifths, progression | ‹ and › | Left and right |

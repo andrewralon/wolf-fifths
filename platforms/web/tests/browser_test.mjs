@@ -234,12 +234,17 @@ try {
   /* the quiz, until each kind of question and each verdict has been seen */
   await mode("quiz");
   check((await get("#score")).startsWith("0/20") && (await run(`document.querySelector("#key").value`)) === await view().then((v) => `${v.signature} ${v.minor}`), "the quiz begins a set, and shows its key");
+  await choose("#topic", 1);                                        /* chords at level 1: major or minor */
+  for (let i = 0; i < 30 && !(await seen("#answers")); i++) await run(`document.querySelector("#topic").dispatchEvent(new Event("change"))`);
+  check(await run(`[...document.querySelectorAll(".answer")].filter((b) => b.offsetHeight).length`) === 2 && (await view()).choices.length === 2, "two answers where the level knows two");
+  await shot("4-choice-two"); await fits("two choices");
+  await choose("#topic", -1);
   await choose("#level", 2);
   const saw = {};
   for (let i = 0; i < 80 && !(saw.right && saw.wrong && saw.played && saw.shown); i++) {
     if (await seen("#answers")) {
       if (saw.right && saw.wrong) { await choose("#topic", 5); continue; }
-      await finger(`.answer:nth-child(${1 + ((await view()).right + (saw.right ? 1 : 0)) % 4})`);
+      await finger(`.answer:nth-child(${1 + ((await view()).right + (saw.right ? 1 : 0)) % (await view()).choices.length})`);
       const kind = await run(`document.querySelector(".answer.good") ? "right" : "wrong"`);
       if (!saw[kind]) { saw[kind] = 1; await shot(`4-choice-${kind}`); await fits(`choice, ${kind}`); }
       if (kind === "right") { check(await until(`!document.querySelector(".answer.good")`, 2500), "after a right answer it goes on by itself"); }

@@ -64,6 +64,7 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
     $("answers").hidden = !!v.byKeys;
     answers.forEach((b, i) => {
       const right = !asking && i === v.right, picked = !asking && i === v.chosen;
+      b.hidden = i >= v.choices.length;
       text(b, v.choices[i] ?? "");
       b.className = `answer${right ? (v.state === RIGHT ? " good" : " mark") : picked ? " bad" : asking ? "" : " dim"}`;
       b.setAttribute("aria-disabled", String(!asking));

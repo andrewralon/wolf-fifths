@@ -79,7 +79,8 @@ Before you write a text or a rule in `platforms/`, ask whether the other platfor
 - Any change to a control needs the simulator scripts in `platforms/fm1/tests/`, the `HELP` table and README.md
   updated with it.
 - Look at the screenshots after a drawing change. Text that runs off the screen fails no test.
-- Four-choice answers use colour and a checkmark, not words such as CORRECT. That was tried and removed.
+- A question's choices are names of its level or below, never above, so there are two to four (`choice_n`).
+- Answers to choose from use colour and a checkmark, not words such as CORRECT. That was tried and removed.
 - Keep on-screen text short.
 - On the FM-1 every mode has its own button (`MODE_BTN`), which does the same everywhere. Only in a question are FX, SEL, ENV and
   LFO the answers. Settings (GLO) and help (GLO again) lie over a mode and never end a quiz. Menus and documentation follow the

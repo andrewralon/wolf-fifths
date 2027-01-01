@@ -81,3 +81,32 @@ wait 50
 expect set_cell 0
 expect places 0
 expect live 1
+# a level offers no name from a higher one: of chords, level 1 has major and minor, level 2 diminished as well. The other
+# answer buttons are dark and do nothing
+go PROGRESS
+wait 50
+go QUIZ
+turn K4 -2
+wait 50
+turn K3 2
+run_to_choice
+wait 50
+expect level 1
+expect topic 1
+expect choices 2
+expect bright FX+SEL+SEQ
+shot sets-two.png
+tap ENV
+tap LFO
+wait 50
+expect bright FX+SEL+SEQ
+press_answer
+wait 50
+shot sets-two-right.png
+turn K4 1
+run_to_choice
+wait 50
+expect topic 1
+expect choices 3
+expect bright FX+SEL+ENV+SEQ
+shot sets-three.png

@@ -26,7 +26,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 5; level++) for (l
     if (v.won) { check(v.wonWhat.endsWith(`LEVEL ${level}`) && /^(ALL \d+ )?DONE/.test(v.wonScore) && (topic >= 0 || v.allPlaces === 20) && !v.live, `${at}: ${v.wonWhat}`); check(v.places === v.allPlaces && v.goOn === (ear ? "START OVER" : "NEXT KEY"), `${at}: ${v.goOn}`); break; }
     check(v.live && v.state === ASK && v.prompt && (topic < 0 || v.topic === topic) && v.level === level, `${at}: asked`);
     check(v.midi.length >= 2 && v.midi.every((n) => n >= 48 && n <= 96) && v.play.length >= v.midi.length, `${at}: it sounds`);
-    check(v.byKeys ? !v.choices.length && v.notes.length : v.choices.length === 4 && new Set(v.choices).size === 4, `${at}: answers`);
+    check(v.byKeys ? !v.choices.length && v.notes.length : v.choices.length >= 2 && v.choices.length <= 4 && new Set(v.choices).size === v.choices.length, `${at}: answers`);
     check(v.high >= v.low + 12 && v.midi.every((n) => v.topic === 3 || v.topic === 5 || ear || n >= v.low && n <= v.high), `${at}: in reach`);
     check(!ear && v.topic !== 3 && v.topic !== 5 || v.low === 60 && v.high === 72, `${at}: the keys don't give it away`);
     check((v.startKey >= 0) === (!!v.byKeys && (v.topic === 2 || v.topic === 6)) && (v.startKey < 0 || v.startKey === v.low && v.wanted === 1 << v.low % 12), `${at}: where it starts`);
@@ -197,7 +197,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 5; level++) for (l
 {
   const quiz = quizOf(5);
   quiz.start(true);
-  quiz.pick((quiz.view().right + 1) % 4);
+  quiz.pick((quiz.view().right + 1) % quiz.view().choices.length);
   let t = quiz.totals();
   check(t.topics.length === 7 && t.topics.reduce((n, x) => n + x.seen, 0) === 1 && t.review.length === 1, "a miss is there to review");
   check(t.percent === 0 && t.levels.length === 5 && t.keys.length === 24 && t.levels.every((l) => l.sets.length === 24 && !l.percent), "nothing complete");

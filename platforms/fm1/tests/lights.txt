@@ -49,6 +49,8 @@ expect bright HOME
 expect glow FX+SEL+ENV+LFO+EDIT+GLO+SAVE+ARP+SEQ
 tap ARP
 wait 50
+turn K3 1
+wait 50
 # four choices, then the right one and on
 expect bright FX+SEL+ENV+LFO+ARP
 expect glow EDIT+PLAY

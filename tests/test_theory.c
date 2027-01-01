@@ -38,6 +38,21 @@ static void id(const char *want, int inv, int n, int a, int b, int c, int d)
 }
 
 /* a question of these topics in some key, with nothing asked before */
+/* a choice that the level has not come to: a player can't know it */
+static int unmet(const question_t *q, int level)
+{
+    int i, j, n = 0;
+    for (j = 0; j < q->choice_n; j++) {
+        for (i = 0; i < CHORD_N && q->topic == T_CHORD; i++) n += CHORDS[i].level > level && !strcmp(q->choice[j], CHORDS[i].name);
+        for (i = 0; i < SCALE_N && (q->topic == T_SCALE || q->topic == T_STEPS); i++) {
+            char st[40]; scale_steps(&SCALES[i], st);
+            n += SCALES[i].level > level && (!strcmp(q->choice[j], SCALES[i].name) || !strcmp(q->choice[j], st));
+        }
+        n += level == 1 && q->topic == T_INTERVAL && (strstr(q->choice[j], "7TH") || strstr(q->choice[j], "6TH") || strstr(q->choice[j], "AUG"));
+        n += level < 5 && !strncmp(q->choice[j], "AUGMENTED ", 10) && q->topic == T_INTERVAL;
+    }
+    return n;
+}
 static int any(question_t *q, const progress_t *p, unsigned topics, int level, int ear, uint32_t *rng)
 {
     static asked_t none;
@@ -207,8 +222,9 @@ int main(void)
                 else for (j = 0; j < 12; j++) if (q.mask >> j & 1) r = answer_note(&a, &q, 60 + j);
                 bad |= r != ANS_DONE || a.wrong;
             } else {
-                bad |= q.right > 3;
-                for (j = 0; j < 4; j++) { bad |= !q.choice[j][0]; for (t = 0; t < j; t++) bad |= !strcmp(q.choice[j], q.choice[t]); }
+                bad |= q.right >= q.choice_n || unmet(&q, lv);
+                bad |= q.choice_n != 4 && !(q.topic == T_CHORD && q.choice_n == lv + 1) && !(q.topic == T_SCALE && lv == 1 && q.choice_n == 2);
+                for (j = 0; j < q.choice_n; j++) { bad |= !q.choice[j][0]; for (t = 0; t < j; t++) bad |= !strcmp(q.choice[j], q.choice[t]); }
             }
             if (bad) { CHECK(0, "bad question lv%d ear%d topic%d item%d [%s|%s]", lv, ear, q.topic, q.item, q.prompt[0], q.prompt[1]); if (fails > 12) return 1; }
         }
@@ -227,7 +243,7 @@ int main(void)
                     bad |= strcmp(q.prompt[0], w.prompt[0]) || strcmp(q.prompt[1], w.prompt[1]) || q.mask != w.mask || q.root != w.root;
                     bad |= q.item != i || q.variant != b || q.topic != t || !q.prompt[0][0] || !q.midi_n || strlen(q.prompt[0]) > 26;
                     if (q.answer == A_PLAY) { uint16_t m = 0; for (j = 0; j < q.want_n; j++) { m |= (uint16_t)(1u << note_pc(q.want[j])); bad |= note_acc(q.want[j]) > 2 || note_acc(q.want[j]) < -2; } bad |= m != q.mask || !m; }
-                    else for (j = 0; j < 4; j++) for (int c = 0; c < j; c++) bad |= !strcmp(q.choice[j], q.choice[c]);
+                    else for (bad |= q.choice_n < 2 || unmet(&q, lv), j = 0; j < q.choice_n; j++) for (int c = 0; c < j; c++) bad |= !strcmp(q.choice[j], q.choice[c]);
                     for (j = 0; j < q.midi_n; j++) bad |= q.midi[j] < 53 || q.midi[j] > 79;
                     if (bad) CHECK(0, "bad: lv%d ear%d key%d topic%d item%d v%d [%s|%s]", lv, ear, ky, t, i, b, q.prompt[0], q.prompt[1]);
                 } }
@@ -297,13 +313,13 @@ int main(void)
           for (i = 0; i < 500; i++) {
               if (!any(&q, &p, 1u << T_INTERVAL, 5, 0, &rng) || q.answer != A_CHOICE) continue;
               const char *twin = q.item == 12 ? "DIMINISHED 5TH" : q.item == 13 ? "MINOR 6TH" : "MAJOR 6TH"; int has = 0;
-              for (j = 0; j < 4; j++) has += !strcmp(q.choice[j], twin);
+              for (j = 0; j < q.choice_n; j++) has += !strcmp(q.choice[j], twin);
               CHECK(has == 1 && q.item >= 12, "%s without %s", q.choice[q.right], twin); n++; }
           CHECK(n > 100 && !topic_asked(T_INTERVAL, 5, 1), "%d of them", n); }
         /* one right answer only: no other choice is the same notes from another root */
         for (i = 0; i < 20000; i++) {
             any(&q, &p, 1u << T_CHORD, 1 + i % LEVEL_N, i & 1, &rng);
-            if (q.answer == A_CHOICE) for (j = 0; j < 4; j++) for (t = 0; t < CHORD_N; t++) if (j != q.right && !strcmp(q.choice[j], CHORDS[t].name))
+            for (j = 0; j < q.choice_n; j++) for (t = 0; t < CHORD_N; t++) if (j != q.right && !strcmp(q.choice[j], CHORDS[t].name))
                 for (int r = -5; r < 7; r++) CHECK(shape_mask(&CHORDS[t], (note_t)r) != shape_mask(&CHORDS[q.item], 0), "%s and %s", CHORDS[t].name, CHORDS[q.item].name);
         }
         /* nothing is asked before what it is made of: the chords of a key at their own level or below */
@@ -360,7 +376,7 @@ int main(void)
             scale_steps(&SCALES[i], o); CHECK(!strcmp(SCALES[i].name, STEP[i][0]) && !strcmp(o, STEP[i][1]), "%s: %s", SCALES[i].name, o);
             quiz_make(&q, &a, T_STEPS, i, 0, &rng); CHECK(q.answer == A_CHOICE && !strcmp(q.prompt[0], STEP[i][1]) && !strcmp(q.choice[q.right], STEP[i][0]), "%s", q.prompt[0]);
             quiz_make(&q, &a, T_STEPS, i, 1, &rng); CHECK(q.answer == A_CHOICE && !strcmp(q.prompt[0], STEP[i][0]) && !strcmp(q.choice[q.right], STEP[i][1]), "%s", q.prompt[0]);
-            for (j = 0; j < 4; j++) { int k, real = 0; for (k = 0; k < SCALE_N; k++) real |= !strcmp(q.choice[j], STEP[k][1]); CHECK(real, "a real scale's steps: %s", q.choice[j]); }
+            for (j = 0; j < q.choice_n; j++) { int k, real = 0; for (k = 0; k < SCALE_N; k++) real |= !strcmp(q.choice[j], STEP[k][1]); CHECK(real, "a real scale's steps: %s", q.choice[j]); }
         }
         quiz_make(&q, &a, T_STEPS, 4, 2 + 7 + 2, &rng);
         CHECK(q.answer == A_PLAY && q.ordered && q.root == 2 && !strcmp(q.prompt[0], "W H W W W H W") && !strcmp(q.prompt[1], "PLAY THESE STEPS FROM D") && q.mask == 2741, "%s %s", q.prompt[0], q.prompt[1]);

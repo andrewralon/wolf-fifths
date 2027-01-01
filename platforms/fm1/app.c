@@ -317,7 +317,7 @@ static void q_speak(void)
     text_cat(t, qz.q.prompt[1]);
     ann_say(t, 0, ANN_NOW);
     t[0] = 0;
-    for (i = 0; i < 4 && qz.q.answer == A_CHOICE; i++) {
+    for (i = 0; i < qz.q.choice_n; i++) {
         text_cat(t, qz.q.choice[i]);
         text_cat(t, ". ");
     }
@@ -1018,7 +1018,7 @@ static void lights(void)
     if (asking) {
         use = (qz.live ? 1u << B_PLAY : 0) | (flow_can_reveal(&qz) ? 1u << B_REC : 0);
         use |= qz.won || flow_choosing(&qz) || (qz.live && qz.state != QS_ASK) ? 1u << B_ENTER : 0;
-        for (k = 0; k < 4u && qz.live && qz.q.answer == A_CHOICE; k++)   /* to choose from; then the right one */
+        for (k = 0; qz.live && k < qz.q.choice_n; k++)   /* to choose from; then the right one */
             if (qz.state == QS_ASK || k == qz.q.right)
                 btn |= 1u << ANS_BTN[k];
     } else if (ui.over) {
@@ -1219,8 +1219,8 @@ static void draw_quiz(void)
     text_mid(0, 240, 29, &FONT_S, t,
              ui.mode == M_EAR ? MODE_RGB(M_EAR) : K_ROOT);
     if (q->answer == A_CHOICE) {
-        for (i = 0; i < 4; i++) {
-            int32_t y = 50 + i * 23;
+        for (i = 0; i < q->choice_n; i++) {
+            int32_t y = 50 + (4 - q->choice_n) * 23 / 2 + i * 23;
             uint16_t bg = K_PANEL, fg = C_WHITE;
             if (qz.state == QS_ASK)
                 bg = i == qz.pick ? K_PICK : bg;
@@ -1631,13 +1631,14 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "state")) *got = qz.state;
     else if (!strcmp(what, "live")) *got = qz.live;
     else if (!strcmp(what, "topic")) *got = qz.q.topic;
+    else if (!strcmp(what, "choices")) *got = qz.q.choice_n;
     else if (!strcmp(what, "drill")) *got = qz.drill;
     else if (!strcmp(what, "help")) *got = ui.over == O_HELP ? ui.help_page : -1;
     else if (!strcmp(what, "choice_w")) {           /* the widest answer there is: a checkmark must fit beside it */
         int k, w;
         for (*got = k = 0; k < CHORD_N; k++) w = text_w(&FONT_B, CHORDS[k].name), *got = w > *got ? w : *got;
         for (k = 0; k < SCALE_N; k++) w = text_w(&FONT_B, SCALES[k].name), *got = w > *got ? w : *got;
-        for (k = 0; k < 4; k++) w = text_w(&FONT_B, qz.q.choice[k]), *got = w > *got ? w : *got;
+        for (k = 0; k < qz.q.choice_n; k++) w = text_w(&FONT_B, qz.q.choice[k]), *got = w > *got ? w : *got;
     }
     else if (!strcmp(what, "foot_w")) *got = foot_w;
     else if (!strcmp(what, "msg")) *got = plat_ms() < ui.msg_until;
@@ -1788,6 +1789,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "run_to_play")) {              /* on to a question played on the keys */
         for (i = 0; i < 200 && qz.q.answer != A_PLAY; i++)
+            q_new();
+        return 1;
+    }
+    if (!strcmp(cmd, "run_to_choice")) {            /* on to one with choices */
+        for (i = 0; i < 200 && qz.q.answer != A_CHOICE; i++)
             q_new();
         return 1;
     }

@@ -267,12 +267,14 @@ static void note_list(char *d, const char *end, const shape_t *s, note_t root)
     }
 }
 
-/* how far a wrong answer is from the right one: in levels beyond this one, and in notes, or counting them would do */
-static int far_off(int t, int c, int right, int level)
+/* a name the player has met: of this level or one below. No other is ever a choice */
+static int known(int t, int c, int level) { return (t == T_STEPS ? SCALES[c].level : item_level(t, c)) <= level; }
+/* how far a wrong answer is from the right one, in notes: or counting them would do */
+static int far_off(int t, int c, int right)
 {
     const shape_t *s = t == T_CHORD ? CHORDS : SCALES;
-    int more = item_level(t, c) - level, n = t == T_CHORD || t == T_SCALE || t == T_STEPS ? s[c].n - s[right].n : 0;
-    return (more > 0 ? more : 0) + (n < 0 ? -n : n);
+    int n = t == T_CHORD || t == T_SCALE || t == T_STEPS ? s[c].n - s[right].n : 0;
+    return n < 0 ? -n : n;
 }
 /* the same notes from another root: C6 is Am7 as well, so they can't both be there */
 static int also(int c, int right)
@@ -285,41 +287,37 @@ static int also(int c, int right)
     return 0;
 }
 static void nm_steps(int i, char *d, const char *e) { char t[40]; scale_steps(&SCALES[i], t); cat(d, e, t); }
-/* four choices, the right one among them, no two reading the same */
+/* up to four choices, the right one among them: fewer when the player knows no more names (major or minor, at first) */
 static void add_choices(question_t *q, void (*name)(int, char *, const char *), int right, int first, int n, int level,
-                        uint32_t *rng)          /* from n items, `first` on */
+                        uint32_t *rng)          /* from n items, `first` on; each has a name of its own */
 {
-    int i, j, tries, steps = name == nm_steps;
-    q->answer = A_CHOICE;
-    q->right = (uint8_t)quiz_rnd(rng, 4);
-    q->choice[q->right][0] = 0;
-    name(right, q->choice[q->right], q->choice[q->right] + sizeof q->choice[0] - 1);
-    for (i = 0; i < 4; i++) {
-        if (i == q->right)
-            continue;
-        for (tries = 0;; tries++) {
-            int c = first + (int)quiz_rnd(rng, (uint32_t)n), dup = 0;
-            if (q->topic == T_INTERVAL && right >= IV_EAR_N && !tries)
-                c = right - IV_EAR_N + IV_TWIN;  /* an altered one: what sounds the same is always there */
-            /* the nearest; if there are too few, the next */
-            if (steps ? tries < 40 && SCALES[c].n != SCALES[right].n : far_off(q->topic, c, right, level) > tries / 40)
-                continue;                        /* (steps: as many of them, or counting would do) */
-            if (q->topic == T_CHORD && also(c, right))
+    int item[4], i, c, k, near, ties;
+    uint32_t used = (uint32_t)1 << right;
+    item[0] = right;
+    for (q->choice_n = 1; q->choice_n < 4; q->choice_n++) {
+        near = 99, ties = 0;                     /* one of the nearest that are left */
+        for (c = first; c < first + n; c++) {
+            if (used >> c & 1u || !known(q->topic, c, level) || (q->topic == T_CHORD && also(c, right)))
                 continue;
-            q->choice[i][0] = 0;
-            name(c, q->choice[i], q->choice[i] + sizeof q->choice[0] - 1);
-            for (j = 0; j < 4; j++) {
-                const char *a = q->choice[i], *b = q->choice[j];
-                if (j == i || (j > i && j != q->right))
-                    continue;
-                while (*a && *a == *b)
-                    a++, b++;
-                dup |= *a == *b;
-            }
-            if (!dup)
-                break;
+            k = far_off(q->topic, c, right);
+            if (q->topic == T_INTERVAL && right >= IV_EAR_N && c == right - IV_EAR_N + IV_TWIN)
+                k = -1;                          /* an altered one: what sounds the same is always there */
+            if (k < near)
+                near = k, ties = 0;
+            if (k == near && !quiz_rnd(rng, (uint32_t)++ties))
+                item[q->choice_n] = c;
         }
+        if (!ties)
+            break;
+        used |= (uint32_t)1 << item[q->choice_n];
     }
+    q->answer = A_CHOICE;
+    q->right = (uint8_t)quiz_rnd(rng, q->choice_n);
+    k = item[q->right];
+    item[q->right] = right;
+    item[0] = q->right ? k : right;
+    for (i = 0; i < q->choice_n; i++)
+        name(item[i], q->choice[i], q->choice[i] + sizeof q->choice[0] - 1);
 }
 static void nm_interval(int i, char *d, const char *e) { cat(d, e, INTERVALS[IV_ITEMS[i]].name); }
 static void nm_heard(int i, char *d, const char *e)     /* by ear it could as well be an augmented 4th */

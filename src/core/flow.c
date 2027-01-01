@@ -285,7 +285,7 @@ void flow_reveal(flow_t *f, uint32_t now)
 }
 void flow_pick(flow_t *f, int i, uint32_t now)
 {
-    if (!flow_choosing(f))
+    if (!flow_choosing(f) || i < 0 || i >= f->q.choice_n)
         return;
     f->pick = f->chosen = (uint8_t)i;
     finish(f, i == f->q.right, now);
@@ -295,7 +295,7 @@ int flow_turn(flow_t *f, int e)
 {
     if (!flow_choosing(f))
         return 0;
-    f->pick = (uint8_t)around(f->pick + e, 4);
+    f->pick = (uint8_t)around(f->pick + e, f->q.choice_n);
     f->out |= FLOW_DRAW;
     return 1;
 }

@@ -4,7 +4,7 @@
 #include "theory.h"
 
 enum { T_INTERVAL, T_CHORD, T_SCALE, T_KEYSIG, T_CIRCLE, T_DIATONIC, T_STEPS, T_N };   /* topics */
-enum { A_PLAY, A_CHOICE };                   /* answered on the keys, or from four choices */
+enum { A_PLAY, A_CHOICE };                   /* answered on the keys, or from up to four choices */
 enum { Q_BUILD, Q_NAME, Q_EAR };             /* play it; name it from its notes; name it from its sound */
 
 typedef struct {
@@ -14,7 +14,7 @@ typedef struct {
     char prompt[2][28];
     uint16_t mask;                           /* A_PLAY: the pitch classes wanted */
     uint8_t ordered, seq_n, seq[TH_MAX + 1]; /* a scale is played in order, from midi[0]: the pitch classes in turn */
-    char choice[4][20];                      /* A_CHOICE */
+    uint8_t choice_n; char choice[4][20];    /* A_CHOICE: 2 .. 4, and only names of this level or below */
     uint8_t right;
     uint8_t want_n; note_t want[TH_MAX + 1]; /* A_PLAY: the notes wanted, spelled, in order */
     uint8_t midi_n, midi[TH_MAX + 1];        /* how it sounds: for the ear quiz and the reveal */

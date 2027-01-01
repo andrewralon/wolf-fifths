@@ -85,7 +85,7 @@ void EXPORT(quiz_start)(int ear, int lesson, uint32_t now)      /* lesson: -1 no
     flow_start(&quiz, ear, now);
 }
 void EXPORT(quiz_tick)(uint32_t now, int hold) { flow_tick(&quiz, now, hold); }
-void EXPORT(quiz_pick)(int i, uint32_t now) { if (i >= 0 && i < 4) flow_pick(&quiz, i, now); }
+void EXPORT(quiz_pick)(int i, uint32_t now) { flow_pick(&quiz, i, now); }
 void EXPORT(quiz_note)(int midi, uint32_t now) { if (midi >= 0 && midi < 128) flow_note(&quiz, midi, now); }
 void EXPORT(quiz_reveal)(uint32_t now) { flow_reveal(&quiz, now); }
 void EXPORT(quiz_history)(int e, uint32_t now) { flow_history(&quiz, e, now); }
@@ -326,7 +326,7 @@ const char *EXPORT(quiz_view)(void)
     field("inHistory", flow_in_history(&quiz));
     field("canGoBack", quiz.hist_at && quiz.hist_n - quiz.hist_at < HIST_N);
     put(",\"choices\":[");
-    for (i = 0; i < 4 && quiz.live && q->answer == A_CHOICE; i++) {
+    for (i = 0; i < q->choice_n && quiz.live; i++) {
         put(i ? "," : "");
         str(q->choice[i]);
     }

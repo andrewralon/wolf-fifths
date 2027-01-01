@@ -38,7 +38,7 @@ static void play_right(void)
 
 static void answer(int ok)
 {
-    if (f.q.answer == A_CHOICE) flow_pick(&f, (f.q.right + !ok) % 4, now);
+    if (f.q.answer == A_CHOICE) flow_pick(&f, (f.q.right + !ok) % f.q.choice_n, now);
     else if (ok) play_right();
     else { flow_note(&f, wrong_note(), now); flow_reveal(&f, now); }
     flow_enter(&f, now += 7);
@@ -198,10 +198,12 @@ int main(void)
 
     /* a wrong choice: the answer is played, and it waits for the player */
     to(A_CHOICE);
+    flow_pick(&f, f.q.choice_n, now);
+    CHECK(f.state == QS_ASK, "a button without a choice does nothing");
     CHECK(flow_turn(&f, f.q.right + 1 - f.pick), "the choice moves");
     flow_enter(&f, now);
     o = took();
-    CHECK(f.state == QS_WRONG && f.chosen == (f.q.right + 1) % 4 && f.done == 2 && f.right == 1, "wrong");
+    CHECK(f.state == QS_WRONG && f.chosen == (f.q.right + 1) % f.q.choice_n && f.done == 2 && f.right == 1, "wrong");
     CHECK(o & FLOW_HEAR && o & FLOW_VERDICT, "wrong: %u", o);
     CHECK(!prog.streak && !flow_turn(&f, 1), "no streak, no second choice");
     flow_tick(&f, now += 60000, 0);

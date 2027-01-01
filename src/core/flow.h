@@ -68,7 +68,7 @@ void flow_note(flow_t *f, int midi, uint32_t now);  /* a note played */
 void flow_reveal(flow_t *f, uint32_t now);          /* give up, where flow_can_reveal */
 void flow_resume(flow_t *f, uint32_t now);          /* after a hold: the moment before the next question starts over */
 
-int flow_choosing(const flow_t *f);                 /* four choices, not answered yet */
+int flow_choosing(const flow_t *f);                 /* a question with choices, not answered yet */
 int flow_can_reveal(const flow_t *f);               /* only where it is played on the keys, and only after a miss */
 int flow_in_history(const flow_t *f);
 uint32_t flow_answered(const flow_t *f);            /* how many questions the history has */

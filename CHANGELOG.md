@@ -14,6 +14,8 @@ are now 1, 3 and 5.
   FM-1, a button in the web app.
 - **The next key** comes by itself after a set, one you haven't finished, the easy ones first. With QUIZ KEYS on MY KEY it stays yours.
 - **Spelling**, new at level 5: augmented 4th or diminished 5th? Augmented 5th or minor 6th?
+- **No choice from a higher level.** Level 1 asks major or minor, and shows only those two. Chords at level 2 have three choices, the
+  rest four.
 - **Closer wrong answers**: chords and scales with as many notes as the right one, where there are enough.
 - **One right answer only.** C E G A is C6 and also Am7, and both could be among the choices. So could the two suspended chords.
 - A key has a tonic: the circle's questions called it a root.
