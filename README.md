@@ -13,6 +13,9 @@ or a computer, or the firmware in a simulated FM-1. Both have the same modes, qu
 <img src="platforms/fm1/site/pictures/fm1-won.png" width="240" height="240" alt="Quiz: a finished set">
 </p>
 
+**[Install it from The Firmware Hub](https://thefirmwarehub.com/firmware/wolffifths/)** on an FM-1. Read [Install](#install)
+first.
+
 It replaces the synth firmware while it is installed. You can put the original back at any time.
 
 **Status: test build 13.** Builds 1 and 5 to 12 have been run on an FM-1.
@@ -86,15 +89,18 @@ To try the browser version, run `python3 -m http.server 8000` in `platforms/fm1/
 
 ## Install
 
-Download the `.fwsc` file of the newest build from
-[Releases](https://github.com/andrewralon/wolf-fifths/releases), or build it yourself.
+**From the browser**, in Chrome or Edge: connect the FM-1 with a USB data cable and press Install on
+[The Firmware Hub](https://thefirmwarehub.com/firmware/wolffifths/). It makes no backup, so make one first if you have
+anything to keep.
 
+**From a file**: download the `.fwsc` file of the newest build from
+[Releases](https://github.com/andrewralon/wolf-fifths/releases), or build it yourself.
 Then use [M-Flasher](https://github.com/tidelands/m-flasher): connect the FM-1 with a USB data cable, choose **Install
 firmware (.fwsc)** and pick the file. It saves a backup of the whole flash before its first write. Installing
 [m-bootloader](https://github.com/tidelands/m-bootloader) first is a good idea: a firmware that doesn't start can then
 be replaced by holding REC while you switch the FM-1 on.
 
-To go back, use M-Flasher's **Restore a backup**, or install M-VAVE's own `.fwsc`.
+To go back, use M-Flasher's **Restore a backup**, install M-VAVE's own `.fwsc`, or press **Back to official V15** on the hub.
 
 Back up first if you come from another custom firmware: all of them save in the same memory. Wolf Fifths can't read another
 firmware's projects, presets or samples, and may overwrite them.
@@ -128,7 +134,7 @@ compiler.
 | `platforms/fm1/site/` | The website's front page and its pictures |
 | `tests/` | Tests of the theory, the quizzes and the sounds |
 | `tools/build_site.sh` | Puts the website together |
-| `fmhub.json` | The card on [The Firmware Hub](https://thefirmwarehub.com), which reads it from `main` |
+| `fmhub.json` | [The card on The Firmware Hub](https://thefirmwarehub.com/firmware/wolffifths/), which reads it from `main` |
 | `tools/make_art.py`, `tools/make_pictures.sh` | The logo (its other finalists are in `art/finalists/`), and the pictures of the screens |
 | `base/` | [fm1-base](https://github.com/tidelands/fm1-base), as a submodule |
 
