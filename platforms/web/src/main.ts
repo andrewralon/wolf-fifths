@@ -158,7 +158,7 @@ function run(wasm: ArrayBuffer) {
     const asked = panel?.key?.();                                 // a quiz has its own
     key.value = asked?.inKey ? `${asked.signature} ${asked.minor}` : `${s.signature} ${s.minor}`;
     key.title = asked ? "" : s.about;
-    key.classList.toggle("unused", !!asked && !asked.inKey);        // by ear, in random keys
+    key.classList.toggle("unused", !!asked && !asked.inKey);        // in no key, by ear in random ones: nothing to show
     sound.value = String(s.sound);
     page.sound.choose(s.sound);
   }
@@ -265,7 +265,7 @@ function run(wasm: ArrayBuffer) {
   window.addEventListener("pointerdown", () => { if (panel) void sound.start().catch(() => {}); });   // after a call, say
 
   const tick = () => {                                            // (the browser stops it while the page is hidden)
-    panel?.tick?.(held.size > 0);
+    panel?.tick?.();
     requestAnimationFrame(tick);
   };
   tick();

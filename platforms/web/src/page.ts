@@ -46,7 +46,7 @@ export interface Panel {
   /** The coloured button, or Enter. */
   main?(): void;
   /** Often. */
-  tick?(holding: boolean): void;
+  tick?(): void;
 }
 export interface Page {
   sound: Sound;

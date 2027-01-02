@@ -113,7 +113,7 @@ Every mode has its own button, in the order of the panel:
 | ARP | Ear |
 | SEQ | Quiz |
 
-While a question is asked, FX, SEL, ENV and LFO are its answers 1 to 4. To go to their modes from there, press HOME first.
+A question stays until you press EDIT or OCT+, which are lit when there is an answer to send or a next question. While a question is asked, FX, SEL, ENV and LFO are its answers 1 to 4. To go to their modes from there, press HOME first.
 Settings and help open over a quiz, and it goes on where it was.
 
 These are the same everywhere, too:
@@ -122,9 +122,9 @@ These are the same everywhere, too:
 | --- | --- |
 | PRESETS | Sound: piano, electric piano, vibraphone, pluck, organ, strings, music box, flute, clarinet, brass, pad, banjo |
 | MASTER | Volume |
-| EDIT | Enter: open, answer, next |
+| EDIT | Enter: open, answer, next. In Quiz and Ear, OCT+ does the same |
 | PLAY | Hear it; while it plays, stop it |
-| OCT-, OCT+ | Move the keys |
+| OCT-, OCT+ | Move the keys. In Quiz and Ear: the question before, and the next |
 
 The rest depends on the mode. The bottom row of the screen says what matters most. The mode's own button is bright,
 and the other buttons that do something on the page glow. HOME, OCT and the other modes' buttons work everywhere, though
@@ -136,7 +136,7 @@ they are dark. The key is at the top right: D is D major, Dm D minor.
 | Learn | Page | ALGORITHM relative key; K2 lesson; K3 key | EDIT next page, PLAY hear it |
 | Circle | Key, by fifths | ALGORITHM relative key; K2 chord in the key; K3 parallel key | PLAY hear it, ENV progressions |
 | Circle, progressions | Chord by chord | ALGORITHM relative key; K2 progression; K3 key | PLAY hear it, ENV the first page |
-| Quiz & Ear | Choose an answer | K2 history; K3 topic; K4 level 1-5 | FX, SEL, ENV, LFO answers 1 to 4; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
+| Quiz & Ear | Choose an answer | K2 history; K3 topic; K4 level 1-5 | FX, SEL, ENV, LFO answers 1 to 4; EDIT or OCT+ send the chosen one, then go on; OCT- the question before; PLAY hear it again; REC show the answer, on questions played on the keys, after a wrong note |
 | Identify | | | Hold notes, or send them over MIDI; PLAY hear them, REC clear |
 | Progress | Look at a key | | SAVE the topics, and back; hold REC two seconds to start over |
 | Settings | Row | K1 change | EDIT change; on KEY, major or minor |

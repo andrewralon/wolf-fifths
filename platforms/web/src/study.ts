@@ -134,7 +134,7 @@ export function learnPanel(core: Core, study: Study, page: Page, quiz: QuizPanel
       else if (at < last()) go(at + 1);
       else { trying = true; page.sound.stop(); quiz.lesson(Number(lesson.value)); }
     },
-    tick(holding) { if (trying) quiz.tick?.(holding); },
+    tick() { if (trying) quiz.tick?.(); },
   };
 }
 

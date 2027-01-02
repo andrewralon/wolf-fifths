@@ -89,7 +89,7 @@ const right = async () => {                                       // answer what
   let v = await view();
   if (v.choices.length) await finger(`.answer:nth-child(${v.right + 1})`);
   else for (; v.state === 0; v = await view()) await finger(`[data-note="${v.low + (Math.log2((v.wanted & ~v.got) & -(v.wanted & ~v.got)) - v.low % 12 + 12) % 12}"]`, 15);
-  await until(`!document.querySelector("#verdict.good, .answer.good") || !!document.querySelector("#won").getClientRects().length`, 2500);
+  await finger("#main");
 };
 const kept = (sel) => run(`(() => { const s = document.querySelector("${sel}"); return s.selectedOptions[0].textContent; })()`);
 const loud = async (ms) => { let m = 0; for (const t = Date.now(); Date.now() - t < ms; await sleep(30)) m = Math.max(m, await run("window.peak()")); return m; };
@@ -247,7 +247,7 @@ try {
       await finger(`.answer:nth-child(${1 + ((await view()).right + (saw.right ? 1 : 0)) % (await view()).choices.length})`);
       const kind = await run(`document.querySelector(".answer.good") ? "right" : "wrong"`);
       if (!saw[kind]) { saw[kind] = 1; await shot(`4-choice-${kind}`); await fits(`choice, ${kind}`); }
-      if (kind === "right") { check(await until(`!document.querySelector(".answer.good")`, 2500), "after a right answer it goes on by itself"); }
+      if (kind === "right") { await sleep(1800); check(await seen(".answer.good") && (await get("#main")) === "Next", "a right answer waits"); await finger("#main"); check(!(await seen(".answer.good")), "and Next goes on"); }
       else await finger("#main");
     } else {
       if (saw.played && saw.shown) { await choose("#topic", -1); continue; }
@@ -583,6 +583,14 @@ try {
   check(await until(`document.querySelector("#menu > p:last-child")?.textContent === "A new version" && !!document.querySelector("#modes .quiz")`), "then it is the new one");
   await finger("#modes .quiz");
   await mode("ear"); await choose("#topic", 0); await finger(".answer"); await choose("#topic", 1); await finger(".answer");
+
+  /* by ear in random keys there is no key to show; in yours there is */
+  const keyShown = () => run(`getComputedStyle(document.querySelector("#key")).visibility === "visible"`);
+  await mode("ear"); check(!(await keyShown()), "Ear, random keys: no key");
+  await mode("quiz"); check(await keyShown(), "Quiz: its key");
+  const quizKeys = () => run(`[...document.querySelectorAll("#rows .value")].find((b) => b.getAttribute("aria-label").startsWith("Quiz keys")).click()`);
+  await mode("settings"); await quizKeys(); await mode("ear"); check(await keyShown(), "Ear in your key: it is shown");
+  await mode("settings"); await quizKeys();
 
   /* starting over, asked first */
   await mode("progress");

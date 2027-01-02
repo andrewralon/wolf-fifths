@@ -391,8 +391,6 @@ static void over_close(void)
         autosave(1);
     if (is_quiz() && flow_changed(&qz, ui.ask_new, plat_ms()))
         q_do();
-    else if (is_quiz())
-        flow_resume(&qz, plat_ms());
     ui.ask_new = 0;
 }
 static void mode_go(uint32_t m)
@@ -409,7 +407,7 @@ static void mode_go(uint32_t m)
     ui.mode = (uint8_t)m;
     ui.over = O_NONE;
     ui.trying = ui.ask_new = ui.pg_on = ui.step = ui.topics = 0;
-    ui.cell = (uint8_t)progress_key_at(key());
+    ui.cell = (uint8_t)flow_last_key(&qz);
     ui.id_n = 0;                                    /* IDENTIFY begins on its first page */
     ui.held[0] = 0;
     ui.msg_until = 0;
@@ -523,8 +521,8 @@ static const help_t HELP[M_N + 1][HELP_ROWS] = {
      {"PLAY", "HEAR IT, STOP", "PLAY HEAR"}},
     {{"SELECT K1", "KEY, NEXT CHORD", "SELECT KEY"}, {"ALGORITHM", "RELATIVE KEY", 0}, {"K2", "CHORD", "K2 CHORD"},
      {"K3", "PARALLEL KEY, KEY", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"ENV", "PROGRESSIONS", "ENV MORE"}},
-    {{"SELECT K1", "CHOOSE ANSWER", 0}, {"K2", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-5", 0},
-     {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"REC", "SHOW ANSWER", 0}},
+    {{"SELECT K1", "CHOOSE ANSWER", 0}, {"K2 OCT-", "HISTORY", 0}, {"K3", "TOPIC", 0}, {"K4", "LEVEL 1-5", 0},
+     {"FX SEL ENV LFO", "ANSWER 1 2 3 4", 0}, {"EDIT OCT+", "ENTER / NEXT", 0}, {"PLAY", "HEAR IT, STOP", 0}, {"REC", "SHOW ANSWER", 0}},
     {{0}},                                          /* EAR: on the page of QUIZ */
     {{"KEYS, MIDI", "HOLD NOTES", 0}, {"PLAY", "HEAR THEM, STOP", "PLAY HEAR"}, {"REC LFO", "CLEAR", "REC CLEAR"}},
     {{"SELECT K1", "KEY", 0}, {"SAVE", "TOPICS", 0}, {"HOLD REC", SAID_OVER, 0}},
@@ -718,6 +716,16 @@ static void pressed(uint32_t b)
             over_close();
         return;
     }
+    if (is_quiz() && !ui.over && (b == B_OCTDN || b == B_OCTUP)) {     /* the question before, the next; OCT+ is EDIT at the newest */
+        if (b == B_OCTUP && !flow_in_history(&qz)) {
+            if (flow_can_enter(&qz))
+                q_enter();
+        } else {
+            flow_history(&qz, b == B_OCTUP ? 1 : -1, plat_ms());
+            q_do();
+        }
+        return;
+    }
     if (b == B_OCTDN || b == B_OCTUP) {
         char t[3];
         ui.octave = (int8_t)clamp(ui.octave + (b == B_OCTUP ? 1 : -1), -2, 2);
@@ -751,14 +759,14 @@ static void pressed(uint32_t b)
     }
     if (is_quiz()) {
         if (pick < 4u) {
-            flow_pick(&qz, (int)pick, plat_ms());
+            flow_pick(&qz, (int)pick);
             q_do();
         } else if (b == B_ENTER) {
             q_enter();
         } else if (b == B_PLAY && qz.live) {
             q_hear();
         } else if (b == B_REC) {
-            flow_reveal(&qz, plat_ms());
+            flow_reveal(&qz);
             q_do();
         }
         return;
@@ -997,8 +1005,8 @@ static const uint16_t DIM_NS[LIGHTS_N] = {500, 1000, 1600, 2400, 3200, 4000};   
 static uint32_t glow, bright;                       /* the buttons' lights (the simulator's scripts look) */
 static void lights(void)
 {
-    /* the ones that do something on this page glow; bright: where you are, and a question's answers. HOME, OCT and the
-     * other modes' buttons work everywhere, unlit: the menu shows them */
+    /* the ones that do something on this page glow; bright: where you are, a question's answers, and what
+     * sends one or goes on. HOME, OCT and the other modes' buttons work everywhere, unlit: the menu shows them */
     uint32_t k, on = 0, dim = 0, btn = 0, use = 0;
     int asking = is_quiz() && !ui.over, scale = ui.over == O_SET || (ui.mode == M_EXPLORE && ui.scale_on) || (ui.mode == M_LEARN && !ui.trying);
     for (k = 0; k < NKEYS; k++) {
@@ -1017,7 +1025,8 @@ static void lights(void)
         btn = 1u << MODE_BTN[ui.mode];
     if (asking) {
         use = (qz.live ? 1u << B_PLAY : 0) | (flow_can_reveal(&qz) ? 1u << B_REC : 0);
-        use |= qz.won || flow_choosing(&qz) || (qz.live && qz.state != QS_ASK) ? 1u << B_ENTER : 0;
+        use |= flow_can_back(&qz) ? 1u << B_OCTDN : 0;
+        btn |= flow_can_enter(&qz) ? 1u << B_ENTER | 1u << B_OCTUP : 0;      /* send the answer, or on to the next */
         for (k = 0; qz.live && k < qz.q.choice_n; k++)   /* to choose from; then the right one */
             if (qz.state == QS_ASK || k == qz.q.right)
                 btn |= 1u << ANS_BTN[k];
@@ -1199,6 +1208,7 @@ static void draw_won(void)
     text_mid(0, 240, 91, &FONT_B, t, C_WHITE);
     flow_won_score(&qz, t);
     text_mid(0, 240, 111, &FONT_S, t, K_GOOD);
+    text_mid(0, 240, 128, &FONT_XS, flow_won_note(&qz), C_GRAY);
 }
 static void draw_quiz(void)
 {
@@ -1475,12 +1485,12 @@ static void foot_text(char t[64])
     else if (ui.over == O_HELP)
         say = "K1 MORE PAGES";
     else if (is_quiz())
-        say = flow_in_history(&qz) ? "EDIT BACK  K2 HISTORY"
-              : qz.won ? "EDIT "
+        say = flow_in_history(&qz) ? "EDIT BACK  OCT- OCT+ HISTORY"
+              : qz.won ? "EDIT OCT+ "
               : !qz.live ? "K3 TOPIC"
-              : qz.state != QS_ASK ? "EDIT NEXT  PLAY HEAR"
+              : qz.state != QS_ASK ? "EDIT OCT+ NEXT  PLAY HEAR"
               : flow_can_reveal(&qz) ? "PLAY HEAR  REC ANSWER"
-              : qz.q.answer == A_CHOICE ? qz.lesson >= 0 ? "EDIT ENTER" : "EDIT ENTER  K4 LEVEL"
+              : qz.q.answer == A_CHOICE ? qz.lesson >= 0 ? "EDIT OCT+ ENTER" : "EDIT OCT+ ENTER  K4 LEVEL"
               : qz.lesson >= 0 ? "PLAY HEAR" : "PLAY HEAR  K4 LEVEL";
     else if (ui.mode == M_CIRCLE && ui.pg_on)
         say = "SELECT STEP  K2 OTHERS  PLAY HEAR";
@@ -1591,7 +1601,7 @@ void app_frame(void)
     input();
     now = plat_ms();
     if (is_quiz()) {
-        flow_tick(&qz, now, ui.over || ui.keys);
+        flow_tick(&qz, now);
         q_do();
     }
     if (ui.msg_until && now >= ui.msg_until) {
@@ -1621,6 +1631,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "sound")) *got = set.sound;
     else if (!strcmp(what, "topics")) *got = set.topics;
     else if (!strcmp(what, "done")) *got = qz.done;
+    else if (!strcmp(what, "octave")) *got = ui.octave;
     else if (!strcmp(what, "right")) *got = qz.right;
     else if (!strcmp(what, "places")) { int all; *got = flow_places(&qz, &all); }
     else if (!strcmp(what, "places_all")) flow_places(&qz, got);

@@ -51,9 +51,20 @@ tap ARP
 wait 50
 turn K3 1
 wait 50
-# four choices, then the right one and on
-expect bright FX+SEL+ENV+LFO+ARP
-expect glow EDIT+PLAY
+# four choices, and EDIT or OCT+ to send one; then the right one, and the same two to go on; OCT- back
+expect bright FX+SEL+ENV+LFO+EDIT+ARP+OCT+
+expect glow PLAY
+tap OCT+
+wait 50
+expect done 1
+tap OCT+
+wait 50
+expect asked 2
+expect bright FX+SEL+ENV+LFO+EDIT+ARP+OCT+
+expect glow PLAY+OCT-
+tap OCT-
+wait 50
+expect at 0
 # played on the keys: REC after a wrong note, EDIT when it is over
 go QUIZ
 run_to_play
@@ -63,15 +74,19 @@ expect glow PLAY
 answer wrong
 wait 50
 expect glow PLAY+REC
+tap OCT+
+wait 50
+expect glow PLAY+REC
 tap REC
 wait 50
-expect glow EDIT+PLAY
+expect bright EDIT+SEQ+OCT+
+expect glow PLAY
 # a set done: the fanfare plays to its end
 win
 wait 300
 expect won 1
-expect bright SEQ
-expect glow EDIT
+expect bright EDIT+SEQ+OCT+
+expect glow OCT-
 tap PLAY
 wait 200
 expect voices >0

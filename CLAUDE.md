@@ -87,6 +87,8 @@ Before you write a text or a rule in `platforms/`, ask whether the other platfor
   order of `MODES` and of the panel.
 - `lights()` lights only the buttons that do something on the page, and the mode's own, bright. SELECT is a mode's main knob and K1
   the same, but in Settings. ALGORITHM is the relative key everywhere but in a quiz, which keeps its key, on every platform.
+- In a quiz nothing goes on by itself. OCT+ does what EDIT does (`flow_can_enter()`), in the history the next question; OCT- the one before.
+- What is to be named from its notes plays as it is asked (`heard()` in `flow.c`). Not where the sound would be the answer.
 - ENV in Circle turns to its second page, the progressions (`progression()` in `study.c`). LFO always opens Identify
   on its first page.
 - In README.md and on the front page the web app comes first, and both versions are covered.

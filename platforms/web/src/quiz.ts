@@ -38,7 +38,7 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
     if (out & WON) page.sound.play(info.fanfare.play, false);
     if (out & (SCORED | WON)) page.save();
     draw();
-    if (out & WON) say(`${v.prompt} ${v.wonWhat}. ${v.wonScore}`);
+    if (out & WON) say(`${v.prompt} ${v.wonWhat}. ${v.wonScore}. ${v.wonNote}`);
     else if (out & VERDICT) say(v.missed ? `The answer: ${v.byKeys ? v.notes.map((n) => n.name).join(" ") : v.choices[v.right]}` : v.said);
     else if (out & NEW) say(`${v.prompt} ${v.detail}`);
   }
@@ -57,6 +57,7 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
       $("pun-aside").hidden = !v.wonLeft;
       text($("won-what"), v.wonWhat ?? "");
       text($("won-score"), v.wonScore ?? "");
+      text($("won-note"), v.wonNote ?? "");
       $("harder").hidden = v.lesson >= 0 || v.level >= info.levels.length;
       text($("harder"), `Level ${v.level + 1}`);
     }
@@ -117,6 +118,6 @@ export function quizPanel(quiz: Quiz, page: Page): QuizPanel {
     hear() { if (v.live) hear(); },
     step(e) { quiz.history(e); update(); },
     main() { if (v.canReveal) quiz.reveal(); else if (v.won || v.state !== ASK) quiz.goOn(); update(); },
-    tick(holding) { quiz.tick(holding); update(); },
+    tick() { quiz.tick(); update(); },
   };
 }

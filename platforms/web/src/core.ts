@@ -28,7 +28,7 @@ export interface Settings {                                       // core.c sett
 }
 export interface View extends Range {                                    // core.c quiz_view
   prompt: string; detail: string; said: string; again: string;
-  won: number; wonWhat?: string; wonScore?: string; wonLeft?: string; wonRight?: string; goOn?: string;
+  won: number; wonWhat?: string; wonScore?: string; wonNote?: string; wonLeft?: string; wonRight?: string; goOn?: string;
   live: Flag; ear: Flag; state: number; topic: number; byKeys: Flag;
   right: number; chosen: number; missed: Flag; shown: Flag; canReveal: Flag; hideCount: Flag;
   startKey: number;                                               // a scale is played from here: a MIDI note or -1
@@ -85,10 +85,10 @@ interface Exports {
   key_other(parallel: number, now: number): void;
   key_go(e: number, now: number): void;
   quiz_start(ear: number, lesson: number, now: number): void;
-  quiz_tick(now: number, hold: number): void;
-  quiz_pick(i: number, now: number): void;
+  quiz_tick(now: number): void;
+  quiz_pick(i: number): void;
   quiz_note(midi: number, now: number): void;
-  quiz_reveal(now: number): void;
+  quiz_reveal(): void;
   quiz_history(e: number, now: number): void;
   quiz_go_on(now: number): void;
   quiz_drill(drill: number, now: number): void;
@@ -175,10 +175,10 @@ export class Quiz {
 
   /** lesson: a few questions about its scale. */
   start(ear: boolean, lesson = -1) { this.c.quiz_start(ear ? 1 : 0, lesson, now()); }
-  tick(hold: boolean) { this.c.quiz_tick(now(), hold ? 1 : 0); }
-  pick(i: number) { this.c.quiz_pick(i, now()); }
+  tick() { this.c.quiz_tick(now()); }
+  pick(i: number) { this.c.quiz_pick(i); }
   note(midi: number) { this.c.quiz_note(midi, now()); }
-  reveal() { this.c.quiz_reveal(now()); }
+  reveal() { this.c.quiz_reveal(); }
   history(e: -1 | 1) { this.c.quiz_history(e, now()); }
   /** The next question; after a celebration, on or from the beginning. */
   goOn() { this.c.quiz_go_on(now()); }

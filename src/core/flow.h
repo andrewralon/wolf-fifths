@@ -34,7 +34,7 @@ typedef struct {
     int8_t drill;                                   /* -1 every topic of `topics`, else one */
     uint16_t done, right;
     int16_t bad_key;                                /* the last wrong note, shown a moment; -1 none */
-    uint32_t bad_until, next_at, hear_at;
+    uint32_t bad_until, hear_at;
     uint8_t ear, level, topics;                     /* the caller sets level and topics, */
     uint8_t in_key; mkey_t key;                     /* whether to stay in a key and which, */
     int8_t lesson; uint8_t goal;                    /* and for a lesson its scale and how many to get right (by ear it is PLACES); -1 none */
@@ -42,6 +42,7 @@ typedef struct {
     places_t set;                                   /* the set being asked: its places, which are filled, its level and key. None */
     uint32_t filled;                                /* (n 0) by ear and in a lesson, which count `goal` right answers */
     uint8_t set_level; mkey_t set_key;
+    int8_t last;                                    /* the key of the last place filled, as in the progress; -1 none yet */
     uint8_t out;                                    /* FLOW_* */
     uint32_t rng;                                   /* the caller may stir it */
     progress_t *prog;
@@ -51,7 +52,7 @@ typedef struct {
 
 void flow_init(flow_t *f, progress_t *prog);
 void flow_start(flow_t *f, int ear, uint32_t now);  /* enter the quiz, or the ear quiz: the count and history begin again */
-void flow_tick(flow_t *f, uint32_t now, int hold);  /* often, while in it; hold: do not go on to the next question */
+void flow_tick(flow_t *f, uint32_t now);            /* often, while in it */
 void flow_new(flow_t *f, uint32_t now);             /* another question */
 /* after a change of the settings: another question at once (ASKS_NEW), or only when nothing is answered yet (ASKS_NEXT), else
  * the question stays and the change is for the next one. 1: there is another question */
@@ -63,10 +64,11 @@ void flow_topic(flow_t *f, int topic, uint32_t now); /* to this one; -1 all, and
 void flow_history(flow_t *f, int e, uint32_t now);  /* back (e < 0) or forward */
 void flow_enter(flow_t *f, uint32_t now);           /* send the choice; once answered, go on; at the end, start over */
 int flow_turn(flow_t *f, int e);                    /* move the choice; 0 when there is none to make */
-void flow_pick(flow_t *f, int i, uint32_t now);     /* answer with choice i */
+void flow_pick(flow_t *f, int i);     /* answer with choice i */
 void flow_note(flow_t *f, int midi, uint32_t now);  /* a note played */
-void flow_reveal(flow_t *f, uint32_t now);          /* give up, where flow_can_reveal */
-void flow_resume(flow_t *f, uint32_t now);          /* after a hold: the moment before the next question starts over */
+void flow_reveal(flow_t *f);          /* give up, where flow_can_reveal */
+int flow_can_back(const flow_t *f);                 /* there is an earlier question to show */
+int flow_can_enter(const flow_t *f);                /* flow_enter() does something: a choice to send, or on to the next */
 
 int flow_choosing(const flow_t *f);                 /* a question with choices, not answered yet */
 int flow_can_reveal(const flow_t *f);               /* only where it is played on the keys, and only after a miss */
@@ -76,6 +78,8 @@ uint32_t flow_answered(const flow_t *f);            /* how many questions the hi
 /* what to show */
 const char *flow_prompt(const flow_t *f);
 const char *flow_won_aside(const flow_t *f, int right);    /* a celebration's small words, left and right of the logo, or "" */
+const char *flow_won_note(const flow_t *f);         /* under the score: that it was practice only, or "" */
+int flow_last_key(const flow_t *f);                 /* where the progress begins: the key last answered in, else the player's */
 void flow_detail(const flow_t *f, char out[40]);    /* the line under it; by ear, once it is answered, what it was */
 const char *flow_said(const flow_t *f);             /* under a question played on the keys: how it goes */
 int flow_places(const flow_t *f, int *all);         /* how far the set is: places filled, of how many */

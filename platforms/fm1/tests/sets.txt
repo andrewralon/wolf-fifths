@@ -13,6 +13,9 @@ go EAR
 wait 50
 expect places 0
 run_answers 3
+win
+wait 300
+shot sets-ear-won.png
 go QUIZ
 wait 50
 expect places 7
@@ -33,12 +36,14 @@ go PROGRESS
 wait 50
 expect foot_w <237
 shot sets-progress.png
+# it begins on the key last answered in
+expect cell_places 12
 turn SELECT 15
 wait 50
-expect cell 15
-turn K1 -1
+expect cell_places 0
+turn K1 -15
 wait 50
-expect cell 14
+expect cell_places 12
 tap SAVE
 wait 50
 expect foot_w <237
@@ -90,16 +95,18 @@ turn K4 -2
 wait 50
 turn K3 2
 run_to_choice
-wait 50
+# it plays by itself
+wait 300
+expect voices >0
 expect level 1
 expect topic 1
 expect choices 2
-expect bright FX+SEL+SEQ
+expect bright FX+SEL+EDIT+SEQ+OCT+
 shot sets-two.png
 tap ENV
 tap LFO
 wait 50
-expect bright FX+SEL+SEQ
+expect bright FX+SEL+EDIT+SEQ+OCT+
 press_answer
 wait 50
 shot sets-two-right.png
@@ -108,5 +115,5 @@ run_to_choice
 wait 50
 expect topic 1
 expect choices 3
-expect bright FX+SEL+ENV+SEQ
+expect bright FX+SEL+ENV+EDIT+SEQ+OCT+
 shot sets-three.png

@@ -84,10 +84,10 @@ void EXPORT(quiz_start)(int ear, int lesson, uint32_t now)      /* lesson: -1 no
     trying = (uint8_t)(quiz.lesson < 0 ? 0 : lesson);
     flow_start(&quiz, ear, now);
 }
-void EXPORT(quiz_tick)(uint32_t now, int hold) { flow_tick(&quiz, now, hold); }
-void EXPORT(quiz_pick)(int i, uint32_t now) { flow_pick(&quiz, i, now); }
+void EXPORT(quiz_tick)(uint32_t now) { flow_tick(&quiz, now); }
+void EXPORT(quiz_pick)(int i) { flow_pick(&quiz, i); }
 void EXPORT(quiz_note)(int midi, uint32_t now) { if (midi >= 0 && midi < 128) flow_note(&quiz, midi, now); }
-void EXPORT(quiz_reveal)(uint32_t now) { flow_reveal(&quiz, now); }
+void EXPORT(quiz_reveal)(void) { flow_reveal(&quiz); }
 void EXPORT(quiz_history)(int e, uint32_t now) { flow_history(&quiz, e, now); }
 void EXPORT(quiz_go_on)(uint32_t now) { if (quiz.state != QS_ASK || !quiz.live) flow_enter(&quiz, now); }
 void EXPORT(quiz_drill)(int drill, uint32_t now)    /* a topic, -1 all that are on */
@@ -285,6 +285,7 @@ const char *EXPORT(quiz_view)(void)
         words("wonWhat", t);
         flow_won_score(&quiz, t);
         words("wonScore", t);
+        words("wonNote", flow_won_note(&quiz));
         words("wonLeft", flow_won_aside(&quiz, 0));
         words("wonRight", flow_won_aside(&quiz, 1));
         words("goOn", flow_go_on(&quiz));
@@ -324,7 +325,7 @@ const char *EXPORT(quiz_view)(void)
     field("answered", (int32_t)flow_answered(&quiz));
     field("at", (int32_t)quiz.hist_at);
     field("inHistory", flow_in_history(&quiz));
-    field("canGoBack", quiz.hist_at && quiz.hist_n - quiz.hist_at < HIST_N);
+    field("canGoBack", flow_can_back(&quiz));
     put(",\"choices\":[");
     for (i = 0; i < q->choice_n && quiz.live; i++) {
         put(i ? "," : "");

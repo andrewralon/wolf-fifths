@@ -12,6 +12,10 @@ are now 1, 3 and 5.
 - **A set is 20 questions**, one level in one key. It was up to 1,658. What you answer right is kept when you leave.
 - **Progress shows how much is complete**, in percent, and each level in each key. The topics are on a second page: SAVE on the
   FM-1, a button in the web app.
+- **A right answer waits**, as a wrong one does: EDIT or OCT+ goes on, Next in the web app. It went on by itself.
+- **OCT- and OCT+ in a quiz**: the question before, and the next. OCT+ also sends the chosen answer, as EDIT does. Both are lit when they do.
+- **You hear what you name**: an interval, chord or scale to name plays as it is asked, in Quiz too.
+- **Ear is practice**: its sets don't count toward what is complete, and say so at the end.
 - **The next key** comes by itself after a set, one you haven't finished, the easy ones first. With QUIZ KEYS on MY KEY it stays yours.
 - **Spelling**, new at level 5: augmented 4th or diminished 5th? Augmented 5th or minor 6th?
 - **No choice from a higher level.** Level 1 asks major or minor, and shows only those two. Chords at level 2 have three choices, the

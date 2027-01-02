@@ -25,15 +25,18 @@ wait 50
 expect state 0
 expect done 0
 shot b4-ask.png
-# one press answers; it moves on by itself
+# one press answers; it stays until EDIT or OCT+ goes on
 press_answer
 wait 100
 expect state 1
 expect done 1
 expect right 1
-wait 1300
+wait 5000
+expect state 1
+expect asked 1
 shot b4-correct.png
-wait 1000
+tap OCT+
+wait 50
 expect state 0
 expect asked 2
 wait 3000
@@ -68,6 +71,19 @@ tap EDIT
 wait 50
 expect same 1
 expect asked 2
+# OCT- is the one before, OCT+ on again, and then it sends the choice. The keys don't move
+tap OCT-
+wait 50
+expect at 0
+tap OCT-
+wait 50
+expect at 0
+tap OCT+
+wait 50
+expect at 1
+expect state 0
+expect done 1
+expect octave 0
 # ENTER, wrong: NOPE, and it waits for ENTER
 answer wrong
 wait 1400
@@ -185,6 +201,10 @@ wait 4000
 expect same 1
 tap HOME
 wait 2000
+expect same 1
+expect state 1
+tap EDIT
+wait 50
 expect same 0
 expect state 0
 # every page

@@ -2,7 +2,6 @@
 #include "flow.h"
 #include "common.h"
 
-#define NEXT_MS 1500u                               /* a right answer stays this long */
 #define BAD_MS 900u                                 /* a wrong note is shown this long */
 #define REST_MS 350u                                /* the history's questions sound once the knob rests */
 
@@ -25,7 +24,17 @@ void flow_init(flow_t *f, progress_t *prog)
     f->drill = -1;
     f->lesson = -1;
     f->bad_key = -1;
+    f->last = -1;
 }
+
+/* it plays as it is shown: by ear, and what is to be named from its notes or its steps. Not a key's name or signature, whose chord
+ * would be the answer, nor what is to be played */
+static int heard(const question_t *q)
+{
+    return q->form == Q_EAR || (q->answer == A_CHOICE && (q->topic <= T_SCALE || q->topic == T_STEPS));
+}
+int flow_can_back(const flow_t *f) { return f->hist_at && f->hist_n - f->hist_at < HIST_N; }
+int flow_can_enter(const flow_t *f) { return flow_choosing(f) || f->won || flow_in_history(f) || (f->live && f->state != QS_ASK); }
 
 static void card_keep(flow_t *f)
 {
@@ -55,8 +64,7 @@ static void card_show(flow_t *f, uint32_t at, uint32_t now)
     f->shown = c->shown;
     f->won = c->won;
     f->bad_key = -1;
-    f->next_at = 0;                                 /* one answered before stays until the player goes on */
-    f->hear_at = f->live && f->ear ? now + REST_MS : 0;
+    f->hear_at = f->live && heard(&f->q) ? now + REST_MS : 0;
     f->out |= FLOW_DRAW | FLOW_STOP | FLOW_BACK | (f->live ? FLOW_ASK : 0);
 }
 
@@ -186,8 +194,7 @@ void flow_new(flow_t *f, uint32_t now)
     f->state = QS_ASK;
     f->pick = f->missed = f->shown = 0;
     f->bad_key = -1;
-    f->next_at = 0;
-    f->out |= FLOW_DRAW | FLOW_STOP | (f->live ? FLOW_ASK : 0) | (f->live && f->ear ? FLOW_HEAR : 0) | (f->won ? FLOW_WON : 0);
+    f->out |= FLOW_DRAW | FLOW_STOP | (f->live ? FLOW_ASK : 0) | (f->live && heard(&f->q) ? FLOW_HEAR : 0) | (f->won ? FLOW_WON : 0);
 }
 int flow_changed(flow_t *f, int asks, uint32_t now)
 {
@@ -245,7 +252,7 @@ static void next(flow_t *f, uint32_t now)           /* from the history to the q
 }
 void flow_history(flow_t *f, int e, uint32_t now)
 {
-    if (e < 0 && f->hist_at && f->hist_n - f->hist_at < HIST_N)
+    if (e < 0 && flow_can_back(f))
         card_show(f, f->hist_at - 1u, now);
     else if (e > 0 && flow_in_history(f))
         card_show(f, f->hist_at + 1u, now);
@@ -262,33 +269,33 @@ static void score(flow_t *f, int ok)
     if (ok && f->set.n) {
         f->filled |= quiz_place(&f->set, f->filled, &f->q);
         quiz_keep(f->prog, f->set_level, f->set_key, &f->set, f->filled);
+        f->last = (int8_t)progress_key_at(f->set_key);
     }
     f->done++;
     f->right = (uint16_t)(f->right + (ok != 0));
     f->missed = (uint8_t)!ok;
     f->out |= FLOW_SCORED;
 }
-static void finish(flow_t *f, int ok, uint32_t now)
+static void finish(flow_t *f, int ok)
 {
     score(f, ok);
     f->state = f->missed ? QS_WRONG : QS_RIGHT;
-    f->next_at = f->missed ? 0 : now + NEXT_MS;
     f->out |= FLOW_DRAW | FLOW_VERDICT;
 }
-void flow_reveal(flow_t *f, uint32_t now)
+void flow_reveal(flow_t *f)
 {
     if (!flow_can_reveal(f))
         return;
     f->shown = 1;
-    finish(f, 0, now);
+    finish(f, 0);
     f->out |= FLOW_HEAR;
 }
-void flow_pick(flow_t *f, int i, uint32_t now)
+void flow_pick(flow_t *f, int i)
 {
     if (!flow_choosing(f) || i < 0 || i >= f->q.choice_n)
         return;
     f->pick = f->chosen = (uint8_t)i;
-    finish(f, i == f->q.right, now);
+    finish(f, i == f->q.right);
     f->out |= FLOW_STOP | (f->missed ? FLOW_HEAR : 0);
 }
 int flow_turn(flow_t *f, int e)
@@ -306,7 +313,7 @@ void flow_enter(flow_t *f, uint32_t now)
     else if (f->state != QS_ASK || !f->live)
         next(f, now);
     else
-        flow_pick(f, f->pick, now);
+        flow_pick(f, f->pick);
 }
 void flow_note(flow_t *f, int midi, uint32_t now)
 {
@@ -320,22 +327,15 @@ void flow_note(flow_t *f, int midi, uint32_t now)
         f->bad_until = now + BAD_MS;
         score(f, 0);
     } else if (r == ANS_DONE) {
-        finish(f, 1, now);
+        finish(f, 1);
     }
 }
-void flow_resume(flow_t *f, uint32_t now)
-{
-    if (f->state == QS_RIGHT && !flow_in_history(f))
-        f->next_at = now + NEXT_MS;
-}
-void flow_tick(flow_t *f, uint32_t now, int hold)
+void flow_tick(flow_t *f, uint32_t now)
 {
     if (f->hear_at && now >= f->hear_at) {
         f->hear_at = 0;
         f->out |= f->live ? FLOW_HEAR : 0;
     }
-    if (f->next_at && now >= f->next_at && !hold)
-        next(f, now);
     if (f->bad_key >= 0 && now >= f->bad_until) {
         f->bad_key = -1;
         f->out |= FLOW_DRAW;
@@ -366,6 +366,8 @@ const char *flow_won_aside(const flow_t *f, int right)
     const char *s = f->won ? PUNS[f->pun].aside[right] : 0;
     return s ? s : "";
 }
+const char *flow_won_note(const flow_t *f) { return f->won && f->ear ? "EAR DOESN'T COUNT TOWARD COMPLETE" : ""; }
+int flow_last_key(const flow_t *f) { return f->last >= 0 ? f->last : progress_key_at(f->key); }
 void flow_detail(const flow_t *f, char out[40])
 {
     out[0] = 0;

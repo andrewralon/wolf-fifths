@@ -38,9 +38,9 @@ static void play_right(void)
 
 static void answer(int ok)
 {
-    if (f.q.answer == A_CHOICE) flow_pick(&f, (f.q.right + !ok) % f.q.choice_n, now);
+    if (f.q.answer == A_CHOICE) flow_pick(&f, (f.q.right + !ok) % f.q.choice_n);
     else if (ok) play_right();
-    else { flow_note(&f, wrong_note(), now); flow_reveal(&f, now); }
+    else { flow_note(&f, wrong_note(), now); flow_reveal(&f); }
     flow_enter(&f, now += 7);
 }
 static int few_left(int drill)
@@ -83,7 +83,7 @@ static void whole_set(int ear, int level, int drill, int in_key, int lesson)
     CHECK(ear || lesson >= 0 || drill >= 0 || progress_set(&prog, level, progress_key_at(f.set_key)) == PLACES, "%s: kept", what);
     if (!ear && lesson < 0) for (j = 0; j < missed; j++) CHECK(!miss[j].at, "%s: a miss never came back", what);
     took();
-    flow_tick(&f, now += 600000, 0);
+    flow_tick(&f, now += 600000);
     CHECK(f.won == WON_ALL && !took(), "%s: it doesn't start over by itself", what);
     flow_history(&f, -1, now); CHECK(!f.won && f.state != QS_ASK, "%s: the history is still there", what);
     flow_history(&f, 1, now); CHECK(f.won == WON_ALL, "%s: and back", what);
@@ -158,27 +158,29 @@ int main(void)
     question_t was;
     unsigned o, i;
 
-    /* a right choice: counted, and the next question comes by itself 1.5 s later, unless held */
+    /* a right choice: counted, and it stays until the player goes on */
     begin(0, 1, 63);
     o = took();
     CHECK(f.live && f.state == QS_ASK && f.hist_n == 1 && !flow_answered(&f), "a question is asked");
-    CHECK(o & FLOW_ASK && o & FLOW_DRAW && !(o & FLOW_HEAR), "read out, not played: %u", o);
+    CHECK(o & FLOW_ASK && o & FLOW_DRAW, "read out: %u", o);
+    for (i = 0; i < 300; i++) {                 /* what is to be named from its notes plays as it is asked; nothing that would tell */
+        flow_new(&f, now += 7);
+        o = took();
+        if (f.live) CHECK(!!(o & FLOW_HEAR) == (f.q.answer == A_CHOICE && f.q.topic != T_KEYSIG && f.q.topic != T_CIRCLE), "topic %d", f.q.topic);
+    }
+    begin(0, 1, 63);
+    took();
     to(A_CHOICE);
     was = f.q;
-    flow_pick(&f, f.q.right, now);
+    flow_pick(&f, f.q.right);
     o = took();
     CHECK(f.state == QS_RIGHT && f.done == 1 && f.right == 1 && prog.streak == 1, "right");
     CHECK(o & FLOW_SCORED && o & FLOW_VERDICT && o & FLOW_STOP && !(o & FLOW_HEAR), "right: %u", o);
-    flow_pick(&f, f.q.right, now);
+    flow_pick(&f, f.q.right);
     CHECK(f.done == 1 && !took(), "answered once only");
-    flow_tick(&f, now + 1499, 0);
-    CHECK(!took() && f.state == QS_RIGHT, "it stays a moment");
-    flow_tick(&f, now + 1500, 1);
-    CHECK(!took() && f.state == QS_RIGHT, "held");
-    flow_resume(&f, now += 5000);
-    flow_tick(&f, now + 1499, 0);
-    CHECK(f.state == QS_RIGHT, "after a hold the moment starts over");
-    flow_tick(&f, now += 1500, 0);
+    flow_tick(&f, now += 600000);
+    CHECK(!took() && f.state == QS_RIGHT && flow_can_enter(&f), "it waits for the player");
+    flow_enter(&f, now);
     CHECK(f.state == QS_ASK && took() & FLOW_ASK && f.hist_n == 2 && flow_answered(&f) == 1, "on to the next");
 
     /* the history: back to it as it was left, and forward to the question being asked */
@@ -189,7 +191,7 @@ int main(void)
         CHECK(took() & FLOW_BACK, "back is said");
         flow_history(&f, -1, now);
         CHECK(!took(), "nothing before the first");
-        flow_tick(&f, now += 60000, 0);
+        flow_tick(&f, now += 60000);
         CHECK(flow_in_history(&f), "the history waits");
         flow_enter(&f, now);
         CHECK(!memcmp(&asked, &f.q, sizeof was) && f.state == QS_ASK && !flow_in_history(&f), "enter: to the question");
@@ -198,7 +200,7 @@ int main(void)
 
     /* a wrong choice: the answer is played, and it waits for the player */
     to(A_CHOICE);
-    flow_pick(&f, f.q.choice_n, now);
+    flow_pick(&f, f.q.choice_n);
     CHECK(f.state == QS_ASK, "a button without a choice does nothing");
     CHECK(flow_turn(&f, f.q.right + 1 - f.pick), "the choice moves");
     flow_enter(&f, now);
@@ -206,25 +208,25 @@ int main(void)
     CHECK(f.state == QS_WRONG && f.chosen == (f.q.right + 1) % f.q.choice_n && f.done == 2 && f.right == 1, "wrong");
     CHECK(o & FLOW_HEAR && o & FLOW_VERDICT, "wrong: %u", o);
     CHECK(!prog.streak && !flow_turn(&f, 1), "no streak, no second choice");
-    flow_tick(&f, now += 60000, 0);
+    flow_tick(&f, now += 60000);
     CHECK(f.state == QS_WRONG, "a miss waits");
     flow_enter(&f, now);
     CHECK(f.state == QS_ASK, "enter goes on");
 
     /* played on the keys: a slip counts once, then the answer may be shown; or found after all */
     to(A_PLAY);
-    flow_reveal(&f, now);
+    flow_reveal(&f);
     CHECK(f.state == QS_ASK && !flow_can_reveal(&f) && !took(), "nothing shown before a try");
     flow_note(&f, wrong_note(), now);
     CHECK(f.missed && f.done == 3 && f.bad_key >= 60 && took() & FLOW_SCORED, "a slip");
     flow_note(&f, wrong_note(), now);
     CHECK(f.done == 3 && !(took() & FLOW_SCORED), "counted once");
-    flow_tick(&f, now + 899, 0);
+    flow_tick(&f, now + 899);
     CHECK(f.bad_key >= 0, "the wrong note shows a moment");
-    flow_tick(&f, now + 900, 0);
+    flow_tick(&f, now + 900);
     CHECK(f.bad_key < 0 && took() == FLOW_DRAW, "and goes");
     CHECK(flow_can_reveal(&f), "now it can be shown");
-    flow_reveal(&f, now);
+    flow_reveal(&f);
     CHECK(f.shown && f.state == QS_WRONG && took() & FLOW_HEAR && f.done == 3, "shown");
     flow_new(&f, now += 7);
     to(A_PLAY);
@@ -282,27 +284,34 @@ int main(void)
     flow_start(&f, 0, now += 7); flow_topic(&f, T_KEYSIG, now += 7); CHECK(f.drill == T_KEYSIG, "a topic that ear has not");
     flow_start(&f, 1, now);
     CHECK(f.drill == -1 && f.q.form == Q_EAR && took() & FLOW_HEAR, "the ear quiz");
-    flow_pick(&f, f.q.right, now);
+    flow_pick(&f, f.q.right);
     flow_enter(&f, now);
     took();
     flow_history(&f, -1, now);
     CHECK(!(took() & FLOW_HEAR), "not while the knob turns");
-    flow_tick(&f, now + 349, 0);
+    flow_tick(&f, now + 349);
     CHECK(!took(), "not yet");
-    flow_tick(&f, now + 350, 0);
+    flow_tick(&f, now + 350);
     CHECK(took() & FLOW_HEAR, "at rest it plays");
     flow_drill(&f, -1, now += 7);
     CHECK(f.drill == T_SCALE, "the last ear topic");
     flow_drill(&f, 1, now += 7);
     CHECK(f.drill == -1, "then all");
 
+    /* by ear a set is practice and says so; the progress begins on the key last answered in, in the quiz */
+    { int last = flow_last_key(&f);
+      for (i = 0; i < 99 && !f.won; i++) { flow_pick(&f, f.q.right); flow_enter(&f, now += 7); }
+      CHECK(f.won && *flow_won_note(&f) && flow_last_key(&f) == last, "ear: a note, and no key");
+      f.level = 4; flow_start(&f, 0, now += 7); CHECK(!*flow_won_note(&f) && flow_last_key(&f) == last, "nothing answered yet");
+      to(A_CHOICE); flow_pick(&f, f.q.right); CHECK(flow_last_key(&f) == progress_key_at(f.set_key), "the set's key");
+      f.level = 2; }
     /* nothing to ask: no question, and nothing answers it */
     begin(1, 1, 1u << T_DIATONIC);
     o = took();
     CHECK(!f.live && !(o & (FLOW_ASK | FLOW_HEAR)) && o & FLOW_DRAW, "no ear topics");
-    flow_pick(&f, 0, now);
+    flow_pick(&f, 0);
     flow_note(&f, 60, now);
-    flow_reveal(&f, now);
+    flow_reveal(&f);
     CHECK(!f.done && f.state == QS_ASK, "nothing counted");
 
     printf("flow: %d checks, %d failures\n", checks, fails);

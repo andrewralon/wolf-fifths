@@ -71,6 +71,9 @@ expect right 1
 expect streak 1
 shot quiz-right.png
 wait 1700
+expect state 1
+tap EDIT
+wait 50
 expect state 0
 answer wrong
 wait 100

@@ -74,7 +74,7 @@ for (const ear of [false, true]) for (let level = 1; level <= 5; level++) for (l
     v = quiz.view();
   }
   check(quiz.out() & WON && v.won && v.wonScore === `${asked.size > 1 ? `ALL ${asked.size} ` : ""}DONE.  SCORE ${asked.size}/${asked.size}`, "celebrated: " + v.prompt);
-  quiz.tick(false);
+  quiz.tick();
   check(quiz.view().won, "it stays");
   quiz.goOn();
   check(quiz.view().live && !quiz.view().done, "and starts over");
