@@ -22,7 +22,7 @@ are now 1, 3 and 5.
   rest four.
 - **Closer wrong answers**: chords and scales with as many notes as the right one, where there are enough.
 - **One right answer only.** C E G A is C6 and also Am7, and both could be among the choices. So could the two suspended chords.
-- **More to howl about**: 44 phrases for a set that is done. There were 8.
+- **36 more awful puns** to make you groan when you pass a quiz!
 - A key has a tonic: the circle's questions called it a root.
 
 ## 1.1.0 (`v1.1.0`)
