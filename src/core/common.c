@@ -40,10 +40,10 @@ const pun_t PUNS[PUN_N] = {
     {"HUNGRY LIKE THE WOLF", {0, 0}}, {"TAKE A BOW-WOW", {0, 0}}, {"PAW-FECT PITCH", {0, 0}}, {"CLAIR DE LOUP", {0, 0}},
     {"MAGNUM O-PAWS", {0, 0}}, {"PETER AND THE WOOF", {0, 0}}, {"WHAT BIG EARS YOU HAVE", {0, 0}}, {"LITTLE RED RIDING HOOK", {0, 0}},
     {"FANGS FOR THE MELODIES", {0, 0}}, {"FANG-FARE", {0, 0}}, {"ONCE UPON A TUNE", {0, 0}}, {"THE BOY WHO CRIED WOLFGANG", {0, 0}},
-    {"NO FANGS, NO GLORY", {0, 0}}, {"THE FANGTOM OF THE OPERA", {0, 0}}, {"PAWSOME", {0, 0}},
+    {"NO MUTTS, NO GLORY", {0, 0}}, {"THE FANGTOM OF THE OPERA", {0, 0}}, {"PAWSOME", {0, 0}},
     {"THE WELL-TEMPERED CLAWVIER", {0, 0}}, {"GRAND PAWS", {0, 0}}, {"THE FUR REAL BOOK", {0, 0}}, {"FURTUNATE SON", {0, 0}},
     {"CLAWSSICALLY TRAINED", {0, 0}}, {"FURMATA", {0, 0}}, {"A TAIL OF TWO KEYS", {0, 0}}, {"UNFURGETTABLE", {0, 0}},
     {"FURMIDABLE FIFTHS", {0, 0}}, {"IMPAWSIBLY GOOD EARS", {0, 0}}, {"MOVE OVER, PAWVAROTTI", {0, 0}},
-    {"MISSION: IMPAWSIBLE", {0, 0}}, {"SUPAWSTAR", {0, 0}},
+    {"MISSION: IMPAWSIBLE", {0, 0}}, {"SUPAWSTAR", {0, 0}}, {"NO FANG, NO GAIN", {0, 0}},
 };
 const uint8_t FANFARE[FANFARE_N] = {55, 60, 64, 67, 72, 76, 79};

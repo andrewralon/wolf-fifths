@@ -25,7 +25,7 @@ extern const char *const LEVEL_NAME[LEVEL_N];       /* what is new in each */
 uint32_t fill_rgb(uint32_t n, uint32_t all);        /* a set in the progress: brighter as it fills */
 uint32_t score_rgb(uint32_t percent);               /* good, fair, poor */
 
-#define PUN_N 43
+#define PUN_N 44
 typedef struct { const char *say, *aside[2]; } pun_t;   /* no exclamation marks; aside: small, left and right of the logo, or 0 */
 extern const pun_t PUNS[PUN_N];
 #define FANFARE_N 7
