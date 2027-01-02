@@ -2,7 +2,7 @@
 
 Each version is tagged, and its commit is the source it was built from.
 
-## 1.2.0
+## 1.2.0 (`v1.2.0`)
 
 For the web app and the FM-1 alike. Saved settings and progress carry over. What is complete starts at 0 %. Old levels 1, 2 and 3
 are now 1, 3 and 5.
